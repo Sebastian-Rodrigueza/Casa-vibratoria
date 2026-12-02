@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSM contra IDECA · Datos real time | Universidad de los Andes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .seg.dos { grid-template-columns: 1fr 1fr; }
+  .seg.tres { grid-template-columns: 1fr 1fr 1fr; }
+  .grafos { position: absolute; z-index: 6; top: 14px; left: 14px; display: flex; gap: 4px; background: rgba(255,255,255,.96);
+            border: 1px solid var(--soft); border-radius: 14px; padding: 5px; box-shadow: var(--sombra); }
+  .grafos button { border: 0; background: transparent; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 13.5px; color: var(--fg2);
+                   display: flex; align-items: center; gap: 8px; }
+  .grafos button i { width: 18px; height: 5px; border-radius: 3px; display: inline-block; }
+  .grafos button.on { background: #000; color: #fff; font-weight: 600; }
+  .caja { background: var(--sub); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+  .caja b { font-variant-numeric: tabular-nums; }
+  .barra { grid-template-columns: 96px 1fr 52px; }
+  .barra div { background: #2f9e44; }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.cmp th, table.cmp td { padding: 4px 5px; border-bottom: 1px solid var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
+  table.cmp th:first-child, table.cmp td:first-child { text-align: left; }
+  table.cmp th { font-weight: 600; color: var(--fg2); }
+  table.cmp .o { color: #1c7ed6; } table.cmp .i { color: #7048e8; }
+  .lst { display: flex; flex-direction: column; max-height: 260px; overflow: auto; border: 1px solid var(--soft); border-radius: 10px; margin-top: 6px; }
+  .lst button { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; text-align: left; border: 0; border-bottom: 1px solid var(--soft); background: #fff; padding: 6px 8px; cursor: pointer; font-size: 12.5px; }
+  .lst button:hover { background: var(--sub); } .lst button.on { background: #fff6b8; }
+  .lst .dest { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg2); }
+  .pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 3px; }
+  .refs { margin: 0; padding-left: 16px; font-size: 12px; color: var(--fg2); } .refs li { margin-bottom: 5px; }
+</style>
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+</head>
+<body class="con-mapa">
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a href="index.html">Inicio</a><a href="osm.html">Red vial OSM</a><a href="rutas.html">Rutas GTFS</a><a class="on" href="ideca.html">OSM vs IDECA</a><a href="buses.html">Buses de prueba</a><a href="flota.html">Flota cruzada</a><a href="visor.html">Visor de buses</a></nav>
+  <span class="der" id="fuente"></span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+<div class="app">
+  <aside class="panel">
+    <div>
+      <p class="eyebrow">Validación externa del grafo</p>
+      <h1>OpenStreetMap contra la Malla Vial oficial (IDECA)</h1>
+      <p class="note" style="margin:6px 0 0">IDECA es la infraestructura de datos espaciales del Distrito (Catastro Bogotá). Si nuestro grafo de OSM coincide con la malla vial oficial en ubicación y sentido de las calles, el grafo es confiable.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <section>
+      <h2>Grafo visible</h2>
+      <div class="seg tres" id="cual"><button data-g="ambos" class="on">Ambos</button><button data-g="osm">Nuestro (OSM)</button><button data-g="ide">IDECA</button></div>
+    </section>
+    <section>
+      <h2>Colorear nuestro grafo por</h2>
+      <div class="seg dos" id="modo"><button data-m="cob" class="on">Ubicación</button><button data-m="sen">Sentido</button></div>
+    </section>
+    <section><h2 id="leyTit"></h2><div class="ley" id="ley"></div></section>
+    <section><h2>OSM dentro de IDECA, por tipo de vía</h2><div class="barras" id="clases"></div></section>
+    <section><h2>Las contravías de las rutas, según IDECA</h2><div class="caja" id="contra"></div></section>
+    <section>
+      <h2>Rutas del GTFS pegadas a cada grafo</h2>
+      <p class="note" style="margin:0 0 8px">Las mismas 1.054 rutas, el mismo método (HMM + Viterbi, mismos parámetros), una vez sobre OSM y otra sobre IDECA. <span class="o" style="color:#1c7ed6">Azul = OSM</span> · <span style="color:#7048e8">morado = IDECA</span>.</p>
+      <table class="cmp" id="tcmp"></table>
+      <div class="caja" id="cruce" style="margin-top:8px"></div>
+      <input class="buscar" id="bRuta" placeholder="Ver una ruta en los dos grafos (B46, CK102…)" style="margin-top:10px">
+      <div class="lst" id="lRutas"></div>
+    </section>
+    <section><h2>Cómo se mide</h2><p class="note" id="metodo" style="margin:0"></p></section>
+    <section>
+      <h2>Fuentes y referencias</h2>
+      <ol class="refs">
+        <li><b>IDECA – Catastro Bogotá.</b> Mapa de Referencia para Bogotá D.C., versión V06.26 (28-ago-2026), capa "Malla Vial" de la Malla Vial Integral (139.106 tramos), descargada el 18-nov-2026.
+          <a href="https://datosabiertos.bogota.gov.co/dataset/mapa-de-referencia" target="_blank" rel="noopener">Datos Abiertos Bogotá ↗</a> ·
+          <a href="https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/Mapa_Referencia/Mapa_Referencia/MapServer/13" target="_blank" rel="noopener">servicio oficial ↗</a></li>
+        <li><b>OpenStreetMap.</b> © colaboradores de OpenStreetMap, licencia ODbL; descarga por Overpass API del 18-nov-2026.
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright ↗</a></li>
+        <li><b>TransMilenio S.A.</b> GTFS estático (GTFS-dinamico-2026-11-11), gtfs.transmilenio.gov.co. Especificación: <a href="https://gtfs.org" target="_blank" rel="noopener">gtfs.org ↗</a></li>
+        <li><b>Newson, P. y Krumm, J. (2009).</b> Hidden Markov map matching through noise and sparseness. ACM SIGSPATIAL GIS, 336–343.</li>
+        <li><b>Viterbi, A. (1967).</b> Error bounds for convolutional codes… IEEE Trans. Information Theory 13(2), 260–269. · <b>Dijkstra, E. W. (1959).</b> Numerische Mathematik 1, 269–271.</li>
+        <li><b>Tarjan, R. (1972).</b> Depth-first search and linear graph algorithms. SIAM J. Computing 1(2), 146–160 (componentes fuertemente conexas).</li>
+        <li><b>Código:</b> SITPJSR/codigo/ideca_bajar.py, comparar_ideca.py, snap_osm.py (--ideca). Resultados: resultados/ideca/ y resultados/snap_ideca/.</li>
+      </ol>
+    </section>
+  </aside>
+  <div class="mapa">
+    <div id="map"></div>
+    <div class="grafos" id="cual2" role="group" aria-label="Grafo visible">
+      <button data-g="ambos" class="on">Ambos</button>
+      <button data-g="osm"><i style="background:linear-gradient(90deg,#2f9e44,#f59f00,#e03131)"></i>Grafo generado (OSM)</button>
+      <button data-g="ide"><i style="background:#7048e8"></i>Grafo IDECA</button>
+    </div>
+    <div class="card" id="det"></div>
+    <div class="zoom" id="zoom"></div>
+    <div class="cargando" id="cargando">Cargando OSM e IDECA…</div>
+  </div>
+</div>
+<script>
+const fmt = (v, d = 0) => v == null || v === '' ? '–' : Number(v).toLocaleString('es-CO', {maximumFractionDigits: d, minimumFractionDigits: d});
+const SEN = {
+  coincide: ['Coincide con IDECA', '#2f9e44'], osm_uno_ideca_doble: ['OSM: un sentido · IDECA: doble', '#f08c00'],
+  osm_doble_ideca_uno: ['OSM: doble · IDECA: un sentido', '#1c7ed6'], opuesto: ['Sentidos opuestos', '#e03131'],
+  ideca_sin_sentido: ['IDECA sin sentido definido', '#c9c9cf'], no_paralela: ['Sin vía paralela en IDECA', '#c9c9cf'], sin_ideca: ['No está en IDECA', '#c9c9cf'],
+};
+const COB = [['≥ 80 % sobre una vía de IDECA', '#2f9e44', 80], ['40 – 80 %', '#f59f00', 40], ['< 40 % (no está en IDECA)', '#e03131', 0]];
+let modo = 'cob', OSMV = null, R = null;
+
+const map = new maplibregl.Map({container: 'map', center: [-74.1, 4.63], zoom: 11, maxZoom: 20, attributionControl: false,
+  style: {version: 8, sources: {}, layers: [{id: 'fondo', type: 'background', paint: {'background-color': '#f7f7f4'}}]}});
+map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit: 'metric'}), 'bottom-right');
+map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: 'Calles © colaboradores de OpenStreetMap (ODbL) · Malla Vial: IDECA – Catastro Bogotá'}));
+map.on('zoom', () => document.getElementById('zoom').textContent = 'zoom ' + map.getZoom().toFixed(1));
+map.on('error', e => { const c = document.getElementById('cargando'); c.hidden = false; c.textContent = 'Error del mapa: ' + (e.error && e.error.message); });
+
+function flecha(color) {
+  const s = 24, c = document.createElement('canvas'); c.width = c.height = s;
+  const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
+  const dib = () => { x.beginPath(); x.moveTo(8, 5); x.lineTo(16, 12); x.lineTo(8, 19); x.stroke(); };
+  x.strokeStyle = '#fff'; x.lineWidth = 6; dib(); x.strokeStyle = color; x.lineWidth = 2.8; dib();
+  return x.getImageData(0, 0, s, s);
+}
+const colorOsm = () => modo === 'cob'
+  ? ['step', ['get', 'cob'], '#e03131', 40, '#f59f00', 80, '#2f9e44']
+  : ['match', ['get', 'sen'], ...Object.entries(SEN).flatMap(([k, [, c]]) => [k, c]), '#c9c9cf'];
+function leyenda() {
+  document.getElementById('leyTit').textContent = modo === 'cob' ? '¿El tramo de OSM está en IDECA? (a < 15 m)' : 'Sentido de circulación: OSM vs IDECA';
+  const km = {};
+  if (modo === 'sen') Object.entries(R.sentido_km).forEach(([k, v]) => km[k] = v);
+  document.getElementById('ley').innerHTML = (modo === 'cob' ? COB.map(([t, c]) => `<label><i style="background:${c}"></i>${t}</label>`)
+    : Object.entries(SEN).filter(([k]) => !['no_paralela', 'sin_ideca'].includes(k)).map(([k, [t, c]]) => `<label><i style="background:${c}"></i>${t}<span class="n">${fmt(km[k] || 0)} km</span></label>`)).join('')
+    + '<label><i style="background:#7048e8;height:3px"></i>Malla vial IDECA (flechas = su sentido)</label>';
+}
+function aplicar() { map.setPaintProperty('osm', 'line-color', colorOsm()); leyenda(); }
+document.querySelectorAll('#modo button').forEach(b => b.onclick = () => {
+  modo = b.dataset.m; document.querySelectorAll('#modo button').forEach(x => x.classList.toggle('on', x === b)); aplicar();
+});
+const fila = (k, v) => v === undefined || v === null || v === '' ? '' : `<tr><td>${k}</td><td>${v}</td></tr>`;
+function cerrar() { document.getElementById('det').innerHTML = ''; }
+
+map.on('load', async () => {
+  map.addImage('fl-osm', flecha('#0b0b0c'), {pixelRatio: 2});
+  map.addImage('fl-ide', flecha('#7048e8'), {pixelRatio: 2});
+  const get = u => fetch(u).then(x => x.json());
+  const [osm, ide, r] = await Promise.all([get('datos/osm_vs_ideca.geojson'), get('datos/ideca_vias.geojson'), get('datos/ideca_resumen.json')]);
+  OSMV = osm; R = r;
+  map.addSource('ide', {type: 'geojson', data: ide, tolerance: 0.4});
+  map.addSource('osm', {type: 'geojson', data: osm, tolerance: 0.4});
+  map.addLayer({id: 'ide', type: 'line', source: 'ide', layout: {'line-cap': 'round'}, paint: {'line-color': '#7048e8', 'line-opacity': .55,
+    'line-width': ['interpolate', ['linear'], ['zoom'], 10, .6, 15, 2, 18, 4]}});
+  map.addLayer({id: 'osm', type: 'line', source: 'osm', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': colorOsm(), 'line-opacity': .9,
+    'line-width': ['interpolate', ['linear'], ['zoom'], 10, .8, 15, 3, 18, 8]}});
+  map.addLayer({id: 'ideFl', type: 'symbol', source: 'ide', minzoom: 15.5, filter: ['in', ['get', 'sv'], ['literal', ['FT', 'TF']]],
+    layout: {'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': 'fl-ide', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.5, 1.2, 19, 2.2],
+             'icon-rotate': ['match', ['get', 'sv'], 'TF', 180, 0], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true}});
+  map.addLayer({id: 'osmFl', type: 'symbol', source: 'osm', minzoom: 15.5, filter: ['in', ['get', 'ow'], ['literal', ['yes', '-1', 'true', '1']]],
+    layout: {'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': 'fl-osm', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.5, 1.2, 19, 2.2],
+             'icon-rotate': ['match', ['get', 'ow'], '-1', 180, 0], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true}});
+  ['osm', 'ide'].forEach(l => { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); });
+  map.on('click', e => {
+    const box = [[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]];
+    const o = map.queryRenderedFeatures(box, {layers: ['osm']})[0], i = map.queryRenderedFeatures(box, {layers: ['ide']})[0];
+    if (!o && !i) return cerrar();
+    document.getElementById('det').innerHTML = `<button class="x" onclick="cerrar()" aria-label="Cerrar">×</button>
+      ${o ? `<p class="eyebrow">OpenStreetMap</p><h1 style="font-size:17px">${o.properties.n || 'Sin nombre'}</h1>
+        <table>${fila('Tipo (highway)', o.properties.h)}${fila('oneway', o.properties.ow || 'no (doble)')}${fila('En IDECA (a < 15 m)', o.properties.cob + ' %')}
+        ${fila('Sentido vs IDECA', (SEN[o.properties.sen] || [o.properties.sen])[0])}${fila('Id OSM', `<a href="https://www.openstreetmap.org/way/${o.properties.id}" target="_blank" rel="noopener">${o.properties.id} ↗</a>`)}</table>` : ''}
+      ${i ? `<p class="eyebrow" style="margin-top:12px;color:#7048e8">IDECA · Malla Vial</p><h1 style="font-size:17px">${i.properties.n || 'Sin nombre'}</h1>
+        <table>${fila('Sentido', ({B: 'Doble sentido (B)', FT: 'Un sentido, como está dibujada (FT)', TF: 'Un sentido, al revés del dibujo (TF)', N: 'Sin sentido (N)', SD: 'Sin definir (SD)'})[i.properties.sv] || i.properties.sv)}${fila('Carriles por calzada', i.properties.c)}${fila('Velocidad reglamentaria', i.properties.v)}
+        ${fila('En OSM (a < 15 m)', i.properties.cob + ' %')}${fila('Código eje vial', i.properties.cod)}</table>` : ''}`;
+  });
+  function verGrafo(g) {
+    const vis = (capas, si) => capas.forEach(l => map.setLayoutProperty(l, 'visibility', si ? 'visible' : 'none'));
+    vis(['osm', 'osmFl'], g !== 'ide'); vis(['ide', 'ideFl'], g !== 'osm');
+    map.setPaintProperty('ide', 'line-opacity', g === 'ide' ? .95 : .55);                 // IDECA solo: mas visible
+    map.setPaintProperty('ide', 'line-width', ['interpolate', ['linear'], ['zoom'], 10, g === 'ide' ? 1 : .6, 15, g === 'ide' ? 3 : 2, 18, g === 'ide' ? 7 : 4]);
+    document.querySelectorAll('#cual button, #cual2 button').forEach(b => { b.classList.toggle('on', b.dataset.g === g); b.setAttribute('aria-pressed', b.dataset.g === g); });
+    cerrar();
+  }
+  document.querySelectorAll('#cual button, #cual2 button').forEach(b => b.onclick = () => verGrafo(b.dataset.g));
+
+  // ---- rutas pegadas a los dos grafos (las geometrias se cargan la primera vez que se pide una ruta)
+  const CMP = await get('datos/comparacion_rutas.json');
+  const vacio = {type: 'FeatureCollection', features: []};
+  ['cGtfs', 'cOsm', 'cIde'].forEach(id => map.addSource(id, {type: 'geojson', data: vacio}));
+  map.addLayer({id: 'cGtfs', type: 'line', source: 'cGtfs', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#000', 'line-opacity': .15, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 8, 18, 30]}});
+  map.addLayer({id: 'cOsm', type: 'line', source: 'cOsm', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['match', ['get', 't'], 'contra', '#e03131', '#1c7ed6'], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 18, 9], 'line-offset': ['interpolate', ['linear'], ['zoom'], 10, -1.5, 18, -5]}});
+  map.addLayer({id: 'cIde', type: 'line', source: 'cIde', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['match', ['get', 't'], 'contra', '#e03131', '#7048e8'], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 18, 9], 'line-offset': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 18, 5]}});
+  let GEO = null, selR = null;
+  const nombreSis = ['Troncal', 'Dual', 'Alimentador', 'Zonal', 'Complementario', 'Especial', 'Cable'];
+  const t = CMP.total, ps = CMP.por_sistema;
+  document.getElementById('tcmp').innerHTML = '<tr><th>Sistema</th><th>Rutas</th><th class="o">Buenas OSM</th><th class="i">Buenas IDECA</th><th class="o">Contrav. OSM</th><th class="i">Contrav. IDECA</th><th class="o">Huecos OSM</th><th class="i">Huecos IDECA</th></tr>'
+    + [...nombreSis.filter(k => ps[k]).map(k => [k, ps[k]]), ['Total', t]].map(([k, x]) => `<tr${k === 'Total' ? ' style="font-weight:700"' : ''}><td>${k}</td><td>${fmt(x.rutas)}</td>
+      <td class="o">${fmt(x.buenas_o)} (${fmt(100 * x.buenas_o / x.rutas)} %)</td><td class="i">${fmt(x.buenas_i)} (${fmt(100 * x.buenas_i / x.rutas)} %)</td>
+      <td class="o">${fmt(x.contra_o, 1)} km</td><td class="i">${fmt(x.contra_i, 1)} km</td><td class="o">${fmt(x.huecos_o)}</td><td class="i">${fmt(x.huecos_i)}</td></tr>`).join('');
+  const cz = CMP.cruce;
+  document.getElementById('cruce').innerHTML = `<b>${fmt(cz.buena_en_ambos)}</b> rutas quedan bien en los dos grafos · <b>${fmt(cz.solo_osm)}</b> solo en OSM ·
+    <b>${fmt(cz.solo_ideca)}</b> solo en IDECA · <b>${fmt(cz.ninguno)}</b> en ninguno.<br>Mediana de la distancia GTFS–calle (p95): OSM <b>${fmt(t.p95_o, 1)} m</b> · IDECA <b>${fmt(t.p95_i, 1)} m</b>.
+    <br><span class="note">Lo más probable (falta verificar punto por punto): IDECA es la malla de tráfico mixto; le faltan conexiones dentro de portales, patios y carriles de bus, y en avenidas de calzadas separadas hay cruces sin conectar; el pegado entonces usa la calzada contraria (contravía) o corta la cadena (hueco).</span>`;
+  const pinta = q => {
+    q = q.trim().toLowerCase();
+    const v = CMP.rutas.filter(r => !q || r[1].toLowerCase().includes(q) || String(r[2]).toLowerCase().includes(q) || r[0] === q).slice(0, 200);
+    const pt = cal => `<i class="pt" style="background:${cal === 'buena' ? '#2f9e44' : '#e03131'}"></i>`;
+    document.getElementById('lRutas').innerHTML = v.map(r => `<button data-r="${r[0]}" class="${r[0] === selR ? 'on' : ''}"><b>${r[1]}</b><span class="dest">${r[2]}</span>
+      <span title="OSM / IDECA">OSM${pt(r[4])} IDECA${pt(r[5])}</span></button>`).join('');
+    document.querySelectorAll('#lRutas button').forEach(b => b.onclick = () => verRuta(b.dataset.r));
+  };
+  document.getElementById('bRuta').oninput = e => pinta(e.target.value);
+  pinta('');
+  async function verRuta(id) {
+    selR = id; pinta(document.getElementById('bRuta').value);
+    if (!GEO) {
+      document.getElementById('cargando').hidden = false; document.getElementById('cargando').textContent = 'Cargando las rutas pegadas…';
+      const [g, o, i] = await Promise.all([get('datos/rutas_gtfs.geojson'), get('datos/rutas_osm.geojson'), get('datos/rutas_ideca_osm.geojson')]);
+      GEO = {g, o, i}; document.getElementById('cargando').hidden = true;
+    }
+    const f = (fc) => ({type: 'FeatureCollection', features: fc.features.filter(x => x.properties.r === id)});
+    const fg = f(GEO.g);
+    map.getSource('cGtfs').setData(fg); map.getSource('cOsm').setData(f(GEO.o)); map.getSource('cIde').setData(f(GEO.i));
+    const c0 = fg.features[0].geometry.coordinates, b = new maplibregl.LngLatBounds(c0[0], c0[0]); c0.forEach(x => b.extend(x));
+    map.fitBounds(b, {padding: 60, maxZoom: 16});
+    const r = CMP.rutas.find(x => x[0] === id);
+    document.getElementById('det').innerHTML = `<button class="x" onclick="cerrar()" aria-label="Cerrar">×</button>
+      <p class="eyebrow">${r[3]} · route_id ${r[0]}</p><h1 style="font-size:18px">${r[1]}</h1><div class="note">${r[2]}</div>
+      <table><tr><td></td><td><b style="color:#1c7ed6">OSM</b> · <b style="color:#7048e8">IDECA</b></td></tr>
+      ${fila('Calidad', `${r[4]} · ${r[5]}`)}${fila('Distancia GTFS–calle p95', `${fmt(r[6])} m · ${fmt(r[7])} m`)}
+      ${fila('Contravía', `${fmt(r[8])} m · ${fmt(r[9])} m`)}${fila('Huecos', `${r[10]} · ${r[11]}`)}</table>
+      <p class="note" style="margin-top:8px">Sombra gris = trazado GTFS. Azul (a un lado) = pegada a OSM; morado (al otro lado) = pegada a IDECA; rojo = tramos en contravía.</p>`;
+  }
+
+  document.getElementById('fuente').textContent = `${r.ideca.replace('.geojson', '')} · ${r.osm.replace('.json', '')}`;
+  document.getElementById('kpis').innerHTML = [[fmt(r.cobertura_osm_en_ideca[r.umbral_m], 1) + ' %', 'de los km de OSM están en IDECA'],
+    [fmt(r.cobertura_ideca_en_osm[r.umbral_m], 1) + ' %', 'de los km de IDECA están en OSM'],
+    [fmt(r.sentido_pct_coincide, 1) + ' %', 'sentido igual (donde se puede comparar)'], [fmt(r.km_ideca) + ' km', 'malla vial IDECA']]
+    .map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  const nom = {transmilenio: 'TransMilenio', principal: 'Principal', secundaria: 'Secundaria', terciaria: 'Terciaria', local: 'Local', servicio: 'Servicio'};
+  document.getElementById('clases').innerHTML = Object.entries(r.por_clase_osm).map(([k, x]) =>
+    `<div class="barra"><span>${nom[k] || k}</span><div style="width:${x.pct_en_ideca}%"></div><span>${fmt(x.pct_en_ideca, 0)} %</span></div>`).join('');
+  const c = r.contravias_rutas, k = c.km_por_ideca;
+  const errOsm = (k.osm_uno_ideca_doble || 0) + (k.opuesto || 0);
+  document.getElementById('contra').innerHTML = `Las rutas pegadas usan <b>${fmt(c.km, 1)} km</b> de calles que OSM tiene en contravía (${fmt(c.rutas)} rutas). Según IDECA:<br>
+    · <b>${fmt(errOsm, 1)} km</b>: IDECA dice que la ruta va en un sentido permitido (doble sentido, o un sentido al revés de OSM) → <b>el error es de OSM</b>.<br>
+    · <b>${fmt(k.coincide || 0, 1)} km</b>: IDECA también dice contravía → posible carril bus a contraflujo o trazado GTFS a revisar.<br>
+    · <b>${fmt(c.km - errOsm - (k.coincide || 0), 1)} km</b>: sin dato comparable en IDECA.`;
+  document.getElementById('metodo').innerHTML = `Se toman puntos cada 10 m sobre cada vía y se busca la vía más cercana de la otra fuente; coinciden si están a menos de ${r.umbral_m} m.
+    Para el sentido, a cada tramo de OSM se le busca la vía de IDECA paralela más cercana (ángulo &lt; 37°) y se compara su campo "Sentido de la vía". Ojo: IDECA tiene una línea por calzada y OSM a veces una sola por vía, y viceversa.`;
+  leyenda();
+  document.getElementById('cargando').hidden = true;
+});
+</script>
+<footer class="legal-min">Universidad de los Andes | Vigilada Mineducación · Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</footer>
+</body>
+</html>

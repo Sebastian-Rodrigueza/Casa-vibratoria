@@ -1,0 +1,38 @@
+{
+ "fuente": "vias_bogota_2026-11-18.json",
+ "fecha_osm": "2026-11-18",
+ "vias": 81832,
+ "nodos": 357532,
+ "tramos": 395292,
+ "aristas_dirigidas": 663268,
+ "km_total": 11428.6,
+ "km_por_clase": {
+  "local": 6264.6,
+  "servicio": 1837.4,
+  "terciaria": 1304.5,
+  "principal": 1084.2,
+  "secundaria": 654.0,
+  "transmilenio": 283.9
+ },
+ "km_por_sentido": {
+  "doble": 8134.5,
+  "uno": 3294.1
+ },
+ "km_permiten_bus": 10832.3,
+ "intersecciones": 78582,
+ "sin_salida": 20624,
+ "grados": {
+  "1": 20624,
+  "2": 258326,
+  "3": 61393,
+  "4": 16920,
+  "5": 240,
+  "6": 25,
+  "7": 3,
+  "8": 1
+ },
+ "componentes_fuertes": 1349,
+ "nodos_en_la_grande": 351744,
+ "pct_nodos_en_la_grande": 98.38,
+ "km_en_islas": 170.3
+}

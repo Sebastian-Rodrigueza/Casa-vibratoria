@@ -45,3 +45,10 @@ Cuencas/Rio Sinu/Capas_Rio_Sinu_GeoIngenIA/
 Cuencas/Rio Sinu/Camellones_Zenu_Geovisor/
 Cuencas/Rio Sinu/Mapas_Historicos_Agua_como_archivo/
 Cuencas/Rio Sinu/Indices_Espectrales_Geovisor/
+
+# SITP: solo se publica el sitio de SITP/Realtime/web (Datos real time). Lo demas es
+# trabajo local pesado: datos crudos del GTFS-RT (~390 MB), codigo con su .venv y
+# presentaciones, y el proyecto TOI (sqlite, pkl, ~316 MB)
+SITP/Realtime/resultados/
+SITP/Realtime/SITPRT/
+SITP/TOI/

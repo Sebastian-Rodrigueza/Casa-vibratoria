@@ -58,3 +58,8 @@ Cuencas/Rio Sinu/Capas_Rio_Sinu_GeoIngenIA/
 Cuencas/Rio Sinu/Camellones_Zenu_Geovisor/
 Cuencas/Rio Sinu/Mapas_Historicos_Agua_como_archivo/
 Cuencas/Rio Sinu/Indices_Espectrales_Geovisor/
+
+# SITP: solo va el sitio SITP/Realtime/web (ver .gitignore)
+SITP/Realtime/resultados/
+SITP/Realtime/SITPRT/
+SITP/TOI/

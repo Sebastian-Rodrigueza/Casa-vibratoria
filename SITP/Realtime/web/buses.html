@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buses de prueba · Datos real time | Universidad de los Andes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--sub); padding: 4px; border-radius: 12px; }
+  .seg3 button { border: 0; background: transparent; padding: 8px 6px; border-radius: 9px; cursor: pointer; font-size: 13px; color: var(--fg2);
+                 display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .seg3 button i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .seg3 button.on { background: #fff; color: var(--fg); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .placa { display: inline-block; background: #ffde00; border: 2px solid #000; border-radius: 6px; padding: 2px 10px; font-weight: 800;
+           letter-spacing: .08em; font-size: 18px; font-family: Consolas, monospace; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips b { color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+  .lista { display: flex; flex-direction: column; border: 1px solid var(--soft); border-radius: 12px; max-height: 38vh; overflow: auto; }
+  .lista button { display: grid; grid-template-columns: 82px auto 1fr auto; gap: 8px; align-items: center; text-align: left; border: 0;
+                  border-bottom: 1px solid var(--soft); background: #fff; padding: 7px 10px; cursor: pointer; font-size: 12.5px; }
+  .lista button:hover { background: var(--sub); } .lista button.on { background: #fff6b8; }
+  .lista .h { font-variant-numeric: tabular-nums; color: var(--fg2); }
+  .lista b.cod { color: #fff; font-size: 12px; padding: 2px 7px; border-radius: 6px; min-width: 40px; text-align: center; }
+  .lista .dest { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ok { color: var(--verde); font-weight: 700; } .no { color: var(--fg3); }
+  .ley2 { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+  .ley2 label { display: flex; align-items: center; gap: 9px; cursor: pointer; } .ley2 input { accent-color: #000; margin: 0; }
+  .ley2 i { width: 24px; height: 5px; border-radius: 3px; flex: none; }
+  .reloj { display: flex; align-items: center; gap: 8px; }
+  .reloj button { border: 1px solid var(--strong); background: #fff; border-radius: 999px; width: 34px; height: 34px; cursor: pointer; font-size: 14px; }
+  .reloj input { flex: 1; accent-color: #000; }
+  .reloj b { font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+  .tparadas { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .tparadas th { text-align: left; color: var(--fg2); font-weight: 600; border-bottom: 1px solid var(--strong); padding: 3px 4px; position: sticky; top: 0; background: #fff; }
+  .tparadas td { border-bottom: 1px solid var(--soft); padding: 3px 4px; font-variant-numeric: tabular-nums; }
+  .tparadas td.nom { max-width: 120px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tarde { color: var(--rojo); font-weight: 600; } .temprano { color: var(--azul); font-weight: 600; }
+  .caja { max-height: 260px; overflow: auto; }
+  .aviso { background: #fff6d6; border: 1px solid #f1d46b; border-radius: 10px; padding: 7px 10px; font-size: 12.5px; margin-top: 8px; }
+</style>
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+</head>
+<body class="con-mapa">
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a href="index.html">Inicio</a><a href="osm.html">Red vial OSM</a><a href="rutas.html">Rutas GTFS</a><a href="ideca.html">OSM vs IDECA</a><a class="on" href="buses.html">Buses de prueba</a><a href="flota.html">Flota cruzada</a><a href="visor.html">Visor de buses</a></nav>
+  <span class="der" id="fuente"></span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+<div class="app">
+  <aside class="panel">
+    <div>
+      <p class="eyebrow">Paso 3 · GTFS Realtime grabado</p>
+      <h1>Buses de prueba</h1>
+      <p class="note" style="margin:6px 0 0">Un bus de cada sistema, todo un día. Su recorrido GPS real se compara con el trazado de la ruta en el GTFS estático y en el GTFS dinámico del mismo día.</p>
+    </div>
+    <div class="seg3" id="selBus"></div>
+    <section id="ficha"></section>
+    <div class="kpis" id="kpis"></div>
+    <section>
+      <h2>Ver en el mapa</h2>
+      <div class="ley2">
+        <label><input type="checkbox" id="vGps" checked><i style="background:#000;width:8px;height:8px;border-radius:50%"></i>GPS real del bus (puntos)</label>
+        <div style="display:flex;gap:14px;padding-left:24px"><span style="display:flex;align-items:center;gap:6px"><i style="background:#1c7ed6"></i>ida (sale)</span><span style="display:flex;align-items:center;gap:6px"><i style="background:#e8590c"></i>vuelta (se devuelve)</span><span style="display:flex;align-items:center;gap:6px"><i style="background:#fff;border:3px solid #000;width:8px;height:8px;border-radius:50%"></i>giro</span></div>
+        <label><input type="checkbox" id="vDin" checked><i id="lDin"></i>Ruta en el GTFS dinámico (del día)</label>
+        <label><input type="checkbox" id="vEst" checked><i style="background:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 9px)"></i>Ruta en el GTFS estático</label>
+        <label><input type="checkbox" id="vPar" checked><i style="background:#fff;border:2px solid #000;width:10px;height:10px;border-radius:50%"></i>Paradas programadas</label>
+        <label><input type="checkbox" id="vDia"><i style="background:#adb5bd"></i>Todo el día del bus (gris)</label>
+      </div>
+    </section>
+    <section>
+      <h2>Viajes del día <span id="cuantos" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h2>
+      <div class="lista" id="lista"></div>
+    </section>
+  </aside>
+  <div class="mapa">
+    <div id="map"></div>
+    <div class="card" id="det"></div>
+    <div class="cargando" id="cargando">Cargando calles y buses…</div>
+  </div>
+</div>
+<script>
+const COLOR = {Troncal: '#e03131', Alimentador: '#2f9e44', Zonal: '#1c7ed6'};
+const fmt = (v, d = 0) => v == null ? '–' : Number(v).toLocaleString('es-CO', {maximumFractionDigits: d, minimumFractionDigits: d});
+const hora = t => t == null ? '–' : new Date(t * 1000).toLocaleTimeString('es-CO', {timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hour12: false});
+const horaS = t => new Date(t * 1000).toLocaleTimeString('es-CO', {timeZone: 'America/Bogota', hour12: false});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let D, bus, viaje = 0, anim = null;
+
+const map = new maplibregl.Map({container: 'map', center: [-74.1, 4.63], zoom: 11, maxZoom: 20, attributionControl: false,
+  style: {version: 8, sources: {}, layers: [{id: 'fondo', type: 'background', paint: {'background-color': '#f7f7f4'}}]}});
+map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit: 'metric'}), 'bottom-right');
+map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: 'Calles © colaboradores de OpenStreetMap (ODbL) · GTFS y GTFS-RT TransMilenio'}));
+
+const fc = f => ({type: 'FeatureCollection', features: f});
+const linea = (c, p = {}) => ({type: 'Feature', properties: p, geometry: {type: 'LineString', coordinates: c}});
+const punto = (c, p = {}) => ({type: 'Feature', properties: p, geometry: {type: 'Point', coordinates: c}});
+
+map.on('load', async () => {
+  const [vias, datos] = await Promise.all([fetch('datos/osm_vias.geojson').then(r => r.json()), fetch('datos/buses_prueba.json').then(r => r.json())]);
+  D = datos;
+  document.getElementById('fuente').textContent = `Día ${D.dia} · ${D.gtfs_dinamico} · estático ${D.gtfs_estatico}`;
+  map.addSource('vias', {type: 'geojson', data: vias});
+  map.addLayer({id: 'vias', type: 'line', source: 'vias', paint: {'line-color': '#d9d9d4', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, .4, 16, 2.5]}});
+  for (const s of ['dia', 'est', 'din', 'gps', 'gpsl', 'par', 'yo']) map.addSource(s, {type: 'geojson', data: fc([])});
+  map.addLayer({id: 'dia', type: 'line', source: 'dia', layout: {visibility: 'none'}, paint: {'line-color': '#adb5bd', 'line-width': 2, 'line-opacity': .7}});
+  map.addLayer({id: 'din', type: 'line', source: 'din', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['get', 'c'], 'line-width': 7, 'line-opacity': .45}});
+  map.addLayer({id: 'est', type: 'line', source: 'est', paint: {'line-color': '#000', 'line-width': 2, 'line-dasharray': [2, 2]}});
+  map.addLayer({id: 'gpsl', type: 'line', source: 'gpsl', paint: {'line-color': ['match', ['get', 'dir'], 'ida', '#1c7ed6', '#e8590c'], 'line-width': 3, 'line-opacity': .9}});
+  map.addLayer({id: 'gps', type: 'circle', source: 'gps', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 16, 5], 'circle-color': ['match', ['get', 'dir'], 'ida', '#1c7ed6', '#e8590c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1}});
+  map.addSource('giro', {type: 'geojson', data: fc([])});
+  map.addLayer({id: 'giro', type: 'circle', source: 'giro', paint: {'circle-radius': 9, 'circle-color': '#fff', 'circle-stroke-color': '#000', 'circle-stroke-width': 3}});
+  map.addLayer({id: 'par', type: 'circle', source: 'par', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4, 16, 8], 'circle-color': '#fff', 'circle-stroke-color': '#000', 'circle-stroke-width': 2}});
+  map.addLayer({id: 'yo', type: 'circle', source: 'yo', paint: {'circle-radius': 10, 'circle-color': '#ffde00', 'circle-stroke-color': '#000', 'circle-stroke-width': 3}});
+  for (const [chk, capas] of [['vGps', ['gps', 'gpsl', 'giro']], ['vDin', ['din']], ['vEst', ['est']], ['vPar', ['par']], ['vDia', ['dia']]])
+    document.getElementById(chk).onchange = e => capas.forEach(c => map.setLayoutProperty(c, 'visibility', e.target.checked ? 'visible' : 'none'));
+  map.on('click', 'par', e => {
+    const p = e.features[0].properties;
+    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>Parada ${p.sec} · ${esc(p.nombre)}</b><br>Programada ${p.hp}<br>Real ${p.hr}<br>${p.dif}`).addTo(map);
+  });
+  map.on('click', 'gps', e => {
+    const p = e.features[0].properties;
+    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${p.h}</b><br>sec_parada ${p.s}`).addTo(map);
+  });
+  for (const l of ['par', 'gps']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
+
+  document.getElementById('selBus').innerHTML = D.buses.map((b, i) =>
+    `<button data-i="${i}"><span><i style="background:${COLOR[b.sistema]}"></i> ${b.sistema}</span><small>${esc(b.placa)}</small></button>`).join('');
+  document.querySelectorAll('#selBus button').forEach(b => b.onclick = () => elegirBus(+b.dataset.i));
+  document.getElementById('cargando').hidden = true;
+  elegirBus(0);
+});
+
+function elegirBus(i) {
+  bus = D.buses[i];
+  document.querySelectorAll('#selBus button').forEach(b => { b.classList.toggle('on', +b.dataset.i === i); b.setAttribute('aria-pressed', +b.dataset.i === i); });
+  document.getElementById('lDin').style.background = COLOR[bus.sistema];
+  const rutas = [...new Map(bus.viajes.map(v => [v.corto, v])).values()];
+  const enDin = bus.viajes.filter(v => v.en_dinamico).length;
+  document.getElementById('ficha').innerHTML = `<h2>El bus</h2>
+    <div style="display:flex;align-items:center;gap:12px"><span class="placa">${esc(bus.placa)}</span>
+    <div class="note">Bus <b style="color:#000">${esc(bus.bus)}</b><br>Etiqueta <b style="color:#000">${esc(bus.etiqueta)}</b></div></div>
+    <h2 style="margin-top:12px">Rutas que hizo ese día</h2><div class="chips">${rutas.map(v => `<b style="background:${v.color}" title="${esc(v.largo)}">${esc(v.corto)}</b>`).join('')}</div>
+    ${enDin < bus.viajes.length ? `<div class="aviso">${bus.viajes.length - enDin} de ${bus.viajes.length} viajes del GPS <b>no tienen su trip_id</b> en el GTFS dinámico${bus.sistema === 'Troncal' ? ' (en troncal el feed usa ids TTC… y el GTFS usa TD…)' : ''}: para esos se dibuja la ruta pero no hay horario programado.</div>` : ''}`;
+  document.getElementById('kpis').innerHTML = [
+    [fmt(bus.n), 'registros GPS'], [fmt(bus.viajes.length), 'viajes'],
+    [hora(bus.puntos[0][0]), 'primer registro'], [hora(bus.puntos.at(-1)[0]), 'último registro']].map(([a, b]) => `<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join('');
+  document.getElementById('cuantos').textContent = `(${bus.viajes.length})`;
+  document.getElementById('lista').innerHTML = bus.viajes.map((v, k) =>
+    `<button data-k="${k}"><span class="h">${hora(v.ini)}–${hora(v.fin)}</span><b class="cod" style="background:${v.color}">${esc(v.corto)}</b>
+     <span class="dest" title="${esc(v.largo)}">${esc(v.largo)}</span><span title="trip_id en GTFS dinámico" class="${v.en_dinamico ? 'ok' : 'no'}">${v.en_dinamico ? '✓' : '–'}</span></button>`).join('');
+  document.querySelectorAll('#lista button').forEach(b => b.onclick = () => elegirViaje(+b.dataset.k));
+  map.getSource('dia').setData(fc([linea(bus.puntos.map(p => [p[1], p[2]]))]));
+  elegirViaje(bus.viajes.findIndex(v => v.en_dinamico) >= 0 ? bus.viajes.findIndex(v => v.en_dinamico) : 1);
+}
+
+function elegirViaje(k) {
+  viaje = k; parar();
+  const v = bus.viajes[k];
+  document.querySelectorAll('#lista button').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
+  const pts = bus.puntos.filter(p => p[3] === k);
+  const fd = D.formas_dinamico[v.forma_d], fe = D.formas_estatico[v.forma_e];
+  map.getSource('din').setData(fc(fd ? [linea(fd, {c: v.color})] : []));
+  map.getSource('est').setData(fc(fe ? [linea(fe)] : []));
+  // ida = desde que sale hasta el punto mas lejano de la salida (donde da la vuelta); vuelta = de ahi en adelante
+  let giro = 0, lejos = -1;
+  pts.forEach((p, i) => { const d = dist([p[1], p[2]], [pts[0][1], pts[0][2]]); if (d > lejos) { lejos = d; giro = i; } });
+  const sentido = i => i <= giro ? 'ida' : 'vuelta';
+  map.getSource('gpsl').setData(fc(pts.slice(1).map((p, i) => linea([[pts[i][1], pts[i][2]], [p[1], p[2]]], {dir: sentido(i + 1)}))));
+  map.getSource('giro').setData(fc(pts.length > 2 && giro < pts.length - 2 ? [punto([pts[giro][1], pts[giro][2]])] : []));
+  map.getSource('gps').setData(fc(pts.map((p, i) => punto([p[1], p[2]], {h: horaS(p[0]), s: p[4] ?? '–', dir: sentido(i)}))));
+  const par = v.paradas.filter(p => p.lon != null).map(p => {
+    const d = p.real != null ? Math.round((p.real - p.prog) / 60) : null;
+    return punto([p.lon, p.lat], {sec: p.sec, nombre: p.nombre, hp: hora(p.prog), hr: hora(p.real),
+      dif: d == null ? 'El GPS no reportó esta parada' : d > 0 ? `${d} min tarde` : d < 0 ? `${-d} min antes` : 'a tiempo'});
+  });
+  map.getSource('par').setData(fc(par));
+  map.getSource('yo').setData(fc([]));
+  const todo = [...pts.map(p => [p[1], p[2]]), ...(fd || [])];
+  if (todo.length) { const b = new maplibregl.LngLatBounds(todo[0], todo[0]); todo.forEach(c => b.extend(c)); map.fitBounds(b, {padding: {top: 40, bottom: 40, left: 40, right: 380}, maxZoom: 16}); }
+  tarjeta(v, pts, fd, fe);
+}
+
+// distancia en metros (aprox. plana, suficiente en Bogota)
+function dist(a, b) { const kx = 111320 * Math.cos(4.6 * Math.PI / 180), ky = 110540; return Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * ky); }
+function aLinea(p, l) { // distancia de un punto a una polilinea
+  let m = Infinity; const kx = 111320 * Math.cos(4.6 * Math.PI / 180), ky = 110540;
+  for (let i = 1; i < l.length; i++) {
+    const ax = l[i - 1][0] * kx, ay = l[i - 1][1] * ky, bx = l[i][0] * kx, by = l[i][1] * ky, px = p[0] * kx, py = p[1] * ky;
+    const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    m = Math.min(m, Math.hypot(px - ax - t * dx, py - ay - t * dy));
+  }
+  return m;
+}
+const largo = l => l ? l.slice(1).reduce((s, c, i) => s + dist(l[i], c), 0) : null;
+
+function tarjeta(v, pts, fd, fe) {
+  const dd = fd ? pts.map(p => aLinea([p[1], p[2]], fd)).sort((a, b) => a - b) : [];
+  const med = dd.length ? dd[Math.floor(dd.length / 2)] : null, fuera = dd.filter(x => x > 50).length;
+  // cuanto se aparta el trazado estatico del dinamico (maximo, en metros, muestreando el estatico)
+  const sep = fd && fe ? Math.max(...fe.filter((c, i) => i % Math.ceil(fe.length / 300) === 0).map(c => aLinea(c, fd))) : null;
+  const conReal = v.paradas.filter(p => p.real != null);
+  const atr = conReal.map(p => (p.real - p.prog) / 60).sort((a, b) => a - b);
+  const atrMed = atr.length ? atr[Math.floor(atr.length / 2)] : null;
+  const filas = v.paradas.map(p => {
+    const d = p.real != null ? Math.round((p.real - p.prog) / 60) : null;
+    return `<tr><td>${p.sec}</td><td class="nom" title="${esc(p.nombre)}">${esc(p.nombre)}</td><td>${hora(p.prog)}</td><td>${hora(p.real)}</td>
+      <td class="${d > 2 ? 'tarde' : d < -2 ? 'temprano' : ''}">${d == null ? '–' : (d > 0 ? '+' : '') + d}</td></tr>`;
+  }).join('');
+  document.getElementById('det').innerHTML = `
+    <p class="eyebrow">Viaje ${viaje + 1} de ${bus.viajes.length}</p>
+    <div style="display:flex;gap:8px;align-items:center"><b class="cod" style="background:${v.color};color:#fff;padding:2px 8px;border-radius:6px">${esc(v.corto)}</b><b>${esc(v.largo)}</b></div>
+    <table>
+      <tr><td>trip_id (GPS)</td><td style="word-break:break-all">${esc(v.viaje)}</td></tr>
+      <tr><td>route_id</td><td>${esc(v.ruta)}</td></tr>
+      <tr><td>Hora real</td><td>${hora(v.ini)} → ${hora(v.fin)} (${fmt((v.fin - v.ini) / 60)} min)</td></tr>
+      <tr><td>Registros GPS</td><td>${fmt(v.n)}</td></tr>
+      <tr><td>En GTFS dinámico</td><td>${v.en_dinamico ? '<span class="ok">✓ trip_id existe</span>' : 'trip_id no existe; ruta sí (' + esc(v.forma_d) + ')'}</td></tr>
+      <tr><td>En GTFS estático</td><td>${v.en_estatico ? '<span class="ok">✓ trip_id existe</span>' : 'trip_id no existe; ruta sí (' + esc(v.forma_e) + ')'}</td></tr>
+      <tr><td>Trazado dinámico</td><td>${fmt(largo(fd) / 1000, 1)} km</td></tr>
+      <tr><td>Trazado estático</td><td>${fmt(largo(fe) / 1000, 1)} km ${sep == null ? '' : sep < 15 ? '· <b>igual</b> al dinámico' : `· se aparta hasta <b>${fmt(sep)} m</b> del dinámico`}</td></tr>
+      <tr><td>GPS vs ruta dinámica</td><td>${med == null ? '–' : `mediana ${fmt(med)} m · ${fmt(fuera)} de ${fmt(dd.length)} puntos a más de 50 m`}</td></tr>
+      ${conReal.length ? `<tr><td>Atraso (mediana)</td><td>${atrMed > 0 ? fmt(atrMed, 1) + ' min tarde' : fmt(-atrMed, 1) + ' min antes'} · ${conReal.length} de ${v.paradas.length} paradas con GPS</td></tr>` : ''}
+    </table>
+    <h2 style="margin-top:12px">Reproducir el viaje</h2>
+    <div class="reloj"><button id="play" title="Reproducir">▶</button><input type="range" id="t" min="0" max="${Math.max(pts.length - 1, 0)}" value="0"><b id="tH">${pts.length ? horaS(pts[0][0]) : ''}</b></div>
+    ${v.paradas.length ? `<h2 style="margin-top:12px">Paradas: programado vs real</h2>
+    <div class="caja"><table class="tparadas"><tr><th>#</th><th>Parada</th><th>Prog.</th><th>Real</th><th>min</th></tr>${filas}</table></div>
+    <p class="note" style="margin:4px 0 0">Real = primer registro GPS con esa sec_parada. + = tarde.</p>` : ''}`;
+  const r = document.getElementById('t'), tH = document.getElementById('tH');
+  const mover = () => { const p = pts[+r.value]; if (!p) return; tH.textContent = horaS(p[0]); map.getSource('yo').setData(fc([punto([p[1], p[2]])])); };
+  r.oninput = () => { parar(); mover(); };
+  document.getElementById('play').onclick = () => {
+    if (anim) return parar();
+    if (+r.value >= pts.length - 1) r.value = 0;
+    document.getElementById('play').textContent = '❚❚';
+    anim = setInterval(() => { if (+r.value >= pts.length - 1) return parar(); r.value = +r.value + 1; mover(); }, 120);
+  };
+  mover();
+}
+function parar() { clearInterval(anim); anim = null; const b = document.getElementById('play'); if (b) b.textContent = '▶'; }
+</script>
+<footer class="legal-min">Universidad de los Andes | Vigilada Mineducación · Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</footer>
+</body>
+</html>

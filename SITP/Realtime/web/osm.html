@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red vial OSM · Datos real time | Universidad de los Andes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+</head>
+<body class="con-mapa">
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a href="index.html">Inicio</a><a class="on" href="osm.html">Red vial OSM</a><a href="rutas.html">Rutas GTFS</a><a href="ideca.html">OSM vs IDECA</a><a href="buses.html">Buses de prueba</a><a href="flota.html">Flota cruzada</a><a href="visor.html">Visor de buses</a></nav>
+  <span class="der" id="fuente"></span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+<div class="app">
+  <aside class="panel">
+    <div>
+      <p class="eyebrow">Paso 1 · OpenStreetMap</p>
+      <h1>Grafo de calles de Bogotá</h1>
+      <p class="note" style="margin:6px 0 0">Nodos = esquinas y puntos de la calle. Aristas = pedazos de calle, una por cada sentido en que se puede circular. Es el grafo sobre el que se pegan las rutas.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+
+    <section>
+      <h2>Colorear por</h2>
+      <div class="seg" id="modo">
+        <button data-m="clase" class="on">Tipo de vía</button>
+        <button data-m="sentido">Sentido</button>
+        <button data-m="bus">Permite bus</button>
+        <button data-m="isla">Conectividad</button>
+      </div>
+    </section>
+
+    <section><h2 id="leyTit">Tipo de vía</h2><div class="ley" id="ley"></div></section>
+
+    <section>
+      <h2>Mostrar</h2>
+      <div class="ley">
+        <label><input type="checkbox" id="vFlechas" checked> Flechas de sentido <span class="n">desde zoom 14</span></label>
+        <label><input type="checkbox" id="vNodos" checked> Intersecciones y calles sin salida <span class="n">desde zoom 15</span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Buscar calle</h2>
+      <input class="buscar" id="buscar" placeholder="Nombre o id de OSM (ej. Avenida Boyacá, 25846123)">
+      <div class="res" id="res"></div>
+    </section>
+
+    <section><h2>Grado de los nodos</h2><div class="barras" id="grados"></div>
+      <p class="note" style="margin:6px 0 0">Grado = cuántas calles distintas tocan el nodo. 2 = punto intermedio de una calle; 3 o más = intersección; 1 = calle sin salida.</p></section>
+
+    <section><h2>Conectividad</h2><p class="note" id="conex" style="margin:0"></p></section>
+  </aside>
+  <div class="mapa">
+    <div id="map"></div>
+    <div class="card" id="det"></div>
+    <div class="zoom" id="zoom"></div>
+    <div class="cargando" id="cargando">Cargando el grafo (≈50 MB)…</div>
+  </div>
+</div>
+<script>
+const fmt = (v, d = 0) => Number(v).toLocaleString('es-CO', {maximumFractionDigits: d, minimumFractionDigits: d});
+const MODOS = {
+  clase: {titulo: 'Tipo de vía', campo: 'clase', items: [
+    ['transmilenio', 'Carril TransMilenio (troncal)', '#e03131'], ['principal', 'Principal (autopista, avenida)', '#f76707'],
+    ['secundaria', 'Secundaria', '#f2b705'], ['terciaria', 'Terciaria', '#37b24d'], ['local', 'Local / residencial', '#74a9f7'],
+    ['servicio', 'Servicio (accesos, patios)', '#c9c9cf'], ['bus', 'Exclusiva de bus (busway)', '#ae3ec9']]},
+  sentido: {titulo: 'Sentido de circulación', campo: 'sentido', items: [
+    ['uno', 'Un solo sentido', '#2a62c9'], ['uno_bus_doble', 'Un sentido, bus en ambos', '#e8590c'], ['doble', 'Doble sentido', '#c4c4ca']]},
+  bus: {titulo: '¿Puede pasar un bus?', campo: 'bus', items: [[true, 'Sí', '#2b8a3e'], [false, 'No (acceso restringido)', '#d6336c']]},
+  isla: {titulo: 'Conectividad (respetando sentidos)', campo: 'isla', items: [
+    [false, 'Conectada a toda la red', '#c4c4ca'], [true, 'Isla: no se puede ir y volver', '#d6336c']]},
+};
+let modo = 'clase', VIAS = null, R = null;
+const ocultos = new Set();
+
+const map = new maplibregl.Map({
+  container: 'map', center: [-74.1, 4.63], zoom: 11, maxZoom: 20, attributionControl: false,
+  style: {version: 8, sources: {}, layers: [{id: 'fondo', type: 'background', paint: {'background-color': '#f7f7f4'}}]},
+});
+map.addControl(new maplibregl.NavigationControl({showCompass: true}), 'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit: 'metric'}), 'bottom-right');
+map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: 'Calles © colaboradores de OpenStreetMap (ODbL)'}));
+const verZoom = () => document.getElementById('zoom').textContent = 'zoom ' + map.getZoom().toFixed(1);
+map.on('zoom', verZoom);
+map.on('error', e => { const c = document.getElementById('cargando'); c.hidden = false; c.textContent = 'Error del mapa: ' + (e.error && e.error.message); });
+
+// flecha para el sentido (se dibuja aqui mismo, sin servidores de iconos)
+function flecha() {
+  const s = 24, c = document.createElement('canvas'); c.width = c.height = s;
+  const x = c.getContext('2d'); x.strokeStyle = '#ffffff'; x.lineWidth = 6; x.lineCap = x.lineJoin = 'round';
+  const dib = () => { x.beginPath(); x.moveTo(8, 5); x.lineTo(16, 12); x.lineTo(8, 19); x.stroke(); };
+  dib(); x.strokeStyle = '#0b0b0c'; x.lineWidth = 2.6; dib();
+  return x.getImageData(0, 0, s, s);
+}
+
+function colorExpr() {
+  const m = MODOS[modo], e = ['match', ['to-string', ['get', m.campo]]];
+  m.items.forEach(([v, , c]) => e.push(String(v), c));
+  e.push('#c4c4ca');
+  return e;
+}
+const ANCHO = ['interpolate', ['linear'], ['zoom'], 10, ['match', ['get', 'clase'], 'transmilenio', 1.8, 'principal', 1.6, 'secundaria', 1.1, 'terciaria', .8, .35],
+                                                   14, ['match', ['get', 'clase'], 'transmilenio', 4, 'principal', 4, 'secundaria', 3, 'terciaria', 2.4, 1.4],
+                                                   18, ['match', ['get', 'clase'], 'transmilenio', 12, 'principal', 14, 'secundaria', 11, 'terciaria', 9, 6]];
+function filtro() {
+  const m = MODOS[modo];
+  const f = ['all'];
+  ocultos.forEach(k => { const [mm, v] = k.split('|'); if (mm === modo) f.push(['!=', ['to-string', ['get', m.campo]], v]); });
+  return f.length > 1 ? f : null;
+}
+
+function pintarLeyenda() {
+  const m = MODOS[modo];
+  document.getElementById('leyTit').textContent = m.titulo;
+  const km = {};
+  VIAS.features.forEach(f => { const v = String(f.properties[m.campo]); km[v] = (km[v] || 0) + f.properties.m / 1000; });
+  document.getElementById('ley').innerHTML = m.items.map(([v, t, c]) => {
+    const k = modo + '|' + String(v);
+    return `<label><input type="checkbox" data-k="${k}" ${ocultos.has(k) ? '' : 'checked'}><i style="background:${c}"></i>${t}<span class="n">${fmt(km[String(v)] || 0)} km</span></label>`;
+  }).join('');
+  document.querySelectorAll('#ley input').forEach(i => i.onchange = () => {
+    i.checked ? ocultos.delete(i.dataset.k) : ocultos.add(i.dataset.k); aplicar();
+  });
+}
+function aplicar() {
+  map.setPaintProperty('vias', 'line-color', colorExpr());
+  map.setFilter('vias', filtro());
+  pintarLeyenda();
+}
+document.querySelectorAll('#modo button').forEach(b => b.onclick = () => {
+  modo = b.dataset.m;
+  document.querySelectorAll('#modo button').forEach(x => x.classList.toggle('on', x === b));
+  aplicar();
+});
+
+function fila(k, v) { return v === undefined || v === '' ? '' : `<tr><td>${k}</td><td>${v}</td></tr>`; }
+function cerrar() { document.getElementById('det').innerHTML = ''; map.getSource('sel').setData({type: 'FeatureCollection', features: []}); }
+function verVia(f) {
+  const p = f.properties;
+  map.getSource('sel').setData({type: 'FeatureCollection', features: [f]});
+  const sent = {uno: '<span class="chip azul">Un sentido (sigue las flechas)</span>', doble: '<span class="chip">Doble sentido</span>',
+                uno_bus_doble: '<span class="chip azul">Un sentido · bus en ambos</span>'}[p.sentido];
+  const otros = Object.entries(p).filter(([k]) => !['id', 'clase', 'sentido', 'bus', 'isla', 'm', 'name', 'highway'].includes(k));
+  document.getElementById('det').innerHTML = `<button class="x" onclick="cerrar()" aria-label="Cerrar">×</button>
+    <p class="eyebrow">Vía de OSM · arista${p.sentido === 'doble' ? 's en ambos sentidos' : ' en un sentido'}</p>
+    <h1 style="font-size:18px">${p.name || 'Sin nombre'}</h1>
+    <div style="margin:8px 0 2px">${sent}${p.bus === false || p.bus === 'false' ? '<span class="chip rojo">No permite bus</span>' : '<span class="chip verde">Permite bus</span>'}${p.isla === true || p.isla === 'true' ? '<span class="chip rojo">Isla</span>' : ''}</div>
+    <table>${fila('Tipo (highway)', p.highway)}${fila('Clase', p.clase)}${fila('Largo', fmt(p.m) + ' m')}${fila('Id OSM', p.id)}
+      ${otros.map(([k, v]) => fila(k, v)).join('')}</table>
+    <p class="note" style="margin:10px 0 0"><a href="https://www.openstreetmap.org/way/${p.id}" target="_blank" rel="noopener">Ver esta vía en openstreetmap.org ↗</a></p>`;
+}
+function verNodo(f) {
+  const p = f.properties;
+  document.getElementById('det').innerHTML = `<button class="x" onclick="cerrar()" aria-label="Cerrar">×</button>
+    <p class="eyebrow">Nodo del grafo</p><h1 style="font-size:18px">${p.tipo === 'sin_salida' ? 'Calle sin salida' : 'Intersección'}</h1>
+    <table>${fila('Grado (calles que llegan)', p.grado)}${fila('Aristas que salen', p.salen)}${fila('Aristas que entran', p.entran)}
+      ${fila('En la red conectada', p.isla ? 'no (isla)' : 'sí')}${fila('Id OSM', p.id)}</table>
+    ${p.salen === 0 ? '<p class="note" style="color:var(--rojo)">Se puede llegar pero no salir: revisar sentidos en OSM.</p>' : ''}
+    ${p.entran === 0 ? '<p class="note" style="color:var(--rojo)">Se puede salir pero no llegar: revisar sentidos en OSM.</p>' : ''}
+    <p class="note" style="margin:10px 0 0"><a href="https://www.openstreetmap.org/node/${p.id}" target="_blank" rel="noopener">Ver este nodo en openstreetmap.org ↗</a></p>`;
+}
+
+function encuadrar(f) {
+  const c = f.geometry.coordinates, b = new maplibregl.LngLatBounds(c[0], c[0]);
+  c.forEach(p => b.extend(p));
+  map.fitBounds(b, {padding: 80, maxZoom: 17});
+}
+document.getElementById('buscar').oninput = e => {
+  const q = e.target.value.trim().toLowerCase(), res = document.getElementById('res');
+  if (q.length < 3) { res.innerHTML = ''; return; }
+  const v = VIAS.features.filter(f => String(f.properties.id) === q || (f.properties.name || '').toLowerCase().includes(q)).slice(0, 30);
+  res.innerHTML = v.length ? v.map((f, i) => `<button data-i="${i}">${f.properties.name || 'Sin nombre'} <small>· ${f.properties.highway} · ${fmt(f.properties.m)} m · ${f.properties.id}</small></button>`).join('')
+                           : '<span class="note">Sin resultados</span>';
+  res.querySelectorAll('button').forEach(b => b.onclick = () => { const f = v[+b.dataset.i]; encuadrar(f); verVia(f); });
+};
+
+map.on('load', async () => {
+  map.addImage('flecha', flecha(), {pixelRatio: 2});
+  const [vias, r] = await Promise.all(['datos/osm_vias.geojson', 'datos/osm_resumen.json'].map(u => fetch(u).then(x => x.json())));
+  VIAS = vias; R = r;
+  map.addSource('vias', {type: 'geojson', data: vias, tolerance: 0.3});
+  map.addSource('nodos', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+  map.addSource('sel', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+  map.addLayer({id: 'vias', type: 'line', source: 'vias', layout: {'line-cap': 'round', 'line-join': 'round',
+    'line-sort-key': ['match', ['get', 'clase'], 'transmilenio', 7, 'principal', 5, 'secundaria', 4, 'terciaria', 3, 'bus', 6, 'local', 2, 1]},
+    paint: {'line-color': colorExpr(), 'line-width': ANCHO}});
+  map.addLayer({id: 'sel', type: 'line', source: 'sel', paint: {'line-color': '#ffde00', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 18, 22], 'line-opacity': .9}}, 'vias');
+  map.addLayer({id: 'flechas', type: 'symbol', source: 'vias', minzoom: 14, filter: ['!=', ['get', 'sentido'], 'doble'],
+    layout: {'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 14, 110, 19, 200], 'icon-image': 'flecha',
+             'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 1.4, 16, 2, 18, 2.8, 20, 3.4], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true}});
+  map.addLayer({id: 'nodos', type: 'circle', source: 'nodos', minzoom: 15, paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 2, 19, 6],
+    'circle-color': ['case', ['==', ['get', 'isla'], true], '#d6336c', ['==', ['get', 'tipo'], 'sin_salida'], '#e8590c', '#0b0b0c'],
+    'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 15, .5, 19, 1.5]}});
+
+  ['vias', 'nodos'].forEach(l => {
+    map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer');
+    map.on('mouseleave', l, () => map.getCanvas().style.cursor = '');
+  });
+  map.on('click', e => {
+    const n = map.queryRenderedFeatures([[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], {layers: ['nodos']});
+    if (n.length) return verNodo(n[0]);
+    const v = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: ['vias']});
+    if (v.length) { const f = VIAS.features.find(x => x.properties.id === v[0].properties.id); return verVia(f || v[0]); }
+    cerrar();
+  });
+  document.getElementById('vFlechas').onchange = e => map.setLayoutProperty('flechas', 'visibility', e.target.checked ? 'visible' : 'none');
+  document.getElementById('vNodos').onchange = e => map.setLayoutProperty('nodos', 'visibility', e.target.checked ? 'visible' : 'none');
+
+  document.getElementById('fuente').textContent = `OSM ${r.fecha_osm}`;
+  document.getElementById('kpis').innerHTML = [[fmt(r.nodos), 'nodos'], [fmt(r.aristas_dirigidas), 'aristas dirigidas'],
+    [fmt(r.km_total) + ' km', 'de calles'], [fmt(r.intersecciones), 'intersecciones']].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  const g = Object.entries(r.grados), mx = Math.max(...g.map(([, v]) => v));
+  document.getElementById('grados').innerHTML = g.map(([k, v]) => `<div class="barra"><span>grado ${k}</span><div style="width:${Math.max(1, v / mx * 100)}%"></div><span>${fmt(v)}</span></div>`).join('');
+  document.getElementById('conex').innerHTML = `Respetando los sentidos, <b>${fmt(r.pct_nodos_en_la_grande, 1)} %</b> de los nodos están en una sola componente fuertemente conexa (desde cualquiera se llega a cualquiera). Hay ${fmt(r.componentes_fuertes)} componentes en total; las pequeñas (“islas”) suman ${fmt(r.km_en_islas)} km: parqueaderos, conjuntos cerrados o errores de sentido en OSM. Míralas con <b>Colorear por → Conectividad</b>.`;
+  pintarLeyenda(); verZoom();
+  document.getElementById('cargando').hidden = true;
+  // los nodos (intersecciones) solo se ven de cerca: se cargan despues, sin hacer esperar el mapa
+  fetch('datos/osm_nodos.geojson').then(x => x.json()).then(n => map.getSource('nodos').setData(n));
+});
+</script>
+<footer class="legal-min">Universidad de los Andes | Vigilada Mineducación · Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</footer>
+</body>
+</html>

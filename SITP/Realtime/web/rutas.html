@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rutas GTFS sobre OSM · Datos real time | Universidad de los Andes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border: 1px solid var(--strong); background: #fff; border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+  .chips button:hover { border-color: #000; }
+  .chips button.on { background: #000; color: #fff; border-color: #000; font-weight: 600; }
+  .chips button i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .chips button span { color: var(--fg2); font-variant-numeric: tabular-nums; } .chips button.on span { color: #bbb; }
+  .lista { display: flex; flex-direction: column; border: 1px solid var(--soft); border-radius: 12px; max-height: 42vh; overflow: auto; }
+  .lista button { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--soft);
+    background: #fff; padding: 7px 10px; cursor: pointer; font-size: 13px; }
+  .lista button:hover { background: var(--sub); } .lista button.on { background: #fff6b8; }
+  .lista b.cod { color: #fff; font-size: 12px; padding: 2px 7px; border-radius: 6px; min-width: 52px; text-align: center; }
+  .lista .dest { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg2); }
+  .lista .km { font-variant-numeric: tabular-nums; color: var(--fg2); font-size: 12px; }
+  .punto { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-left: 6px; }
+  .calles { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: c; font-size: 12.5px; max-height: 220px; overflow: auto; }
+  .calles li { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--soft); counter-increment: c; }
+  .calles li::before { content: counter(c); color: var(--fg3); width: 20px; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+  .calles li span:last-child { margin-left: auto; color: var(--fg2); font-variant-numeric: tabular-nums; }
+  .fila { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; } .fila b { font-variant-numeric: tabular-nums; }
+  .ley2 { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12.5px; }
+  .ley2 div { display: flex; align-items: center; gap: 8px; } .ley2 i { width: 22px; border-radius: 3px; flex: none; }
+  .ico { width: 22px; height: 22px; border-radius: 50%; background: #ffde00; border: 2px solid #000; display: inline-grid; place-items: center;
+         font-weight: 800; font-size: 12px; line-height: 1; flex: none; color: #000; }
+  .motivos { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }
+  .donde { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .donde button { display: flex; gap: 9px; align-items: flex-start; text-align: left; border: 1px solid var(--soft); background: #fffdf0;
+                  border-radius: 10px; padding: 7px 9px; cursor: pointer; font-size: 12.5px; }
+  .donde button:hover { border-color: #000; }
+  .contra-ley { height: 6px; background: repeating-linear-gradient(90deg, #000 0 6px, #ffde00 6px 12px); }
+</style>
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+</head>
+<body class="con-mapa">
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a href="index.html">Inicio</a><a href="osm.html">Red vial OSM</a><a class="on" href="rutas.html">Rutas GTFS</a><a href="ideca.html">OSM vs IDECA</a><a href="buses.html">Buses de prueba</a><a href="flota.html">Flota cruzada</a><a href="visor.html">Visor de buses</a></nav>
+  <span class="der" id="fuente"></span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+<div class="app">
+  <aside class="panel">
+    <div>
+      <p class="eyebrow">Paso 2 · GTFS estático sobre el grafo</p>
+      <h1 id="h1">Rutas pegadas a las calles de OSM</h1>
+      <div class="seg" id="selGrafo" role="group" aria-label="Grafo" style="margin:10px 0 2px">
+        <button data-g="osm">Grafo OpenStreetMap</button><button data-g="ideca">Grafo IDECA (oficial)</button>
+      </div>
+      <p class="note" style="margin:6px 0 0">Cada ruta del GTFS se pegó al grafo de calles (map matching con HMM + Viterbi). Toca una ruta para ver por qué calles va, en orden.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <section><h2>Sistema</h2><div class="chips" id="chSis"></div></section>
+    <section><h2>Calidad del pegado</h2><div class="chips" id="chCal"></div></section>
+    <section>
+      <h2>Ver en el mapa</h2>
+      <div class="ley">
+        <label><input type="checkbox" id="vTodas" checked> Todas las rutas del filtro</label>
+        <label><input type="checkbox" id="vGtfs" checked> Trazado GTFS de la ruta elegida (sombra)</label>
+      </div>
+    </section>
+    <section>
+      <h2>Rutas <span id="cuantas" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h2>
+      <input class="buscar" id="buscar" placeholder="Buscar: B46, CK102, Portal Suba, route_id…">
+      <div class="lista" id="lista" style="margin-top:8px"></div>
+    </section>
+  </aside>
+  <div class="mapa">
+    <div id="map"></div>
+    <div class="card" id="det"></div>
+    <div class="zoom" id="zoom"></div>
+    <div class="cargando" id="cargando">Cargando calles y rutas…</div>
+  </div>
+</div>
+<script>
+// Grafo sobre el que se ven las rutas: ?grafo=osm (por defecto) o ?grafo=ideca. Mismo GTFS, mismo metodo de pegado.
+const GRAFO = new URLSearchParams(location.search).get('grafo') === 'ideca' ? 'ideca' : 'osm';
+const RED = GRAFO === 'ideca' ? 'IDECA' : 'OSM';
+const ARCH = GRAFO === 'ideca'
+  ? {vias: 'datos/ideca_vias.geojson', rutas: 'datos/rutas_ideca.json', geo: 'datos/rutas_ideca_osm.geojson', prob: 'datos/rutas_ideca_problemas.geojson'}
+  : {vias: 'datos/osm_vias.geojson', rutas: 'datos/rutas.json', geo: 'datos/rutas_osm.geojson', prob: 'datos/rutas_problemas.geojson'};
+const fmt = (v, d = 0) => v === '' || v == null ? '–' : Number(v).toLocaleString('es-CO', {maximumFractionDigits: d, minimumFractionDigits: d});
+const COLOR = {Troncal: '#e03131', Dual: '#f08c00', Alimentador: '#2f9e44', Zonal: '#1c7ed6', Complementario: '#ae3ec9', Especial: '#0c8599', Cable: '#7048e8', 'Sin dato': '#868e96'};
+const ORDEN = Object.keys(COLOR);
+let RUTAS = [], sis = 'Todos', cal = 'Todas', sel = null;
+
+document.getElementById('h1').textContent = GRAFO === 'ideca' ? 'Rutas pegadas a la malla vial oficial (IDECA)' : 'Rutas pegadas a las calles de OSM';
+document.title = GRAFO === 'ideca' ? 'Rutas sobre IDECA' : 'Rutas sobre OSM';
+document.querySelectorAll('#selGrafo button').forEach(b => {
+  b.classList.toggle('on', b.dataset.g === GRAFO); b.setAttribute('aria-pressed', b.dataset.g === GRAFO);
+  b.onclick = () => { if (b.dataset.g !== GRAFO) location.search = '?grafo=' + b.dataset.g; };
+});
+const map = new maplibregl.Map({container: 'map', center: [-74.1, 4.63], zoom: 11, maxZoom: 20, attributionControl: false,
+  style: {version: 8, sources: {}, layers: [{id: 'fondo', type: 'background', paint: {'background-color': '#f7f7f4'}}]}});
+map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit: 'metric'}), 'bottom-right');
+map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: 'Calles © colaboradores de OpenStreetMap (ODbL) · Rutas: GTFS TransMilenio'}));
+map.on('zoom', () => document.getElementById('zoom').textContent = 'zoom ' + map.getZoom().toFixed(1));
+map.on('error', e => { const c = document.getElementById('cargando'); c.hidden = false; c.textContent = 'Error del mapa: ' + (e.error && e.error.message); });
+
+function flecha() {
+  const s = 24, c = document.createElement('canvas'); c.width = c.height = s;
+  const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
+  const dib = () => { x.beginPath(); x.moveTo(8, 5); x.lineTo(16, 12); x.lineTo(8, 19); x.stroke(); };
+  x.strokeStyle = '#000'; x.lineWidth = 6; dib(); x.strokeStyle = '#fff'; x.lineWidth = 2.8; dib();
+  return x.getImageData(0, 0, s, s);
+}
+const PROB = {
+  hueco: ['!', 'Hueco', p => 'Aquí ' + RED + ' no conecta las calles por donde va el GTFS: falta un giro, una calle o un acceso.'],
+  contravia: ['⇄', 'Contravía', p => `La ruta va ${fmt(p.m)} m en contra del sentido de la calle según ${RED} (¿carril contraflujo no mapeado?).`],
+  lejos: ['↕', 'GTFS lejos de la calle', p => `El trazado GTFS pasa a ${fmt(p.d)} m de la calle más cercana durante ${fmt(p.m)} m: falta la calle en ${RED} o el GTFS está mal dibujado.`],
+  desvio: ['↔', 'Desvío', p => `El recorrido por calles se aparta ${fmt(p.d)} m del GTFS durante ${fmt(p.m)} m: el pegado tomó otra calle.`],
+};
+function icono(txt) {
+  const s = 44, c = document.createElement('canvas'); c.width = c.height = s;
+  const x = c.getContext('2d');
+  x.beginPath(); x.arc(s / 2, s / 2, s / 2 - 3, 0, 2 * Math.PI); x.fillStyle = '#ffde00'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#000'; x.stroke();
+  x.fillStyle = '#000'; x.font = 'bold 24px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, s / 2, s / 2 + 1);
+  return x.getImageData(0, 0, s, s);
+}
+const colorSis = ['match', ['get', 's'], ...ORDEN.flatMap(k => [k, COLOR[k]]), '#868e96'];
+
+function visibles() {
+  const q = document.getElementById('buscar').value.trim().toLowerCase();
+  return RUTAS.filter(r => (sis === 'Todos' || r.sistema === sis) && (cal === 'Todas' || r.calidad === cal) &&
+    (!q || [r.route_short_name, r.route_long_name, r.route_id].some(x => String(x).toLowerCase().includes(q))));
+}
+function chips() {
+  const base = RUTAS.filter(r => cal === 'Todas' || r.calidad === cal);
+  document.getElementById('chSis').innerHTML = ['Todos', ...ORDEN.filter(k => RUTAS.some(r => r.sistema === k))].map(k =>
+    `<button data-s="${k}" class="${k === sis ? 'on' : ''}" aria-pressed="${k === sis}">${k !== 'Todos' ? `<i style="background:${COLOR[k]}"></i>` : ''}${k}<span>${fmt(k === 'Todos' ? base.length : base.filter(r => r.sistema === k).length)}</span></button>`).join('');
+  const b2 = RUTAS.filter(r => sis === 'Todos' || r.sistema === sis);
+  document.getElementById('chCal').innerHTML = [['Todas', 'Todas'], ['buena', 'Bien pegadas'], ['revisar', 'Para revisar']].map(([k, t]) =>
+    `<button data-c="${k}" class="${k === cal ? 'on' : ''}" aria-pressed="${k === cal}">${t}<span>${fmt(k === 'Todas' ? b2.length : b2.filter(r => r.calidad === k).length)}</span></button>`).join('');
+  document.querySelectorAll('#chSis button').forEach(b => b.onclick = () => { sis = b.dataset.s; refrescar(); });
+  document.querySelectorAll('#chCal button').forEach(b => b.onclick = () => { cal = b.dataset.c; refrescar(); });
+}
+function refrescar() {
+  chips();
+  const v = visibles();
+  document.getElementById('cuantas').textContent = '· ' + fmt(v.length);
+  const km = v.reduce((a, r) => a + (+r.km_osm || 0), 0);
+  document.getElementById('kpis').innerHTML = [[fmt(v.length), 'rutas'], [fmt(v.filter(r => r.calidad === 'buena').length / Math.max(1, v.length) * 100) + ' %', 'bien pegadas'],
+    [fmt(km) + ' km', 'por calles ' + RED], [fmt(v.reduce((a, r) => a + (+r.km_contravia || 0), 0) * 1000) + ' m', 'en contravía (' + RED + ')']]
+    .map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  document.getElementById('lista').innerHTML = v.map(r => `<button data-r="${r.route_id}" class="${r.route_id === sel ? 'on' : ''}">
+      <b class="cod" style="background:${COLOR[r.sistema]}">${r.route_short_name}</b><span class="dest" title="${r.route_long_name}">${r.route_long_name}</span>
+      <span class="km">${fmt(r.km_osm, 1)} km<i class="punto" style="background:${r.calidad === 'buena' ? 'var(--verde)' : 'var(--rojo)'}" title="${r.calidad}"></i></span></button>`).join('')
+    || '<span class="note" style="padding:10px">Ninguna ruta con ese filtro</span>';
+  document.querySelectorAll('#lista button').forEach(b => b.onclick = () => ver(b.dataset.r, true));
+  if (map.getLayer('todas')) {
+    map.setFilter('todas', ['all', ['==', ['get', 't'], 'osm'], ['in', ['get', 'r'], ['literal', v.map(r => r.route_id)]]]);
+    map.setPaintProperty('todas', 'line-opacity', sel ? .12 : ['interpolate', ['linear'], ['zoom'], 10, .35, 15, .55]);
+    const ids = sel ? [sel] : cal === 'revisar' ? v.map(r => r.route_id) : [];
+    map.setFilter('prob', ['in', ['get', 'r'], ['literal', ids]]);
+  }
+}
+document.getElementById('buscar').oninput = refrescar;
+
+const vacio = {type: 'FeatureCollection', features: []};
+function cerrar() {
+  sel = null; ['selOsm', 'selGtfs', 'selPts'].forEach(s => map.getSource(s).setData(vacio));
+  document.getElementById('det').innerHTML = ''; refrescar();
+}
+function ver(id, encuadrar) {
+  sel = id; refrescar();
+  const r = RUTAS.find(x => x.route_id === id), c = COLOR[r.sistema];
+  const fo = OSM.features.filter(f => f.properties.r === id), fg = GTFS.features.filter(f => f.properties.r === id);
+  map.getSource('selOsm').setData({type: 'FeatureCollection', features: fo});
+  map.getSource('selGtfs').setData({type: 'FeatureCollection', features: fg});
+  map.setPaintProperty('selOsm', 'line-color', c);
+  const g = fg[0].geometry.coordinates;
+  map.getSource('selPts').setData({type: 'FeatureCollection', features: [
+    {type: 'Feature', properties: {k: 'ini'}, geometry: {type: 'Point', coordinates: g[0]}},
+    {type: 'Feature', properties: {k: 'fin'}, geometry: {type: 'Point', coordinates: g[g.length - 1]}}]});
+  if (encuadrar) { const b = new maplibregl.LngLatBounds(g[0], g[0]); g.forEach(p => b.extend(p)); map.fitBounds(b, {padding: 70, maxZoom: 16}); }
+  document.getElementById('det').innerHTML = `<button class="x" onclick="cerrar()" aria-label="Cerrar">×</button>
+    <p class="eyebrow">${r.sistema} · route_id ${r.route_id} · shape ${r.shape_id}</p>
+    <h1 style="font-size:20px;display:flex;align-items:center;gap:8px"><b class="cod" style="background:${c};color:#fff;font-size:14px;padding:2px 9px;border-radius:7px">${r.route_short_name}</b></h1>
+    <div class="note" style="margin:4px 0 10px">${r.route_long_name}</div>
+    <div class="fila"><span>Pegado</span><b><span class="chip ${r.calidad === 'buena' ? 'verde' : 'rojo'}">${r.calidad === 'buena' ? 'bien pegada' : 'para revisar'}</span></b></div>
+    <div class="fila"><span>Km GTFS → km por calles</span><b>${fmt(r.km_gtfs, 2)} → ${fmt(r.km_osm, 2)}</b></div>
+    <div class="fila"><span>Distancia GTFS–calle (p95)</span><b>${fmt(r.dist_p95_m)} m</b></div>
+    <div class="fila"><span>Contravía según ${RED}</span><b>${fmt(r.km_contravia * 1000)} m</b></div>
+    <div class="fila"><span>Huecos en el grafo</span><b>${fmt(r.huecos)}</b></div>
+    <div class="ley2">
+      <div><i style="background:${c};height:5px"></i>Recorrido por calles de ${RED} (flechas = sentido)</div>
+      <div><i style="background:rgba(0,0,0,.2);height:10px"></i>Trazado GTFS oficial</div>
+      <div><i class="contra-ley"></i>Tramo en contravía según ${RED}</div>
+      <div><span class="ico" style="width:18px;height:18px;font-size:10px">!</span>Punto para revisar (clic en la lista para ir)</div></div>
+    ${r.problemas.length ? `<h2 style="margin:14px 0 0">Por qué revisar</h2><ul class="motivos">${r.motivos.map(m => `<li>${m.replace(/OSM/g, RED)}</li>`).join('') || '<li>nada grave: solo detalles puntuales (ver lista)</li>'}</ul>
+      <h2 style="margin:12px 0 0">Dónde revisar (${r.problemas.length}) · clic para ir</h2>
+      <div class="donde">${r.problemas.map((q, i) => `<button data-i="${i}"><span class="ico">${PROB[q.t][0]}</span><span><b>${PROB[q.t][1]}</b><br>${PROB[q.t][2](q)}</span></button>`).join('')}</div>` : ''}
+    <h2 style="margin:14px 0 0">Recorrido por calles (${r.calles.length})</h2>
+    <ol class="calles">${r.calles.map(([n, m]) => `<li><span>${n}</span><span>${fmt(m)} m</span></li>`).join('')}</ol>`;
+  document.querySelectorAll('.donde button').forEach(b => b.onclick = () => map.flyTo({center: r.problemas[+b.dataset.i].p, zoom: 17.5, speed: 1.6}));
+}
+
+let OSM, GTFS;
+map.on('load', async () => {
+  map.addImage('flecha', flecha(), {pixelRatio: 2});
+  const get = u => fetch(u).then(x => x.json());
+  const [vias, rutas, osm, gtfs, prob] = await Promise.all([get(ARCH.vias), get(ARCH.rutas), get(ARCH.geo), get('datos/rutas_gtfs.geojson'), get(ARCH.prob)]);
+  RUTAS = rutas.rutas; OSM = osm; GTFS = gtfs;
+  document.getElementById('fuente').textContent = `${rutas.gtfs} · ${RED} ${rutas.osm.replace('vias_bogota_', '').replace('malla_vial_', '').replace('.json', '').replace('.geojson', '')}`;
+
+  map.addSource('vias', {type: 'geojson', data: vias, tolerance: 0.4});
+  map.addLayer({id: 'vias', type: 'line', source: 'vias', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {
+    'line-color': ['match', ['get', 'clase'], 'transmilenio', '#b5b5bb', 'principal', '#c3c3c8', 'secundaria', '#cfcfd4', 'terciaria', '#d8d8dc', '#e3e3e6'],
+    'line-width': ['interpolate', ['linear'], ['zoom'], 10, ['match', ['get', 'clase'], 'principal', 1.4, 'secundaria', 1, .4], 14, ['match', ['get', 'clase'], 'principal', 4, 'secundaria', 3, 1.6], 18, ['match', ['get', 'clase'], 'principal', 14, 'secundaria', 11, 7]]}});
+
+  map.addSource('rutas', {type: 'geojson', data: osm, tolerance: 0.4});
+  map.addLayer({id: 'todas', type: 'line', source: 'rutas', filter: ['==', ['get', 't'], 'osm'], layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': colorSis, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, .35, 15, .55], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2.5, 18, 5]}});
+
+  map.addSource('selGtfs', {type: 'geojson', data: vacio});
+  map.addSource('selOsm', {type: 'geojson', data: vacio});
+  map.addSource('selPts', {type: 'geojson', data: vacio});
+  map.addLayer({id: 'selGtfs', type: 'line', source: 'selGtfs', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#000', 'line-opacity': .16, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 7, 18, 30]}});
+  map.addLayer({id: 'selBorde', type: 'line', source: 'selOsm', filter: ['==', ['get', 't'], 'osm'], layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 18, 14]}});
+  map.addLayer({id: 'selOsm', type: 'line', source: 'selOsm', filter: ['==', ['get', 't'], 'osm'], layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#000', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 18, 9]}});
+  map.addLayer({id: 'selContra', type: 'line', source: 'selOsm', filter: ['==', ['get', 't'], 'contra'],
+    paint: {'line-color': '#ffde00', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 7, 18, 16]}});
+  map.addLayer({id: 'selContra2', type: 'line', source: 'selOsm', filter: ['==', ['get', 't'], 'contra'],
+    paint: {'line-color': '#000', 'line-dasharray': [1, 1], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 7, 18, 16]}});
+  map.addLayer({id: 'selFlechas', type: 'symbol', source: 'selOsm', filter: ['==', ['get', 't'], 'osm'], layout: {'symbol-placement': 'line',
+    'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 11, 90, 18, 200], 'icon-image': 'flecha', 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 1.5, 15, 2.2, 18, 3],
+    'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true}});
+  map.addLayer({id: 'selPts', type: 'circle', source: 'selPts', paint: {'circle-radius': 8, 'circle-stroke-width': 3, 'circle-stroke-color': '#000',
+    'circle-color': ['match', ['get', 'k'], 'ini', '#fff', '#000']}});
+
+  Object.entries(PROB).forEach(([k, [t]]) => map.addImage('al-' + k, icono(t), {pixelRatio: 2}));
+  map.addSource('prob', {type: 'geojson', data: prob});
+  map.addLayer({id: 'prob', type: 'symbol', source: 'prob', filter: ['in', ['get', 'r'], ['literal', []]], layout: {
+    'icon-image': ['concat', 'al-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, .75, 16, 1.1],
+    'icon-allow-overlap': true, 'icon-ignore-placement': true}});
+  const popP = new maplibregl.Popup({closeButton: false, closeOnClick: false, offset: 14, maxWidth: '280px'});
+  map.on('mousemove', 'prob', e => {
+    map.getCanvas().style.cursor = 'pointer';
+    const q = e.features[0].properties, r = RUTAS.find(x => x.route_id === q.r);
+    popP.setLngLat(e.lngLat).setHTML(`<b>${PROB[q.t][1]}</b> · ruta <b style="color:${COLOR[r.sistema]}">${r.route_short_name}</b><br>${PROB[q.t][2](q)}`).addTo(map);
+  });
+  map.on('mouseleave', 'prob', () => { map.getCanvas().style.cursor = ''; popP.remove(); });
+  map.on('click', 'prob', e => { const q = e.features[0].properties; if (q.r !== sel) ver(q.r, false); });
+  const pop = new maplibregl.Popup({closeButton: false, closeOnClick: false, offset: 8});
+  map.on('mousemove', 'todas', e => {
+    map.getCanvas().style.cursor = 'pointer';
+    const ids = [...new Set(e.features.map(f => f.properties.r))].slice(0, 6);
+    pop.setLngLat(e.lngLat).setHTML(ids.map(i => { const r = RUTAS.find(x => x.route_id === i);
+      return `<b style="color:${COLOR[r.sistema]}">${r.route_short_name}</b> <span style="color:#6e6e73">${r.route_long_name}</span>`; }).join('<br>')
+      + (e.features.length > 6 ? '<br><span style="color:#6e6e73">y más…</span>' : '')).addTo(map);
+  });
+  map.on('mouseleave', 'todas', () => { map.getCanvas().style.cursor = ''; pop.remove(); });
+  map.on('click', 'todas', e => ver(e.features[0].properties.r, false));
+  document.getElementById('vTodas').onchange = e => map.setLayoutProperty('todas', 'visibility', e.target.checked ? 'visible' : 'none');
+  document.getElementById('vGtfs').onchange = e => map.setLayoutProperty('selGtfs', 'visibility', e.target.checked ? 'visible' : 'none');
+
+  refrescar();
+  document.getElementById('cargando').hidden = true;
+});
+</script>
+<footer class="legal-min">Universidad de los Andes | Vigilada Mineducación · Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</footer>
+</body>
+</html>

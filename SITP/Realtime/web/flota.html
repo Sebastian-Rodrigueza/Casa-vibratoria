@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flota cruzada · Datos real time | Universidad de los Andes</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  body { height: auto; background: var(--sub); }
+  .pag { max-width: 1320px; margin: 0 auto; padding: 26px 22px 60px; display: flex; flex-direction: column; gap: 18px; }
+  .cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+  .cab h1 { font-size: 28px; }
+  .cab .note { max-width: 720px; margin: 6px 0 0; }
+  .fuentes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fuentes span { font-size: 12px; border-radius: 999px; padding: 4px 11px; font-weight: 600; }
+  .f-ellos { background: #e9e9ec; color: #333; } .f-rt { background: #e7f1fb; color: #1c6fc4; }
+
+  .kpis5 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .k { background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .k b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .k span { font-size: 12px; color: var(--fg2); }
+  .k .mini { height: 6px; border-radius: 3px; background: var(--soft); margin-top: 8px; overflow: hidden; }
+  .k .mini i { display: block; height: 100%; background: var(--verde); }
+
+  .filtros { position: sticky; top: 0; z-index: 20; background: rgba(245,245,247,.92); backdrop-filter: blur(8px);
+             padding: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .filtros input { flex: 1 1 280px; max-width: 420px; border: 1px solid var(--strong); border-radius: 12px; padding: 9px 13px; background: #fff; }
+  .activos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .activos button { border: 0; background: #000; color: #fff; border-radius: 999px; padding: 5px 10px 5px 12px; cursor: pointer; font-size: 12.5px; }
+  .activos button i { font-style: normal; opacity: .7; margin-left: 6px; }
+  .limpiar { border: 1px solid var(--strong); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 12.5px; }
+  .cuenta { margin-left: auto; font-size: 13px; color: var(--fg2); }
+  .cuenta b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+  .grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .graf { background: #fff; border-radius: 16px; padding: 14px 16px 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .graf.ancha { grid-column: span 2; }
+  .graf header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .graf h2 { margin: 0; color: var(--fg); font-size: 12.5px; }
+  .graf header small { color: var(--fg3); font-size: 11.5px; }
+  .bars { display: flex; flex-direction: column; gap: 3px; }
+  .bar { display: grid; grid-template-columns: minmax(90px, 40%) 1fr 54px; gap: 8px; align-items: center; border: 0; background: none;
+         padding: 3px 4px; border-radius: 8px; cursor: pointer; text-align: left; font-size: 12.5px; }
+  .bar:hover { background: var(--sub); }
+  .bar .et { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .bar .pista { height: 14px; border-radius: 4px; background: var(--sub); position: relative; overflow: hidden; }
+  .bar .pista i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width .25s; }
+  .bar .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--fg2); font-size: 12px; }
+  .bar.sel { background: #fff6b8; } .bar.sel .et { font-weight: 700; }
+  .hay-sel .bar:not(.sel) { opacity: .45; }
+  .mas { border: 0; background: none; color: var(--fg2); font-size: 12px; cursor: pointer; padding: 2px 4px; align-self: flex-start; }
+  .cols { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 8px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%;
+         border: 0; background: none; cursor: pointer; padding: 0; min-width: 0; }
+  .col i { width: 100%; border-radius: 4px 4px 0 0; background: #000; transition: height .25s; min-height: 1px; }
+  .col span { font-size: 10px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+  .col em { font-size: 9.5px; font-style: normal; color: var(--fg3); font-variant-numeric: tabular-nums; }
+  .col:hover i { opacity: .75; }
+  .hay-sel .col:not(.sel) { opacity: .4; } .col.sel i { background: var(--yellow) !important; box-shadow: inset 0 0 0 1.5px #000; }
+
+  .tabla-c { background: #fff; border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.05); overflow: hidden; }
+  .tabla-c header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--soft); }
+  .tabla-c header h2 { margin: 0; color: var(--fg); }
+  .tabla-c header button { margin-left: auto; }
+  .scroll { overflow: auto; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .t th { text-align: left; font-weight: 600; color: var(--fg2); padding: 8px 10px; border-bottom: 1px solid var(--strong); white-space: nowrap; cursor: pointer; user-select: none; background: #fafafb; }
+  .t th.rt { background: #e7f1fb; color: #1c6fc4; }
+  .tfiltros { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 10px 16px 12px; border-bottom: 1px solid var(--soft); background: #fafafb; align-items: flex-end; }
+  .tfiltros label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--fg2); font-weight: 600; }
+  .tfiltros select, .tfiltros input { border: 1px solid var(--strong); border-radius: 8px; padding: 5px 8px; font-size: 12.5px; background: #fff; min-width: 110px; max-width: 210px; }
+  .tfiltros label.rt { color: #1c6fc4; } .tfiltros label.rt select { border-color: #9cc3ef; background: #f5f9fe; }
+  .tfiltros select.on, .tfiltros input.on { border-color: #000; background: #fff6b8; font-weight: 600; }
+  .tfiltros .limpiar { align-self: flex-end; }
+  .t th:hover { color: var(--fg); } .t th.ord::after { content: ' ↓'; } .t th.ord.asc::after { content: ' ↑'; }
+  .t td { padding: 7px 10px; border-bottom: 1px solid var(--soft); white-space: nowrap; }
+  .t td.rt { background: #f5f9fe; }
+  .t tbody tr { cursor: pointer; } .t tbody tr:hover td { background: #fff9d6; }
+  .pl { display: inline-block; background: var(--yellow); border: 1.5px solid #000; border-radius: 5px; padding: 0 7px; font-weight: 800;
+        letter-spacing: .06em; font-family: Consolas, ui-monospace, monospace; font-size: 12px; }
+  .tag { display: inline-block; border-radius: 6px; padding: 1px 7px; font-size: 11.5px; font-weight: 600; color: #fff; }
+  .ru { display: inline-block; background: var(--sub); border-radius: 6px; padding: 1px 6px; margin-right: 3px; font-size: 11.5px; font-weight: 600; }
+  .pagin { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 12.5px; color: var(--fg2); }
+  .pagin button { border: 1px solid var(--strong); background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .pagin button:disabled { opacity: .4; cursor: default; }
+
+  .velo { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: 40; }
+  .velo[hidden], .ficha[hidden] { display: none; }
+  .ficha { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: #fff; z-index: 41; box-shadow: -10px 0 30px rgba(0,0,0,.15);
+           overflow: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .ficha .x { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--fg2); }
+  .ficha .pl { font-size: 22px; padding: 2px 12px; border-width: 2px; }
+  .ficha h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg2); }
+  .ficha table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ficha td { padding: 5px 0; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  .ficha td:first-child { color: var(--fg2); width: 44%; padding-right: 8px; }
+  .ficha .rtb { background: #f5f9fe; border-radius: 12px; padding: 10px 12px; }
+  .ficha .rutas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ficha .rutas button { border: 1px solid var(--strong); background: #fff; border-radius: 8px; padding: 3px 9px; cursor: pointer; font-weight: 600; font-size: 12.5px; }
+  .ficha .rutas button:hover { border-color: #000; }
+  .cargando2 { padding: 60px; text-align: center; font-weight: 600; color: var(--fg2); }
+
+  @media (max-width: 1050px) { .grilla { grid-template-columns: repeat(2, 1fr); } .kpis5 { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 680px) { .grilla { grid-template-columns: 1fr; } .graf.ancha { grid-column: auto; } .kpis5 { grid-template-columns: repeat(2, 1fr); }
+                              .pag { padding: 18px 16px 40px; } }
+</style>
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+</head>
+<body>
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a href="index.html">Inicio</a><a href="osm.html">Red vial OSM</a><a href="rutas.html">Rutas GTFS</a><a href="ideca.html">OSM vs IDECA</a><a href="buses.html">Buses de prueba</a><a class="on" href="flota.html">Flota cruzada</a><a href="visor.html">Visor de buses</a></nav>
+  <span class="der" id="fuente"></span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+
+<main class="pag">
+  <div class="cab">
+    <div>
+      <p class="eyebrow">Paso 4 · GTFS Realtime × Datos Abiertos</p>
+      <h1 id="titulo">Flota cruzada</h1>
+      <p class="note">Los buses que reportaron ese día en el GTFS en tiempo real, cruzados por placa con el inventario de flota de Datos Abiertos.
+        Haz clic en cualquier barra para filtrar; los demás gráficos y la tabla se actualizan. Clic en un bus para ver su ficha.</p>
+    </div>
+    <div class="fuentes"><span class="f-ellos">■ Datos Abiertos: tipo, Euro, fase, modelo, combustible…</span><span class="f-rt">■ GTFS-RT (nuestro): rutas y horas del día</span></div>
+  </div>
+
+  <div class="kpis5" id="kpis"></div>
+
+  <div class="filtros">
+    <input id="q" type="search" placeholder="Buscar placa, código de bus o ruta (ej. FVK771, A1001, B74)…">
+    <div class="activos" id="activos"></div>
+    <button class="limpiar" id="limpiar" hidden>Limpiar filtros</button>
+    <span class="cuenta" id="cuenta"></span>
+  </div>
+
+  <div class="grilla" id="grilla"><div class="cargando2">Cargando…</div></div>
+
+  <section class="tabla-c">
+    <header><h2>Buses</h2><span class="note" id="tnota"></span><button class="limpiar" id="bajar">Descargar CSV (filtrado)</button></header>
+    <div class="tfiltros" id="tfiltros"></div>
+    <div class="scroll"><table class="t"><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    <div class="pagin"><button id="ant">‹ Anterior</button><span id="pinfo"></span><button id="sig">Siguiente ›</button></div>
+  </section>
+</main>
+
+<div class="velo" id="velo" hidden></div>
+<aside class="ficha" id="ficha" hidden></aside>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('es-CO');
+const COL = {
+  componente: { 'TRONCAL': '#e03131', 'ZONAL': '#1c7ed6', 'ALIMENTACIÓN': '#2b8a3e' },
+  euro: { 'CERO EMISIONES': '#2b8a3e', 'EURO VI': '#1c7ed6', 'EURO V - ELÉCTRICO': '#12b886', 'EURO V-CON FILTRO': '#4dabf7',
+          'EURO V': '#868e96', 'EURO IV': '#f08c00', '(<) A EURO IV': '#d6336c' },
+  combustible: { 'ELÉCTRICO': '#2b8a3e', 'HIBRIDO (DIESEL - ELÉCTRICO)': '#12b886', 'GNV': '#1c7ed6', 'DIESEL': '#495057' },
+};
+const ORDEN_EURO = ['CERO EMISIONES', 'EURO V - ELÉCTRICO', 'EURO VI', 'EURO V-CON FILTRO', 'EURO V', 'EURO IV', '(<) A EURO IV'];
+// dimensiones: clave, titulo, como sacar el/los valores, tipo de grafico
+const DIMS = [
+  { k: 'componente', t: 'Componente', f: r => [r.componente], tipo: 'barras' },
+  { k: 'tipo', t: 'Tipo de bus', f: r => [r.tipo], tipo: 'barras' },
+  { k: 'euro', t: 'Norma Euro (emisiones)', f: r => [r.euro], tipo: 'barras', orden: ORDEN_EURO },
+  { k: 'combustible', t: 'Combustible', f: r => [r.combustible], tipo: 'barras' },
+  { k: 'fase', t: 'Fase', f: r => [r.fase], tipo: 'barras', alfa: true },
+  { k: 'accesible', t: 'Accesibilidad', f: r => [r.accesible], tipo: 'barras' },
+  { k: 'modelo', t: 'Año modelo', f: r => [r.modelo == null ? '—' : String(r.modelo)], tipo: 'columnas', ancha: true },
+  { k: 'hora', t: 'Hora en que empezó a reportar (GTFS-RT)', f: r => [r.primera.slice(0, 2)], tipo: 'columnas', rt: true, et: h => h + 'h' },
+  { k: 'zona', t: 'Zona', f: r => [r.zona], tipo: 'barras', top: 10 },
+  { k: 'operador', t: 'Concesionario de operación', f: r => [r.operador], tipo: 'barras', top: 10 },
+  { k: 'rutas', t: 'Rutas que hizo ese día (GTFS-RT)', f: r => r.rutas, tipo: 'barras', top: 12, rt: true },
+  { k: 'edad', t: 'Edad', f: r => [r.edad == null ? '—' : String(r.edad)], tipo: 'ninguno', alfa: true, et: e => e + ' años' },
+];
+// filtros de la tabla (desplegables): usan los mismos filtros que los graficos
+const TFILTROS = [['componente', 'Componente'], ['tipo', 'Tipo de bus'], ['euro', 'Norma Euro'], ['combustible', 'Combustible'], ['fase', 'Fase'],
+  ['modelo', 'Año modelo'], ['edad', 'Edad'], ['zona', 'Zona'], ['operador', 'Concesionario'], ['accesible', 'Accesibilidad'],
+  ['rutas', 'Ruta (GTFS-RT)'], ['hora', 'Hora de inicio (GTFS-RT)']];
+const filtros = new Map();            // clave -> Set de valores
+const abiertos = new Set();           // graficos con "ver todas"
+let FILAS = [], META = {}, orden = { k: 'placa', asc: true }, pagina = 0;
+const POR_PAG = 40;
+
+fetch('datos/flota_cruzada.json').then(r => r.json()).then(d => {
+  META = d;
+  FILAS = d.filas.map(a => Object.fromEntries(d.campos.map((c, i) => [c, a[i]])));
+  FILAS.forEach(r => { r._q = (r.placa + ' ' + r.codigo + ' ' + r.etiqueta + ' ' + r.rutas.join(' ')).toUpperCase(); });
+  $('titulo').textContent = `Flota cruzada · ${fecha(d.dia)}`;
+  $('fuente').textContent = `GTFS-RT ${d.dia} · Datos Abiertos (${fmt(d.flota)} buses)`;
+  armar(); pintar();
+});
+function fecha(s) { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }); }
+
+function pasa(r, salvo) {
+  const q = $('q').value.trim().toUpperCase();
+  if (q && !r._q.includes(q)) return false;
+  for (const dm of DIMS) {
+    if (dm.k === salvo) continue;
+    const s = filtros.get(dm.k);
+    if (s && s.size && !dm.f(r).some(v => s.has(v))) return false;
+  }
+  return true;
+}
+
+function armar() {
+  $('grilla').innerHTML = DIMS.filter(dm => dm.tipo !== 'ninguno').map(dm => `<div class="graf${dm.ancha ? ' ancha' : ''}" id="g-${dm.k}">
+      <header><h2>${dm.t}</h2><small id="s-${dm.k}"></small></header><div id="c-${dm.k}"></div></div>`).join('');
+  // desplegables de la tabla
+  $('tfiltros').innerHTML = `<label>Placa / código<input id="q2" type="search" placeholder="ej. FVK771"></label>` +
+    TFILTROS.map(([k, t]) => {
+      const dm = DIMS.find(d => d.k === k);
+      const n = new Map();
+      for (const r of FILAS) for (const v of new Set(dm.f(r))) n.set(v, (n.get(v) || 0) + 1);
+      let vals = [...n.keys()];
+      if (dm.orden) vals.sort((a, b) => dm.orden.indexOf(a) - dm.orden.indexOf(b));
+      else if (dm.tipo === 'columnas' || dm.alfa || k === 'rutas') vals.sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+      else vals.sort((a, b) => n.get(b) - n.get(a));
+      return `<label class="${dm.rt ? 'rt' : ''}">${t}<select data-k="${k}"><option value="">Todos</option><option value="__varios" hidden></option>
+        ${vals.map(v => `<option value="${esc(v)}">${esc(etiqueta(k, v))} (${fmt(n.get(v))})</option>`).join('')}</select></label>`;
+    }).join('') + `<button class="limpiar" id="limpiar2">Limpiar</button>`;
+  $('tfiltros').querySelectorAll('select').forEach(sel => sel.onchange = () => {
+    if (sel.value === '') filtros.delete(sel.dataset.k);
+    else if (sel.value !== '__varios') filtros.set(sel.dataset.k, new Set([sel.value]));
+    pagina = 0; pintar();
+  });
+  $('q2').addEventListener('input', () => { $('q').value = $('q2').value; pagina = 0; pintar(); });
+  $('limpiar2').onclick = () => $('limpiar').onclick();
+  $('q').addEventListener('input', () => { $('q2').value = $('q').value; pagina = 0; pintar(); });
+  $('limpiar').onclick = () => { filtros.clear(); $('q').value = $('q2').value = ''; pagina = 0; pintar(); };
+  $('ant').onclick = () => { pagina--; tabla(); };
+  $('sig').onclick = () => { pagina++; tabla(); };
+  $('velo').onclick = cerrar;
+  $('bajar').onclick = bajar;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+}
+
+function alternar(k, v) {
+  if (!filtros.has(k)) filtros.set(k, new Set());
+  const s = filtros.get(k);
+  s.has(v) ? s.delete(v) : s.add(v);
+  if (!s.size) filtros.delete(k);
+  pagina = 0; pintar();
+}
+
+function pintar() {
+  const vis = FILAS.filter(r => pasa(r));
+  // kpis
+  const cero = vis.filter(r => r.euro === 'CERO EMISIONES').length;
+  const edades = vis.map(r => r.edad).filter(e => e != null);
+  const rutas = new Set(vis.flatMap(r => r.rutas));
+  const pct = vis.length ? cero / vis.length * 100 : 0;
+  const kms = vis.map(r => r.km).sort((a, b) => a - b), kmTot = kms.reduce((a, b) => a + b, 0);
+  const kmMed = kms.length ? (kms[(kms.length - 1) >> 1] + kms[kms.length >> 1]) / 2 : 0;
+  $('kpis').innerHTML = `
+    <div class="k"><b>${fmt(vis.length)}</b><span>buses cruzados${vis.length !== FILAS.length ? ` (de ${fmt(FILAS.length)})` : ''}</span></div>
+    <div class="k"><b>${fmt(META.rt_con_placa)}</b><span>reportaron con placa en GTFS-RT · ${fmt(META.rt_con_placa - META.cruzan)} no están en Datos Abiertos</span></div>
+    <div class="k"><b>${pct.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %</b><span>cero emisiones (${fmt(cero)})</span><div class="mini"><i style="width:${pct}%"></i></div></div>
+    <div class="k"><b>${edades.length ? (edades.reduce((a, b) => a + b, 0) / edades.length).toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'}</b><span>años de edad promedio</span></div>
+    <div class="k"><b>${fmt(rutas.size)}</b><span>rutas distintas que hicieron</span></div>
+    <div class="k"><b>${fmt(Math.round(kmTot))} km</b><span>recorridos ese día · mediana ${kmMed.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km por bus</span></div>`;
+  // chips de filtros activos
+  const act = [];
+  for (const [k, s] of filtros) for (const v of s) act.push(`<button data-k="${k}" data-v="${esc(v)}">${DIMS.find(d => d.k === k).t.split(' (')[0]}: ${esc(etiqueta(k, v))}<i>✕</i></button>`);
+  $('activos').innerHTML = act.join('');
+  $('activos').querySelectorAll('button').forEach(b => b.onclick = () => alternar(b.dataset.k, b.dataset.v));
+  $('limpiar').hidden = !act.length && !$('q').value;
+  $('cuenta').innerHTML = `<b>${fmt(vis.length)}</b> buses`;
+  // graficos (cada uno cuenta con los filtros de los demas)
+  for (const dm of DIMS) if (dm.tipo !== 'ninguno') grafico(dm);
+  // desplegables de la tabla al dia con los filtros (si hay varios elegidos en un grafico: "n elegidos")
+  $('tfiltros').querySelectorAll('select').forEach(sel => {
+    const s = filtros.get(sel.dataset.k);
+    const varios = sel.querySelector('option[value="__varios"]');
+    if (!s || !s.size) sel.value = '';
+    else if (s.size === 1) sel.value = [...s][0];
+    else { varios.textContent = `${s.size} elegidos`; sel.value = '__varios'; }
+    sel.classList.toggle('on', !!(s && s.size));
+  });
+  $('q2').classList.toggle('on', !!$('q').value.trim());
+  tabla(vis);
+}
+
+function etiqueta(k, v) { const dm = DIMS.find(d => d.k === k); return dm.et ? dm.et(v) : v; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function grafico(dm) {
+  const n = new Map();
+  for (const r of FILAS) if (pasa(r, dm.k)) for (const v of new Set(dm.f(r))) n.set(v, (n.get(v) || 0) + 1);
+  const sel = filtros.get(dm.k) || new Set();
+  let items = [...n.entries()];
+  if (dm.orden) items.sort((a, b) => dm.orden.indexOf(a[0]) - dm.orden.indexOf(b[0]));
+  else if (dm.tipo === 'columnas' || dm.alfa) items.sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true }));
+  else items.sort((a, b) => b[1] - a[1]);
+  const total = items.length;
+  $(`s-${dm.k}`).textContent = `${total} ${total === 1 ? 'valor' : 'valores'}`;
+  const caja = $(`c-${dm.k}`);
+  caja.className = sel.size ? 'hay-sel' : '';
+  const max = Math.max(1, ...items.map(i => i[1]));
+  const color = v => (COL[dm.k] && COL[dm.k][v]) || (dm.rt ? '#1c7ed6' : '#000');
+  if (dm.tipo === 'columnas') {
+    caja.innerHTML = `<div class="cols">${items.map(([v, c]) => `<button class="col${sel.has(v) ? ' sel' : ''}" data-v="${esc(v)}" title="${esc(etiqueta(dm.k, v))}: ${fmt(c)} buses">
+        <em>${items.length > 18 && c / max < 0.97 && c / max > 0.6 ? '' : fmt(c)}</em><i style="height:${c / max * 100}%;background:${color(v)}"></i><span>${dm.k === 'modelo' ? esc(v).replace(/^20/, "'") : esc(etiqueta(dm.k, v))}</span></button>`).join('')}</div>`;
+  } else {
+    const lim = dm.top && !abiertos.has(dm.k) ? dm.top : Infinity;
+    const mostrar = items.filter((it, i) => i < lim || sel.has(it[0]));
+    caja.innerHTML = `<div class="bars">${mostrar.map(([v, c]) => `<button class="bar${sel.has(v) ? ' sel' : ''}" data-v="${esc(v)}" title="${esc(v)}: ${fmt(c)} buses">
+        <span class="et">${esc(etiqueta(dm.k, v))}</span><span class="pista"><i style="width:${c / max * 100}%;background:${color(v)}"></i></span><span class="n">${fmt(c)}</span></button>`).join('')}</div>
+      ${dm.top && items.length > dm.top ? `<button class="mas">${abiertos.has(dm.k) ? 'ver menos ▴' : `ver las ${items.length} ▾`}</button>` : ''}`;
+    const m = caja.querySelector('.mas');
+    if (m) m.onclick = () => { abiertos.has(dm.k) ? abiertos.delete(dm.k) : abiertos.add(dm.k); grafico(dm); };
+  }
+  caja.querySelectorAll('[data-v]').forEach(b => b.onclick = () => alternar(dm.k, b.dataset.v));
+}
+
+// ---------------------------------------------------------------- tabla
+const TCOLS = [
+  { k: 'placa', t: 'Placa', h: r => `<span class="pl">${esc(r.placa)}</span>` },
+  { k: 'codigo', t: 'Código bus' },
+  { k: 'componente', t: 'Componente', h: r => `<span class="tag" style="background:${COL.componente[r.componente] || '#555'}">${esc(r.componente)}</span>` },
+  { k: 'tipo', t: 'Tipo' },
+  { k: 'euro', t: 'Norma Euro', h: r => `<span class="tag" style="background:${COL.euro[r.euro] || '#555'}">${esc(r.euro)}</span>` },
+  { k: 'combustible', t: 'Combustible' },
+  { k: 'fase', t: 'Fase' },
+  { k: 'modelo', t: 'Año modelo' },
+  { k: 'edad', t: 'Edad' },
+  { k: 'zona', t: 'Zona' },
+  { k: 'rutas', t: 'Rutas del día', rt: true, h: r => r.rutas.slice(0, 4).map(x => `<span class="ru">${esc(x)}</span>`).join('') + (r.rutas.length > 4 ? `<span class="note">+${r.rutas.length - 4}</span>` : ''), v: r => r.rutas.length },
+  { k: 'primera', t: 'Primera–última', rt: true, h: r => `${r.primera} – ${r.ultima}` },
+  { k: 'reportes', t: '# reportes', rt: true },
+  { k: 'horas', t: 'Horas en servicio', rt: true, h: r => r.horas.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' h' },
+  { k: 'km', t: 'Km recorridos', rt: true, h: r => r.km.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) },
+];
+let VIS = [];
+function tabla(vis) {
+  if (vis) VIS = vis;
+  const c = TCOLS.find(x => x.k === orden.k);
+  const val = r => c.v ? c.v(r) : r[c.k];
+  const ord = [...VIS].sort((a, b) => { const x = val(a), y = val(b); const s = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'es', { numeric: true }); return orden.asc ? s : -s; });
+  const np = Math.max(1, Math.ceil(ord.length / POR_PAG));
+  pagina = Math.min(Math.max(0, pagina), np - 1);
+  $('thead').innerHTML = `<tr>${TCOLS.map(x => `<th data-k="${x.k}" class="${x.rt ? 'rt ' : ''}${orden.k === x.k ? 'ord' + (orden.asc ? ' asc' : '') : ''}">${x.t}</th>`).join('')}</tr>`;
+  $('thead').querySelectorAll('th').forEach(th => th.onclick = () => { orden = { k: th.dataset.k, asc: orden.k === th.dataset.k ? !orden.asc : true }; tabla(); });
+  const trozo = ord.slice(pagina * POR_PAG, (pagina + 1) * POR_PAG);
+  $('tbody').innerHTML = trozo.map((r, i) => `<tr data-i="${FILAS.indexOf(r)}">${TCOLS.map(x => `<td class="${x.rt ? 'rt' : ''}">${x.h ? x.h(r) : esc(r[x.k] ?? '—')}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${TCOLS.length}" class="note" style="padding:20px">Ningún bus cumple los filtros.</td></tr>`;
+  $('tbody').querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => ficha(FILAS[+tr.dataset.i]));
+  $('pinfo').textContent = `Página ${pagina + 1} de ${np} · ${fmt(ord.length)} buses`;
+  $('ant').disabled = pagina === 0; $('sig').disabled = pagina >= np - 1;
+  $('tnota').textContent = 'Gris = Datos Abiertos · Azul = GTFS-RT (RT = tiempo real: lo que grabamos ese día)';
+}
+
+function ficha(r) {
+  const fila = (a, b) => `<tr><td>${a}</td><td>${b ?? '—'}</td></tr>`;
+  $('ficha').innerHTML = `<button class="x" title="Cerrar">×</button>
+    <div><span class="pl">${esc(r.placa)}</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <span class="tag" style="background:${COL.componente[r.componente] || '#555'}">${esc(r.componente)}</span>
+      <span class="tag" style="background:${COL.euro[r.euro] || '#555'}">${esc(r.euro)}</span>
+      <span class="tag" style="background:${COL.combustible[r.combustible] || '#555'}">${esc(r.combustible)}</span></div>
+    <h3>Datos Abiertos (vehículo)</h3>
+    <table>${fila('Código bus', esc(r.codigo))}${fila('Tipo', esc(r.tipo))}${fila('Norma Euro', esc(r.euro))}${fila('Combustible', esc(r.combustible))}
+      ${fila('Fase', esc(r.fase))}${fila('Año modelo', r.modelo)}${fila('Edad', r.edad != null ? r.edad + ' años' : null)}${fila('Accesibilidad', esc(r.accesible))}
+      ${fila('Zona', esc(r.zona))}${fila('Concesionario', esc(r.operador))}</table>
+    <div class="rtb"><h3 style="color:#1c6fc4">GTFS-RT · ${esc(META.dia)}</h3>
+      <table>${fila('Etiqueta en el feed', esc(r.etiqueta))}${fila('Sistema', esc(r.sistema))}${fila('Primera / última posición', `${r.primera} / ${r.ultima}`)}
+        ${fila('Reportes de posición', fmt(r.reportes))}${fila('Rutas', r.rutas.length)}${fila('Horas en servicio', r.horas.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' h')}${fila('Horas por ruta', r.hruta.map(([a, h]) => `<span class="ru">${esc(a)}</span> ${h.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h`).join('<br>'))}${fila('Km recorridos ese día', r.km.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km')}</table>
+      <div class="rutas" style="margin-top:8px">${r.rutas.map(x => `<button data-r="${esc(x)}" title="Ver los buses de esta ruta">${esc(x)}</button>`).join('')}</div>
+      <p class="note" style="margin:6px 0 0">Clic en una ruta para ver todos los buses que la hicieron.</p></div>`;
+  $('ficha').hidden = $('velo').hidden = false;
+  $('ficha').querySelector('.x').onclick = cerrar;
+  $('ficha').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { filtros.set('rutas', new Set([b.dataset.r])); cerrar(); pagina = 0; pintar(); });
+}
+function cerrar() { $('ficha').hidden = $('velo').hidden = true; }
+
+function bajar() {
+  const cab = ['placa', 'codigo', 'componente', 'tipo', 'euro', 'combustible', 'fase', 'modelo', 'edad', 'zona', 'operador', 'accesible', 'rt_etiqueta', 'rt_sistema', 'rt_rutas', 'rt_primera', 'rt_ultima', 'rt_reportes', 'rt_km', 'rt_horas', 'rt_horas_ruta'];
+  const filas = VIS.map(r => [r.placa, r.codigo, r.componente, r.tipo, r.euro, r.combustible, r.fase, r.modelo, r.edad, r.zona, r.operador, r.accesible, r.etiqueta, r.sistema, r.rutas.join(' · '), r.primera, r.ultima, r.reportes, String(r.km).replace('.', ','), String(r.horas).replace('.', ','), r.hruta.map(([a, h]) => `${a} ${String(h).replace('.', ',')} h`).join(' · ')]);
+  const csv = '﻿' + [cab, ...filas].map(f => f.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `flota_cruzada_${META.dia}_filtrado.csv`; a.click();
+}
+</script>
+<footer class="pie">
+  <div class="pie-in">
+    <div class="pie-grid">
+      <div>
+        <div class="pie-firma">
+          <img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><span class="linea"></span>
+          <span class="niv"><b>Facultad</b><b>de Ingeniería</b></span><span class="linea"></span>
+          <span class="niv"><small>Laboratorio</small><small>SinergIA</small></span>
+        </div>
+        <p class="pie-desc">SITPJSR: accesibilidad del transporte público de Bogotá (SITP) con GTFS, GTFS en tiempo real y datos abiertos.
+          Departamento de Ingeniería Civil y Ambiental, Universidad de los Andes.</p>
+      </div>
+      <div>
+        <p class="pie-tit">Navegación</p>
+        <ul class="pie-links"><li><a href="index.html">Inicio</a></li><li><a href="osm.html">Red vial OSM</a></li><li><a href="rutas.html">Rutas GTFS</a></li>
+          <li><a href="ideca.html">OSM vs IDECA</a></li><li><a href="buses.html">Buses de prueba</a></li><li><a href="flota.html">Flota cruzada</a></li></ul>
+      </div>
+      <div>
+        <p class="pie-tit">Laboratorio</p>
+        <img class="pie-lab" src="../../../marca/sinergia-logo.webp" alt="Laboratorio SinergIA">
+        <p class="pie-desc">Juan Sebastian Rodriguez · Laboratorio SinergIA<br>Depto. de Ingeniería Civil y Ambiental, Universidad de los Andes, Bogotá</p>
+      </div>
+    </div>
+    <div class="pie-bajo"><span>© 2026 SITPJSR · Laboratorio SinergIA · Universidad de los Andes</span><a href="#">Volver arriba</a></div>
+    <div class="pie-legal">
+      <p>Universidad de los Andes | Vigilada Mineducación</p>
+      <p>Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento
+        personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

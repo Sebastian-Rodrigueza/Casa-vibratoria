@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datos real time · SITP | Universidad de los Andes</title>
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+</head>
+<body>
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a class="on" href="index.html">Inicio</a><a href="osm.html">Red vial OSM</a><a href="rutas.html">Rutas GTFS</a><a href="ideca.html">OSM vs IDECA</a><a href="buses.html">Buses de prueba</a><a href="flota.html">Flota cruzada</a><a href="visor.html">Visor de buses</a></nav>
+  <span class="der">Laboratorio SinergIA · Uniandes</span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+<main class="inicio">
+  <p class="eyebrow">Uniandes · TransMilenio / SITP</p>
+  <h1>Red vial, rutas y buses</h1>
+  <p class="note">Datos reales del SITP, paso a paso: primero el grafo de calles de OpenStreetMap, después las rutas del GTFS pegadas a ese grafo y al final los buses grabados del GTFS Realtime.</p>
+  <div class="tarjetas">
+    <a class="tarjeta" href="osm.html"><span class="paso">Paso 1</span><b>Red vial de OpenStreetMap</b>
+      <span class="note">El grafo dirigido de calles: sentidos, tipos de vía, intersecciones, calles sin salida y zonas desconectadas.</span></a>
+    <a class="tarjeta" href="rutas.html"><span class="paso">Paso 2</span><b>Rutas GTFS sobre OSM</b>
+      <span class="note">Cada ruta del GTFS estático pegada a las calles (map matching).</span></a>
+    <a class="tarjeta" href="buses.html"><span class="paso">Paso 3</span><b>Buses de prueba</b>
+      <span class="note">Un bus troncal, uno alimentador y uno zonal del 24-nov: placa, rutas, GPS real vs GTFS estático y dinámico.</span></a>
+    <a class="tarjeta" href="flota.html"><span class="paso">Paso 4</span><b>Flota cruzada</b>
+      <span class="note">Los buses del GTFS-RT del 24-nov cruzados por placa con Datos Abiertos: tipo de bus, norma Euro, fase, año modelo, combustible y rutas.</span></a>
+    <a class="tarjeta" href="visor.html"><span class="paso">Paso 5</span><b>Visor de buses</b>
+      <span class="note">Todos los buses del 24-nov que reportaron posición, hora por hora, con su trayectoria en el mapa.</span></a>
+  </div>
+</main>
+<footer class="pie">
+  <div class="pie-in">
+    <div class="pie-grid">
+      <div>
+        <div class="pie-firma">
+          <img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><span class="linea"></span>
+          <span class="niv"><b>Facultad</b><b>de Ingeniería</b></span><span class="linea"></span>
+          <span class="niv"><small>Laboratorio</small><small>SinergIA</small></span>
+        </div>
+        <p class="pie-desc">SITPJSR: accesibilidad del transporte público de Bogotá (SITP) con GTFS, GTFS en tiempo real y datos abiertos.
+          Departamento de Ingeniería Civil y Ambiental, Universidad de los Andes.</p>
+      </div>
+      <div>
+        <p class="pie-tit">Navegación</p>
+        <ul class="pie-links"><li><a href="index.html">Inicio</a></li><li><a href="osm.html">Red vial OSM</a></li><li><a href="rutas.html">Rutas GTFS</a></li>
+          <li><a href="ideca.html">OSM vs IDECA</a></li><li><a href="buses.html">Buses de prueba</a></li><li><a href="flota.html">Flota cruzada</a></li><li><a href="visor.html">Visor de buses</a></li></ul>
+      </div>
+      <div>
+        <p class="pie-tit">Laboratorio</p>
+        <img class="pie-lab" src="../../../marca/sinergia-logo.webp" alt="Laboratorio SinergIA">
+        <p class="pie-desc">Juan Sebastian Rodriguez · Laboratorio SinergIA<br>Depto. de Ingeniería Civil y Ambiental, Universidad de los Andes, Bogotá</p>
+      </div>
+    </div>
+    <div class="pie-bajo"><span>© 2026 SITPJSR · Laboratorio SinergIA · Universidad de los Andes</span><a href="#">Volver arriba</a></div>
+    <div class="pie-legal">
+      <p>Universidad de los Andes | Vigilada Mineducación</p>
+      <p>Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento
+        personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

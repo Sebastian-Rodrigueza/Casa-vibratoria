@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor de buses · Datos real time | Universidad de los Andes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .placa { display: inline-block; background: #ffde00; border: 2px solid #000; border-radius: 6px; padding: 1px 9px; font-weight: 800;
+           letter-spacing: .08em; font-size: 17px; font-family: Consolas, monospace; }
+  .tag { display: inline-block; color: #fff; font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 1px 7px; }
+  .ru { display: inline-block; color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 5px; padding: 1px 6px; margin: 1px 3px 1px 0; }
+  .res button { display: flex; gap: 8px; align-items: center; width: 100%; }
+  .res .pl { font-family: Consolas, monospace; font-weight: 700; }
+  .ahora { background: #fff6b8; border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .ahora b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .ahora span { font-size: 11.5px; color: var(--fg2); }
+  .ahora .ru { color: #fff; }
+  .bloques { display: flex; flex-direction: column; border: 1px solid var(--soft); border-radius: 12px; max-height: 30vh; overflow: auto; }
+  .bloques button { display: grid; grid-template-columns: 58px 92px 1fr; gap: 8px; align-items: center; text-align: left; border: 0;
+                    border-bottom: 1px solid var(--soft); background: #fff; padding: 6px 10px; cursor: pointer; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .bloques button:hover { background: var(--sub); } .bloques button.on { background: #fff6b8; }
+  .bloques .d { color: var(--fg2); text-align: right; }
+  .capas label { display: flex; align-items: center; gap: 9px; font-size: 13px; cursor: pointer; padding: 2px 0; }
+  .capas input { accent-color: #000; margin: 0; }
+  .capas i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .capas .n { margin-left: auto; color: var(--fg2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .reloj { position: absolute; z-index: 6; left: 14px; right: 14px; bottom: 14px; background: rgba(255,255,255,.97); border: 1px solid var(--soft);
+           border-radius: 14px; box-shadow: var(--sombra); padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+  .reloj button.play { border: 2px solid #000; background: #ffde00; border-radius: 999px; width: 40px; height: 40px; cursor: pointer; font-size: 15px; flex: none; }
+  .reloj input[type=range] { flex: 1; accent-color: #000; }
+  .reloj .h { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 92px; letter-spacing: -.02em; }
+  .reloj select { border: 1px solid var(--strong); border-radius: 8px; padding: 4px 6px; font-size: 12.5px; background: #fff; }
+  .reloj .cu { font-size: 12.5px; color: var(--fg2); min-width: 150px; text-align: right; }
+  .sin { position: absolute; z-index: 6; left: 50%; top: 18px; transform: translateX(-50%); background: #fff6d6; border: 1px solid #f1d46b;
+         border-radius: 10px; padding: 6px 12px; font-size: 12.5px; }
+  .sin[hidden] { display: none; }
+  .quitar { border: 1px solid var(--strong); background: #fff; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+  .maplibregl-ctrl-bottom-right { bottom: 80px; }
+  @media (max-width: 820px) { .reloj { flex-wrap: wrap; } .reloj .cu { min-width: 0; } }
+</style>
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+</head>
+<body class="con-mapa">
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a href="index.html">Inicio</a><a href="osm.html">Red vial OSM</a><a href="rutas.html">Rutas GTFS</a><a href="ideca.html">OSM vs IDECA</a><a href="buses.html">Buses de prueba</a><a href="flota.html">Flota cruzada</a><a class="on" href="visor.html">Visor de buses</a></nav>
+  <span class="der" id="fuente"></span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+<div class="app">
+  <aside class="panel">
+    <div>
+      <p class="eyebrow">Paso 4 · GTFS Realtime grabado</p>
+      <h1>Visor de buses</h1>
+      <p class="note" style="margin:6px 0 0">Todos los buses del día en el mapa, minuto a minuto. Elige un bus (buscándolo o con clic en un punto) para ver su recorrido, la ruta que hace en cada momento y su velocidad.</p>
+    </div>
+    <section>
+      <h2>Elegir un bus</h2>
+      <input class="buscar" id="q" placeholder="Placa, código, etiqueta o ruta (ej. FVK771, B74)…" autocomplete="off">
+      <div class="res" id="res"></div>
+    </section>
+    <section id="ficha"></section>
+    <section>
+      <h2>Todos los buses</h2>
+      <div class="capas" id="capas"></div>
+      <label class="capas" style="margin-top:6px"><span style="display:flex;gap:9px;align-items:center"><input type="checkbox" id="vTodos" checked>Mostrar los demás buses</span></label>
+    </section>
+  </aside>
+  <div class="mapa">
+    <div id="map"></div>
+    <div class="sin" id="sin" hidden>Esta hora no quedó grabada: no hay posiciones.</div>
+    <div class="reloj">
+      <button class="play" id="play" title="Reproducir / pausar">▶</button>
+      <span class="h" id="hora">06:00</span>
+      <input type="range" id="t" min="0" max="86399" step="1" value="21600" aria-label="Hora del día">
+      <select id="vel" title="Velocidad de reproducción">
+        <option value="30">×30 (½ min/s)</option><option value="60">×60 (1 min/s)</option><option value="300" selected>×300 (5 min/s)</option>
+        <option value="900">×900 (15 min/s)</option><option value="1800">×1800 (30 min/s)</option></select>
+      <span class="cu" id="cuantos"></span>
+    </div>
+    <div class="cargando" id="cargando">Cargando calles y buses…</div>
+  </div>
+</div>
+<script>
+const DIA = new URLSearchParams(location.search).get('dia') || '2026-11-24';
+const RUTA = `datos/visor/${DIA}/`;
+const COMP = {'TRONCAL': '#e03131', 'ZONAL': '#1c7ed6', 'ALIMENTACIÓN': '#2b8a3e', 'SIN CRUCE': '#868e96'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fmt = (v, d = 0) => v == null ? '—' : Number(v).toLocaleString('es-CO', {maximumFractionDigits: d, minimumFractionDigits: d});
+const hhmm = s => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+const dur = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}` : `${Math.round(s / 60)} min`;
+const fc = f => ({type: 'FeatureCollection', features: f});
+const kmEntre = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742.0176 * Math.asin(Math.sqrt(x)); };
+
+let B, BUSES, T = 21600, jugando = false, ultimo = null, sel = null, verComp = new Set(Object.keys(COMP));
+const HORAS = new Map(), TRAY = new Map();
+
+const map = new maplibregl.Map({container: 'map', center: [-74.1, 4.63], zoom: 11, maxZoom: 19, attributionControl: false,
+  style: {version: 8, sources: {}, layers: [{id: 'fondo', type: 'background', paint: {'background-color': '#f7f7f4'}}]}});
+map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit: 'metric'}), 'bottom-left');
+map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: 'Calles © colaboradores de OpenStreetMap (ODbL) · GTFS-RT TransMilenio · Flota: Datos Abiertos Bogotá'}));
+
+map.on('load', async () => {
+  const [vias, b] = await Promise.all([fetch('datos/osm_vias.geojson').then(r => r.json()), fetch(RUTA + 'buses.json').then(r => r.json())]);
+  B = b;
+  BUSES = B.buses.map((a, i) => Object.assign(Object.fromEntries(B.campos.map((c, j) => [c, a[j]])), {i}));
+  $('fuente').textContent = `GTFS-RT ${B.dia} · ${fmt(BUSES.length)} buses con placa`;
+  map.addSource('vias', {type: 'geojson', data: vias});
+  map.addLayer({id: 'vias', type: 'line', source: 'vias', paint: {'line-color': '#dcdcd6', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, .4, 16, 2.5]}});
+  for (const s of ['dia', 'hecho', 'todos', 'yo']) map.addSource(s, {type: 'geojson', data: fc([])});
+  map.addLayer({id: 'dia', type: 'line', source: 'dia', paint: {'line-color': '#adb5bd', 'line-width': 2.5, 'line-opacity': .6}});
+  map.addLayer({id: 'hecho', type: 'line', source: 'hecho', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['get', 'c'], 'line-width': 4.5}});
+  map.addLayer({id: 'todos', type: 'circle', source: 'todos', paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 13, 3.2, 16, 6], 'circle-color': ['get', 'c'],
+    'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 0, 13, .8], 'circle-opacity': .9}});
+  map.addLayer({id: 'yo', type: 'circle', source: 'yo', paint: {'circle-radius': 11, 'circle-color': '#ffde00', 'circle-stroke-color': '#000', 'circle-stroke-width': 3}});
+  const pop = new maplibregl.Popup({closeButton: false, closeOnClick: false, offset: 8});
+  map.on('mousemove', 'todos', e => { map.getCanvas().style.cursor = 'pointer'; const b = BUSES[e.features[0].properties.i];
+    pop.setLngLat(e.lngLat).setHTML(`<b>${esc(b.placa)}</b> · ${esc(b.componente)}<br><span style="color:#6e6e73">clic para seguirlo</span>`).addTo(map); });
+  map.on('mouseleave', 'todos', () => { map.getCanvas().style.cursor = ''; pop.remove(); });
+  map.on('click', 'todos', e => elegir(e.features[0].properties.i, false));
+  $('vTodos').onchange = e => map.setLayoutProperty('todos', 'visibility', e.target.checked ? 'visible' : 'none');
+  armarCapas();
+  $('cargando').hidden = true;
+  // enlaces directos: visor.html?bus=FVK771&t=08:30
+  const P = new URLSearchParams(location.search), th = (P.get('t') || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (th) T = +th[1] * 3600 + +th[2] * 60;
+  const pb = BUSES.find(b => b.placa === (P.get('bus') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  if (pb) await elegir(pb.i, true); else await pintar();
+});
+
+// ---------------------------------------------------------------- busqueda
+$('q').oninput = () => {
+  const q = $('q').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (q.length < 2) return $('res').innerHTML = '';
+  const exacta = B.rutas.findIndex(r => r.toUpperCase().replace(/[^A-Z0-9]/g, '') === q);
+  const m = BUSES.filter(b => [b.placa, b.codigo, b.etiqueta].some(v => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').includes(q))
+                              || (exacta >= 0 && b.rutas.includes(exacta))).slice(0, 60);
+  $('res').innerHTML = m.length ? m.map(b => `<button data-i="${b.i}"><span class="pl">${esc(b.placa)}</span>
+      <span class="tag" style="background:${COMP[b.componente]}">${esc(b.componente)}</span><small>${esc(b.codigo ?? b.etiqueta)}</small></button>`).join('')
+    : '<span class="note">Ningún bus coincide.</span>';
+  $('res').querySelectorAll('button').forEach(x => x.onclick = () => elegir(+x.dataset.i, true));
+};
+
+function armarCapas() {
+  $('capas').innerHTML = Object.entries(COMP).map(([k, c]) =>
+    `<label><input type="checkbox" data-k="${k}" checked><i style="background:${c}"></i>${k === 'SIN CRUCE' ? 'Sin cruce con Datos Abiertos' : k[0] + k.slice(1).toLowerCase()}<span class="n" data-n="${k}"></span></label>`).join('');
+  $('capas').querySelectorAll('input').forEach(x => x.onchange = () => { x.checked ? verComp.add(x.dataset.k) : verComp.delete(x.dataset.k); pintar(); });
+}
+
+// ---------------------------------------------------------------- datos por demanda
+async function hora(h) {
+  if (h < 0 || h > 23 || !B.horas_con_datos.includes(h)) return null;
+  if (!HORAS.has(h)) HORAS.set(h, fetch(RUTA + `hora_${String(h).padStart(2, '0')}.json`).then(r => r.json()).then(d => d.cuadros.map(c => {
+    const m = new Map(); for (let k = 0; k < c.length; k += 3) m.set(c[k], [c[k + 1], c[k + 2]]); return m; })));
+  return HORAS.get(h);
+}
+async function cuadro(k) { const h = Math.floor(k * B.paso / 3600), c = await hora(h); return c ? c[k - h * 3600 / B.paso] : null; }
+
+async function recorrido(i) {
+  const j = i % B.n_tray;
+  if (!TRAY.has(j)) TRAY.set(j, fetch(RUTA + `tray_${String(j).padStart(2, '0')}.json`).then(r => r.json()));
+  const [ds, dy, dx, cambios] = (await TRAY.get(j))[i];
+  const n = ds.length, s = new Float64Array(n), la = new Float64Array(n), lo = new Float64Array(n), r = new Int32Array(n);
+  let a = 0, b = 0, c = 0;
+  for (let k = 0; k < n; k++) { a += ds[k]; b += dy[k]; c += dx[k]; s[k] = a; la[k] = b / 1e5; lo[k] = c / 1e5; }
+  cambios.forEach(([k, ri], q) => r.fill(ri, k, q + 1 < cambios.length ? cambios[q + 1][0] : n));
+  const km = new Float64Array(n);   // km acumulados (mismas reglas del Excel: sin saltos > 90 km/h ni huecos > 30 min)
+  for (let k = 1; k < n; k++) { const d = kmEntre(la[k - 1], lo[k - 1], la[k], lo[k]), dt = s[k] - s[k - 1]; km[k] = km[k - 1] + (dt <= 1800 && d / (dt / 3600) <= 90 ? d : 0); }
+  const bloques = cambios.map(([k, ri], q) => { const f = (q + 1 < cambios.length ? cambios[q + 1][0] : n) - 1; return {ri, ini: s[k], fin: s[f], k, f}; });
+  return {s, la, lo, r, km, bloques, n};
+}
+
+// ---------------------------------------------------------------- elegir bus
+async function elegir(i, centrar) {
+  const b = BUSES[i], R = await recorrido(i);
+  sel = {b, R};
+  map.getSource('dia').setData(fc([{type: 'Feature', geometry: {type: 'LineString', coordinates: Array.from(R.s, (_, k) => [R.lo[k], R.la[k]])}}]));
+  if (T < R.s[0] || T > R.s[R.n - 1]) T = R.s[0];
+  if (centrar) { const bb = new maplibregl.LngLatBounds([R.lo[0], R.la[0]], [R.lo[0], R.la[0]]); for (let k = 0; k < R.n; k += 5) bb.extend([R.lo[k], R.la[k]]);
+                 map.fitBounds(bb, {padding: {top: 40, bottom: 110, left: 40, right: 40}, maxZoom: 15}); }
+  $('ficha').innerHTML = `<h2>Bus elegido <button class="quitar" id="quitar" style="float:right">quitar ✕</button></h2>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="placa">${esc(b.placa)}</span>
+      <span class="tag" style="background:${COMP[b.componente]}">${esc(b.componente)}</span>
+      <span class="note">${esc(b.codigo ?? '')} · etiqueta ${esc(b.etiqueta)}</span></div>
+    <p class="note" style="margin:6px 0 10px">${[b.tipo, b.euro, b.combustible, b.modelo].filter(Boolean).map(esc).join(' · ') || 'No está en Datos Abiertos'}</p>
+    <div class="ahora" id="ahora"></div>
+    <div class="kpis" style="margin-top:8px">
+      <div class="kpi"><b>${fmt(R.km[R.n - 1], 1)} km</b><span>recorridos en el día</span></div>
+      <div class="kpi"><b>${hhmm(R.s[0])}–${hhmm(R.s[R.n - 1])}</b><span>primer y último reporte</span></div></div>
+    <h2 style="margin-top:12px">Rutas que hizo (clic para ir)</h2>
+    <div class="bloques" id="bloques">${R.bloques.map((q, k) => `<button data-k="${k}"><span class="ru" style="background:${B.colores[q.ri]}">${esc(B.rutas[q.ri])}</span>
+      <span>${hhmm(q.ini)}–${hhmm(q.fin)}</span><span class="d">${dur(q.fin - q.ini)} · ${fmt(R.km[q.f] - R.km[q.k], 1)} km</span></button>`).join('')}</div>
+    <label class="capas" style="margin-top:8px"><span style="display:flex;gap:9px;align-items:center"><input type="checkbox" id="seguir" checked>Seguir al bus con el mapa</span></label>`;
+  $('quitar').onclick = quitar;
+  $('bloques').querySelectorAll('button').forEach(x => x.onclick = () => { T = R.bloques[+x.dataset.k].ini; pintar(true); });
+  pintar(true);
+}
+function quitar() { sel = null; $('ficha').innerHTML = ''; for (const s of ['dia', 'hecho', 'yo']) map.getSource(s).setData(fc([])); pintar(); }
+
+// ---------------------------------------------------------------- dibujar el momento T
+function posBus(R, t) {   // posicion interpolada del bus elegido en t (null si no estaba reportando)
+  let lo = 0, hi = R.n - 1;
+  if (t < R.s[0] - 60 || t > R.s[hi] + 60) return null;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (R.s[m] <= t) lo = m; else hi = m; }
+  const k = R.s[lo] <= t ? lo : 0, k2 = Math.min(k + 1, R.n - 1), dt = R.s[k2] - R.s[k];
+  if (dt > 1800 && t - R.s[k] > 300) return {k, parado: true, lng: R.lo[k], lat: R.la[k]};
+  const f = dt > 0 ? Math.min(1, Math.max(0, (t - R.s[k]) / dt)) : 0;
+  return {k, lng: R.lo[k] + (R.lo[k2] - R.lo[k]) * f, lat: R.la[k] + (R.la[k2] - R.la[k]) * f};
+}
+function velocidad(R, k) {   // km/h en los ~3 minutos alrededor del reporte k
+  let a = k, b = k; while (a > 0 && R.s[k] - R.s[a] < 90) a--; while (b < R.n - 1 && R.s[b] - R.s[k] < 90) b++;
+  const dt = R.s[b] - R.s[a]; return dt > 0 && dt < 1800 ? (R.km[b] - R.km[a]) / (dt / 3600) : null;
+}
+
+let pintando = false;
+async function pintar(saltar) {
+  if (pintando) return; pintando = true;
+  try {
+    $('t').value = T; $('hora').textContent = hhmm(T);
+    // todos los buses: interpolados entre dos fotos de B.paso segundos
+    const k = Math.floor(T / B.paso), f = (T - k * B.paso) / B.paso;
+    const [c1, c2] = await Promise.all([cuadro(k), cuadro(k + 1)]);
+    $('sin').hidden = !!c1;
+    const feats = [], n = {};
+    if (c1) for (const [i, [y, x]] of c1) {
+      const b = BUSES[i]; n[b.componente] = (n[b.componente] || 0) + 1;
+      if (!verComp.has(b.componente) || (sel && sel.b.i === i)) continue;
+      const p2 = c2 && c2.get(i), yy = p2 ? y + (p2[0] - y) * f : y, xx = p2 ? x + (p2[1] - x) * f : x;
+      feats.push({type: 'Feature', properties: {i, c: COMP[b.componente]}, geometry: {type: 'Point', coordinates: [xx / 1e4 - 74.3, yy / 1e4 + 4.4]}});
+    }
+    map.getSource('todos').setData(fc(feats));
+    const tot = Object.values(n).reduce((a, b) => a + b, 0);
+    $('cuantos').innerHTML = `<b style="color:#000">${fmt(tot)}</b> buses en la calle`;
+    document.querySelectorAll('[data-n]').forEach(x => x.textContent = fmt(n[x.dataset.n] || 0));
+    // el bus elegido
+    if (sel) {
+      const R = sel.R, p = posBus(R, T);
+      let fin = 0; while (fin < R.n - 1 && R.s[fin + 1] <= T) fin++;
+      const trozos = []; let ini = 0;
+      for (let q = 1; q <= fin + 1; q++) if (q > fin || R.r[q] !== R.r[ini]) {
+        const co = []; for (let z = ini; z <= Math.min(q, fin); z++) co.push([R.lo[z], R.la[z]]);
+        if (p && q > fin) co.push([p.lng, p.lat]);
+        if (co.length > 1) trozos.push({type: 'Feature', properties: {c: B.colores[R.r[ini]]}, geometry: {type: 'LineString', coordinates: co}});
+        ini = q;
+      }
+      map.getSource('hecho').setData(fc(T >= R.s[0] ? trozos : []));
+      map.getSource('yo').setData(fc(p ? [{type: 'Feature', geometry: {type: 'Point', coordinates: [p.lng, p.lat]}}] : []));
+      const v = p && !p.parado ? velocidad(R, p.k) : null, ri = p ? R.r[p.k] : null;
+      $('ahora').innerHTML = p ? `
+        <div><span>Ruta ahora</span><b><span class="ru" style="background:${B.colores[ri]};font-size:15px">${esc(B.rutas[ri])}</span></b></div>
+        <div><span>Velocidad (≈3 min)</span><b>${p.parado ? 'sin datos' : v == null ? '—' : fmt(v, 0) + ' km/h'}</b></div>
+        <div><span>Km hasta ahora</span><b>${fmt(R.km[p.k], 1)} km</b></div>
+        <div><span>Lleva en servicio</span><b>${dur(T - R.s[0])}</b></div>`
+        : `<div style="grid-column:1/-1"><span>${T < R.s[0] ? 'Todavía no sale: primer reporte a las ' + hhmm(R.s[0]) : 'Ya terminó: último reporte a las ' + hhmm(R.s[R.n - 1])}</span></div>`;
+      if (p) document.querySelectorAll('#bloques button').forEach((x, q) => { const on = R.bloques[q].k <= p.k && p.k <= R.bloques[q].f; if (on && !x.classList.contains('on') && saltar !== false) x.scrollIntoView({block: 'nearest'}); x.classList.toggle('on', on); });
+      if (p && $('seguir') && $('seguir').checked && (jugando || saltar)) map.easeTo({center: [p.lng, p.lat], duration: jugando ? 0 : 400, zoom: saltar && !jugando ? Math.max(map.getZoom(), 13.5) : map.getZoom()});
+    }
+  } finally { pintando = false; }
+}
+
+// ---------------------------------------------------------------- reloj
+$('t').oninput = () => { T = +$('t').value; pintar(); };
+$('play').onclick = () => { jugando = !jugando; $('play').textContent = jugando ? '❚❚' : '▶'; ultimo = null; if (jugando) requestAnimationFrame(paso); };
+function paso(ahora) {
+  if (!jugando) return;
+  if (ultimo != null) T = Math.min(86399, T + (ahora - ultimo) / 1000 * +$('vel').value);
+  ultimo = ahora;
+  if (T >= 86399) { jugando = false; $('play').textContent = '▶'; }
+  pintar().then(() => requestAnimationFrame(paso));
+}
+</script>
+<footer class="legal-min">Universidad de los Andes | Vigilada Mineducación · Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</footer>
+</body>
+</html>
