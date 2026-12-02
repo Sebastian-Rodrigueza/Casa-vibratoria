@@ -14,7 +14,8 @@
     ],
     "functions": {
         "api/index.py": {
-            "maxDuration": 60
+            "maxDuration": 60,
+            "excludeFiles": "{SITP,capas_web,Cuencas,rio_sinu_data,Imagenes,Geodata Colombia,bogota3d_data,identidad-uniandes,marca,agente1,backend,DB Geo andes}/**"
         }
     }
 }
