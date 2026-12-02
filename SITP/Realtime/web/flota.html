@@ -88,6 +88,7 @@
   .velo[hidden], .ficha[hidden] { display: none; }
   .ficha { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: #fff; z-index: 41; box-shadow: -10px 0 30px rgba(0,0,0,.15);
            overflow: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .ficha .foto-bus { margin: 22px 0 0; }
   .ficha .x { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--fg2); }
   .ficha .pl { font-size: 22px; padding: 2px 12px; border-width: 2px; }
   .ficha h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg2); }
@@ -354,6 +355,7 @@ function tabla(vis) {
 function ficha(r) {
   const fila = (a, b) => `<tr><td>${a}</td><td>${b ?? '—'}</td></tr>`;
   $('ficha').innerHTML = `<button class="x" title="Cerrar">×</button>
+    ${window.FotoBus ? FotoBus.html(r.tipo, r.combustible) : ''}
     <div><span class="pl">${esc(r.placa)}</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <span class="tag" style="background:${COL.componente[r.componente] || '#555'}">${esc(r.componente)}</span>
@@ -414,5 +416,6 @@ function bajar() {
     </div>
   </div>
 </footer>
+<script src="../../../fotos_buses/fotos_buses.js?v=3"></script>
 </body>
 </html>

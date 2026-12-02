@@ -1491,6 +1491,7 @@
         const otras = (info.rutas || []).filter((r) => r !== ruta.ruta).map((r) => (indice.porRuta[r] || { nombre: r }).nombre);
         const electrico = /el[eé]ctric/i.test(info.combustible || "") ? `<span class="chip">Eléctrico</span>` : "";
         $("fichaCabeza").innerHTML = `
+            ${window.FotoBus ? FotoBus.html(info.tipo, info.combustible) : ""}
             <span class="placa">${escapar(info.placa || "SIN PLACA")}</span>${electrico}
             <div class="linea1">Bus ${escapar(info.bus || id)} · ruta ${escapar(ruta.nombre)}</div>
             <div class="tiles">
@@ -2260,5 +2261,6 @@
 })();
 </script>
 <script src="../../marca/pie.js?v=3" defer></script>
+<script src="../../fotos_buses/fotos_buses.js?v=3"></script>
 </body>
 </html>
