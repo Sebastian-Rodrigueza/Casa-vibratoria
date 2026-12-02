@@ -275,10 +275,32 @@
         const [a, m, d] = iso.split("-").map(Number);
         return new Date(a, m - 1, d).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
     }
+    // Dias ya procesados que vienen con el sitio (datos/sitp/, los genera datos/precargar_sitp.py):
+    // cargan al instante y no dependen de que TransMilenio responda
+    async function pedirGuardado(r) {
+        const m = /^\/sitp\/(calor|indice)\?fecha=(\d{4}-\d{2}-\d{2})$/.exec(r);
+        if (!m || typeof DecompressionStream === "undefined") return null;
+        try {
+            const resp = await fetch(`datos/sitp/${m[2]}.${m[1]}.json.gz`);
+            if (!resp.ok) return null;
+            const buf = new Uint8Array(await resp.arrayBuffer());
+            if (buf[0] !== 0x1f || buf[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(buf));   // el servidor ya lo descomprimio
+            const flujo = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+            return JSON.parse(await new Response(flujo).text());
+        } catch (e) { return null; }
+    }
+    const esperar = (ms) => new Promise((res) => setTimeout(res, ms));
     async function pedir(r) {
-        const j = await (await fetch(API + r)).json();
-        if (!j.ok) throw new Error(j.error || "Error de la API");
-        return j;
+        const g = await pedirGuardado(r);
+        if (g) return g;
+        for (let intento = 0; ; intento++) {
+            const j = await (await fetch(API + r)).json();
+            if (j.ok) return j;
+            // TransMilenio lento o bloqueando un rato: reintentar solo dos veces
+            if (!j.reintentar || intento >= 2) throw new Error(j.error || "Error de la API");
+            if (!$("cargando").hidden) $("txtCargando").textContent = `TransMilenio está lento; reintentando (${intento + 1} de 2)…`;
+            await esperar(15000);
+        }
     }
     function cargando(texto) { $("cargando").hidden = !texto; if (texto) $("txtCargando").textContent = texto; }
     // valor de una serie de franjas de 15 min en el segundo s (suave entre franjas)

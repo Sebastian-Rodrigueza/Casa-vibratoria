@@ -945,8 +945,11 @@ def _error_zonal(fecha, e):
     if isinstance(e, req_lib.HTTPError) and e.response is not None and e.response.status_code == 404:
         return _con_cache(jsonify({"ok": False, "error": f"TransMilenio no tiene validaciones zonales para {fecha}"}), 3600), 404
     print("Validaciones zonales", fecha, "-", repr(e))
-    r = jsonify({"ok": False, "reintentar": True,
-                 "error": "TransMilenio no respondió a tiempo (a veces bloquea un rato si se le piden muchos días seguidos). Intenta de nuevo en un minuto."})
+    codigo = e.response.status_code if isinstance(e, req_lib.HTTPError) and e.response is not None else None
+    detalle = (f"respondió {codigo}" if codigo else
+               "no respondió a tiempo" if isinstance(e, req_lib.Timeout) else f"falló ({type(e).__name__})")
+    r = jsonify({"ok": False, "reintentar": True, "codigo": codigo, "detalle": repr(e)[:300],
+                 "error": f"TransMilenio {detalle} (a veces bloquea un rato si se le piden muchos días seguidos). Intenta de nuevo en un minuto."})
     r.headers["Cache-Control"] = "no-store"
     return r, 503
 
@@ -1032,43 +1035,45 @@ def _leer_flota():
     return flota
 
 
-@app.route("/api/transmilenio/sitp/indice")
-def transmilenio_sitp_indice():
-    """Rutas y buses zonales de un dia (?fecha=AAAA-MM-DD), con placa y horas de servicio."""
-    fecha = request.args.get("fecha", "").strip()
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
-        return jsonify({"ok": False, "error": "Falta ?fecha=AAAA-MM-DD"}), 400
-    try:
-        enc, filas = _validaciones_zonales(fecha)
-    except _SinAcceso:
-        return _sin_acceso()
-    except Exception as e:
-        return _error_zonal(fecha, e)
+# ---------------------------------------------------------------------------
+# Resumen de un dia de validaciones zonales (indice de rutas/buses + mapa de calor).
+# Bajar el zip de TransMilenio (~130 MB) tarda 10-30 s y a veces el sitio no responde a
+# Vercel. Un solo recorrido del zip llena las dos vistas. Los dias recientes se guardan ya
+# procesados como archivos del sitio ("Geodata Colombia/Bogota/datos/sitp/", los genera
+# datos/precargar_sitp.py desde un PC) y las paginas los leen antes de llamar a esta API.
+# ---------------------------------------------------------------------------
+def _procesar_dia_zonal(fecha):
+    """Baja y recorre una sola vez el zip del dia; devuelve {"indice": {...}, "calor": {...}}."""
+    enc, filas = _validaciones_zonales(fecha)
     i_v, i_l, i_t, i_p = (enc.index("ID_Vehiculo"), enc.index("Linea"),
                           enc.index("Fecha_Transaccion"), enc.index("Estacion_Parada"))
-    rutas, buses, por_paradero = {}, {}, {}
-    try:
-        for c in filas:
-            if len(c) < len(enc) or not c[i_v]:
-                continue
-            ruta, hora, par = c[i_l], c[i_t][11:19], c[i_p]
-            pp = por_paradero.setdefault(par, {})
-            pp[ruta] = pp.get(ruta, 0) + 1
-            r = rutas.get(ruta)
-            if r is None:
-                r = rutas[ruta] = {"validaciones": 0, "buses": set(), "paraderos": set()}
-            r["validaciones"] += 1
-            r["buses"].add(c[i_v])
-            r["paraderos"].add(par)
-            b = buses.get(c[i_v])
-            if b is None:
-                b = buses[c[i_v]] = {"ini": hora, "fin": hora, "n": 0, "rutas": set()}
-            b["ini"] = min(b["ini"], hora)
-            b["fin"] = max(b["fin"], hora)
-            b["n"] += 1
-            b["rutas"].add(ruta)
-    except Exception as e:
-        return jsonify({"ok": False, "error": f"No se pudo leer el archivo de TransMilenio: {e}"}), 502
+    rutas, buses, por_paradero, conteo = {}, {}, {}, {}
+    for c in filas:
+        if len(c) < len(enc) or not c[i_v]:
+            continue
+        ruta, t, par = c[i_l], c[i_t], c[i_p]
+        hora = t[11:19]
+        pp = por_paradero.setdefault(par, {})
+        pp[ruta] = pp.get(ruta, 0) + 1
+        r = rutas.get(ruta)
+        if r is None:
+            r = rutas[ruta] = {"validaciones": 0, "buses": set(), "paraderos": set()}
+        r["validaciones"] += 1
+        r["buses"].add(c[i_v])
+        r["paraderos"].add(par)
+        b = buses.get(c[i_v])
+        if b is None:
+            b = buses[c[i_v]] = {"ini": hora, "fin": hora, "n": 0, "rutas": set()}
+        b["ini"] = min(b["ini"], hora)
+        b["fin"] = max(b["fin"], hora)
+        b["n"] += 1
+        b["rutas"].add(ruta)
+        try:
+            franja = int(t[11:13]) * 4 + int(t[14:16]) // 15
+        except ValueError:
+            continue
+        k = (par, franja)
+        conteo[k] = conteo.get(k, 0) + 1
 
     flota = _flota()
     salida_rutas = []
@@ -1096,51 +1101,47 @@ def transmilenio_sitp_indice():
             rid = _ruta(_texto(ruta))[0]
             d["n"] += n
             d["rutas"][rid] = d["rutas"].get(rid, 0) + n
-    return _con_cache(jsonify({"ok": True, "fecha": fecha,
-                               "fuente": "TransMilenio S.A. - Validaciones del SITP zonal y flota vinculada (datos abiertos)",
-                               "rutas": salida_rutas, "buses": salida_buses,
-                               "paraderosDia": salida_paraderos}), 7 * 24 * 3600)
-
-
-@app.route("/api/transmilenio/sitp/calor")
-def transmilenio_sitp_calor():
-    """Gente que se subio en cada paradero zonal cada 15 minutos (?fecha=AAAA-MM-DD), para el
-    mapa de calor de toda la ciudad. p = {cenefa: [franja, pasajes, franja, pasajes, ...]},
-    con franja = 0..95 (00:00, 00:15, ...)."""
-    fecha = request.args.get("fecha", "").strip()
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
-        return jsonify({"ok": False, "error": "Falta ?fecha=AAAA-MM-DD"}), 400
-    try:
-        enc, filas = _validaciones_zonales(fecha)
-    except _SinAcceso:
-        return _sin_acceso()
-    except Exception as e:
-        return _error_zonal(fecha, e)
-    i_t, i_p, i_v = enc.index("Fecha_Transaccion"), enc.index("Estacion_Parada"), enc.index("ID_Vehiculo")
-    conteo, cenefas = {}, {}
-    try:
-        for c in filas:
-            if len(c) < len(enc) or not c[i_v]:
-                continue
-            t = c[i_t]
-            try:
-                franja = int(t[11:13]) * 4 + int(t[14:16]) // 15
-            except ValueError:
-                continue
-            par = c[i_p]
-            k = (par, franja)
-            conteo[k] = conteo.get(k, 0) + 1
-    except Exception as e:
-        return jsonify({"ok": False, "error": f"No se pudo leer el archivo de TransMilenio: {e}"}), 502
-    salida = {}
+    # mapa de calor: p = {cenefa: [franja, pasajes, franja, pasajes, ...]}, franja = 0..95 (cada 15 min)
+    calor, cenefas = {}, {}
     for (par, franja), n in sorted(conteo.items(), key=lambda x: x[0][1]):
         cen = cenefas.get(par)
         if cen is None:
             cen = cenefas[par] = _paradero(_texto(par))[0]
         if not cen or cen == "(Unknown)":
             continue
-        salida.setdefault(cen, []).extend((franja, n))
-    return _con_cache(jsonify({"ok": True, "fecha": fecha, "franja": 15, "p": salida}), 7 * 24 * 3600)
+        calor.setdefault(cen, []).extend((franja, n))
+    return {
+        "indice": {"ok": True, "fecha": fecha,
+                   "fuente": "TransMilenio S.A. - Validaciones del SITP zonal y flota vinculada (datos abiertos)",
+                   "rutas": salida_rutas, "buses": salida_buses, "paraderosDia": salida_paraderos},
+        "calor": {"ok": True, "fecha": fecha, "franja": 15, "p": calor},
+    }
+
+
+def _resumen_zonal(tipo):
+    fecha = request.args.get("fecha", "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
+        return jsonify({"ok": False, "error": "Falta ?fecha=AAAA-MM-DD"}), 400
+    try:
+        datos = _procesar_dia_zonal(fecha)[tipo]
+    except _SinAcceso:
+        return _sin_acceso()
+    except Exception as e:
+        return _error_zonal(fecha, e)
+    return _con_cache(jsonify(datos), 7 * 24 * 3600)
+
+
+@app.route("/api/transmilenio/sitp/indice")
+def transmilenio_sitp_indice():
+    """Rutas y buses zonales de un dia (?fecha=AAAA-MM-DD), con placa y horas de servicio."""
+    return _resumen_zonal("indice")
+
+
+@app.route("/api/transmilenio/sitp/calor")
+def transmilenio_sitp_calor():
+    """Gente que se subio en cada paradero zonal cada 15 minutos (?fecha=AAAA-MM-DD), para el
+    mapa de calor de toda la ciudad. p = {cenefa: [franja, pasajes, ...]}, franja = 0..95."""
+    return _resumen_zonal("calor")
 
 
 @app.route("/api/transmilenio/sitp/ruta")
