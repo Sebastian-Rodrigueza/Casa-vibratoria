@@ -1102,6 +1102,47 @@ def transmilenio_sitp_indice():
                                "paraderosDia": salida_paraderos}), 7 * 24 * 3600)
 
 
+@app.route("/api/transmilenio/sitp/calor")
+def transmilenio_sitp_calor():
+    """Gente que se subio en cada paradero zonal cada 15 minutos (?fecha=AAAA-MM-DD), para el
+    mapa de calor de toda la ciudad. p = {cenefa: [franja, pasajes, franja, pasajes, ...]},
+    con franja = 0..95 (00:00, 00:15, ...)."""
+    fecha = request.args.get("fecha", "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
+        return jsonify({"ok": False, "error": "Falta ?fecha=AAAA-MM-DD"}), 400
+    try:
+        enc, filas = _validaciones_zonales(fecha)
+    except _SinAcceso:
+        return _sin_acceso()
+    except Exception as e:
+        return _error_zonal(fecha, e)
+    i_t, i_p, i_v = enc.index("Fecha_Transaccion"), enc.index("Estacion_Parada"), enc.index("ID_Vehiculo")
+    conteo, cenefas = {}, {}
+    try:
+        for c in filas:
+            if len(c) < len(enc) or not c[i_v]:
+                continue
+            t = c[i_t]
+            try:
+                franja = int(t[11:13]) * 4 + int(t[14:16]) // 15
+            except ValueError:
+                continue
+            par = c[i_p]
+            k = (par, franja)
+            conteo[k] = conteo.get(k, 0) + 1
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"No se pudo leer el archivo de TransMilenio: {e}"}), 502
+    salida = {}
+    for (par, franja), n in sorted(conteo.items(), key=lambda x: x[0][1]):
+        cen = cenefas.get(par)
+        if cen is None:
+            cen = cenefas[par] = _paradero(_texto(par))[0]
+        if not cen or cen == "(Unknown)":
+            continue
+        salida.setdefault(cen, []).extend((franja, n))
+    return _con_cache(jsonify({"ok": True, "fecha": fecha, "franja": 15, "p": salida}), 7 * 24 * 3600)
+
+
 @app.route("/api/transmilenio/sitp/ruta")
 def transmilenio_sitp_ruta():
     """Recorrido de cada bus de una ruta zonal en un dia (?fecha=AAAA-MM-DD&ruta=10160):
@@ -1529,6 +1570,196 @@ def transmilenio_vivo_alertas():
                                     if s in paradas][:40],
                         "desde": min((p.start for p in a.active_period if p.start), default=None)})
     return _cache_vivo(jsonify({"ok": True, "n": len(alertas), "alertas": alertas}), 60)
+
+
+# ---------------------------------------------------------------------------
+# Vuelos en vivo (ADS-B). Todo gratis y sin clave:
+#   posiciones: adsb.lol (si falla, adsb.fi), radio de hasta 250 millas nauticas
+#   recorrido desde el despegue: OpenSky Network (tracks)
+#   ruta, aerolinea y foto del avion: adsbdb.com
+# La cache de Vercel (s-maxage) hace que cada fuente se consulte una vez por intervalo
+# aunque haya muchas personas mirando.
+# ---------------------------------------------------------------------------
+_CABECERA_VUELOS = {"User-Agent": "LabDigitalCIAM-Vuelos/1.0 (visor academico)"}
+
+
+def _vuelo_compacto(a):
+    alt = a.get("alt_baro")
+    suelo = alt == "ground"
+    if not isinstance(alt, (int, float)):
+        alt = a.get("alt_geom") if isinstance(a.get("alt_geom"), (int, float)) else None
+    return {
+        "hex": (a.get("hex") or "").lower(), "cs": (a.get("flight") or "").strip(), "r": a.get("r"), "t": a.get("t"),
+        "lat": a.get("lat"), "lon": a.get("lon"), "alt": 0 if suelo else alt, "suelo": suelo,
+        "gs": a.get("gs"), "trk": a.get("track", a.get("true_heading")), "vr": a.get("baro_rate", a.get("geom_rate")),
+        "sq": a.get("squawk"), "cat": a.get("category"), "emg": a.get("emergency"),
+        "edad": a.get("seen_pos", a.get("seen", 0)),
+    }
+
+
+@app.route("/api/vuelos/cerca")
+def vuelos_cerca():
+    try:
+        lat = round(float(request.args["lat"]), 1)
+        lon = round(float(request.args["lon"]), 1)
+        dist = int(min(250, max(10, round(float(request.args.get("dist", 250)) / 10) * 10)))
+    except (KeyError, ValueError):
+        return jsonify({"ok": False, "error": "Faltan ?lat=&lon=&dist= (millas nauticas, maximo 250)"}), 400
+    fuentes = [
+        ("adsb.lol", f"https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{dist}", "ac"),
+        ("adsb.fi", f"https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{dist}", "aircraft"),
+    ]
+    errores = []
+    for nombre, url, clave in fuentes:
+        try:
+            r = req_lib.get(url, headers=_CABECERA_VUELOS, timeout=8)
+            if r.status_code != 200:
+                errores.append(f"{nombre}: {r.status_code}")
+                continue
+            lista = r.json().get(clave) or []
+        except Exception as e:
+            errores.append(f"{nombre}: {e}")
+            continue
+        aviones = [_vuelo_compacto(a) for a in lista if a.get("lat") is not None and a.get("lon") is not None]
+        return _cache_vivo(jsonify({"ok": True, "fuente": nombre, "ahora": time.time(), "centro": [lon, lat],
+                                    "dist": dist, "aviones": aviones}), 4)
+    return jsonify({"ok": False, "error": "No respondio ninguna fuente de ADS-B: " + "; ".join(errores)}), 502
+
+
+_token_opensky = {"valor": None, "vence": 0}
+
+
+def _cabecera_opensky():
+    # Con OPENSKY_CLIENT_ID y OPENSKY_CLIENT_SECRET (cuenta gratis de OpenSky) el limite diario sube;
+    # sin ellas se consulta como anonimo
+    cid, secreto = os.environ.get("OPENSKY_CLIENT_ID"), os.environ.get("OPENSKY_CLIENT_SECRET")
+    cab = dict(_CABECERA_VUELOS)
+    if not cid or not secreto:
+        return cab
+    if not _token_opensky["valor"] or time.time() > _token_opensky["vence"]:
+        try:
+            r = req_lib.post("https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token",
+                             data={"grant_type": "client_credentials", "client_id": cid, "client_secret": secreto}, timeout=8)
+            d = r.json()
+            _token_opensky["valor"] = d["access_token"]
+            _token_opensky["vence"] = time.time() + int(d.get("expires_in", 1800)) - 60
+        except Exception:
+            return cab
+    cab["Authorization"] = "Bearer " + _token_opensky["valor"]
+    return cab
+
+
+@app.route("/api/vuelos/opensky")
+def vuelos_opensky():
+    # OpenSky ve mas aviones sobre Colombia que adsb.lol; se pide la caja del mapa redondeada a grados enteros
+    import math
+    try:
+        lamin = math.floor(float(request.args["lamin"])); lomin = math.floor(float(request.args["lomin"]))
+        lamax = math.ceil(float(request.args["lamax"])); lomax = math.ceil(float(request.args["lomax"]))
+    except (KeyError, ValueError):
+        return jsonify({"ok": False, "error": "Faltan ?lamin=&lomin=&lamax=&lomax="}), 400
+    lamin, lamax = max(-85, lamin), min(85, lamax)
+    if (lamax - lamin) * (lomax - lomin) > 400:   # mas grande cuesta mas creditos de OpenSky
+        clat, clon = (lamin + lamax) / 2, (lomin + lomax) / 2
+        lamin, lamax, lomin, lomax = math.floor(clat - 10), math.ceil(clat + 10), math.floor(clon - 10), math.ceil(clon + 10)
+    try:
+        r = req_lib.get("https://opensky-network.org/api/states/all",
+                        params={"lamin": lamin, "lomin": lomin, "lamax": lamax, "lomax": lomax, "extended": 1},
+                        headers=_cabecera_opensky(), timeout=12)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"OpenSky no respondio: {e}"}), 502
+    if r.status_code == 429:
+        return _cache_vivo(jsonify({"ok": False, "limite": True, "error": "OpenSky llego a su limite diario"}), 120), 429
+    if r.status_code != 200:
+        return jsonify({"ok": False, "error": f"OpenSky respondio {r.status_code}"}), 502
+    d = r.json() or {}
+    ahora = d.get("time") or time.time()
+    aviones = []
+    for e in d.get("states") or []:
+        if e[5] is None or e[6] is None:
+            continue
+        alt_m = e[7] if e[7] is not None else e[13]
+        aviones.append({
+            "hex": (e[0] or "").lower(), "cs": (e[1] or "").strip(), "r": None, "t": None, "pais": e[2],
+            "lat": e[6], "lon": e[5], "alt": 0 if e[8] else (round(alt_m * 3.28084) if alt_m is not None else None),
+            "suelo": bool(e[8]), "gs": round(e[9] * 1.94384, 1) if e[9] is not None else None, "trk": e[10],
+            "vr": round(e[11] * 196.85) if e[11] is not None else None, "sq": e[14], "cat": None, "emg": None,
+            "edad": max(0, ahora - (e[3] or ahora)),
+        })
+    return _cache_vivo(jsonify({"ok": True, "fuente": "OpenSky", "ahora": ahora,
+                                "caja": [lomin, lamin, lomax, lamax], "aviones": aviones}), 25)
+
+
+@app.route("/api/vuelos/traza")
+def vuelos_traza():
+    hexa = (request.args.get("hex") or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{6}", hexa):
+        return jsonify({"ok": False, "error": "Falta ?hex= (codigo ICAO de 6 caracteres)"}), 400
+    try:
+        r = req_lib.get(f"https://opensky-network.org/api/tracks/all?icao24={hexa}&time=0",
+                        headers=_cabecera_opensky(), timeout=12)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"OpenSky no respondio: {e}"}), 502
+    if r.status_code == 404:
+        return _cache_vivo(jsonify({"ok": False, "error": "OpenSky no tiene el recorrido de este vuelo"}), 60), 404
+    if r.status_code != 200:
+        return jsonify({"ok": False, "error": f"OpenSky respondio {r.status_code}"}), 502
+    d = r.json() or {}
+    # cada punto: [segundos unix, lat, lon, altitud barometrica en m, rumbo, en tierra]
+    puntos = [[p[0], p[1], p[2], p[3], p[4], bool(p[5])] for p in (d.get("path") or [])
+              if p and p[1] is not None and p[2] is not None]
+    return _cache_vivo(jsonify({"ok": True, "hex": hexa, "inicio": d.get("startTime"), "fin": d.get("endTime"),
+                                "puntos": puntos}), 20)
+
+
+@app.route("/api/vuelos/ruta")
+def vuelos_ruta():
+    cs = (request.args.get("callsign") or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{2,8}", cs):
+        return jsonify({"ok": False, "error": "Falta ?callsign="}), 400
+    try:
+        r = req_lib.get(f"https://api.adsbdb.com/v0/callsign/{cs}", headers=_CABECERA_VUELOS, timeout=8)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"adsbdb no respondio: {e}"}), 502
+    if r.status_code == 404:
+        return _con_cache(jsonify({"ok": False, "error": "Ruta desconocida"}), 3600), 404
+    if r.status_code != 200:
+        return jsonify({"ok": False, "error": f"adsbdb respondio {r.status_code}"}), 502
+    fr = ((r.json() or {}).get("response") or {}).get("flightroute") or {}
+    if not isinstance(fr, dict) or not fr:
+        return _con_cache(jsonify({"ok": False, "error": "Ruta desconocida"}), 3600), 404
+
+    def aeropuerto(a):
+        a = a or {}
+        return {"iata": a.get("iata_code"), "icao": a.get("icao_code"), "nombre": a.get("name"),
+                "ciudad": a.get("municipality"), "pais": a.get("country_name"),
+                "lat": a.get("latitude"), "lon": a.get("longitude")}
+    al = fr.get("airline") or {}
+    return _con_cache(jsonify({
+        "ok": True, "callsign": cs, "iata": fr.get("callsign_iata"),
+        "aerolinea": {"nombre": al.get("name"), "icao": al.get("icao"), "iata": al.get("iata"), "pais": al.get("country")},
+        "origen": aeropuerto(fr.get("origin")), "destino": aeropuerto(fr.get("destination"))}), 6 * 3600)
+
+
+@app.route("/api/vuelos/avion")
+def vuelos_avion():
+    hexa = (request.args.get("hex") or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{6}", hexa):
+        return jsonify({"ok": False, "error": "Falta ?hex="}), 400
+    try:
+        r = req_lib.get(f"https://api.adsbdb.com/v0/aircraft/{hexa}", headers=_CABECERA_VUELOS, timeout=8)
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"adsbdb no respondio: {e}"}), 502
+    if r.status_code != 200:
+        return _con_cache(jsonify({"ok": False, "error": "Avion desconocido"}), 3600), 404
+    a = ((r.json() or {}).get("response") or {}).get("aircraft") or {}
+    if not isinstance(a, dict) or not a:
+        return _con_cache(jsonify({"ok": False, "error": "Avion desconocido"}), 3600), 404
+    return _con_cache(jsonify({
+        "ok": True, "tipo": a.get("type"), "icao_tipo": a.get("icao_type"), "fabricante": a.get("manufacturer"),
+        "matricula": a.get("registration"), "operador": a.get("registered_owner"),
+        "pais": a.get("registered_owner_country_name"),
+        "foto": a.get("url_photo"), "foto_mini": a.get("url_photo_thumbnail")}), 24 * 3600)
 
 
 @app.route("/api/status")

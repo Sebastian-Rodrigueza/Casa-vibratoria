@@ -194,6 +194,114 @@
     .analisis .elegir { font-size: 12px; color: var(--tenue); }
     .analisis select { margin: 0 0 10px; padding: 7px 9px; border: 1px solid var(--grilla); border-radius: 8px; width: 100%; }
 
+    /* Carga entre estaciones */
+    .carga { margin-top: 18px; }
+    .carga-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .carga-rejilla { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; }
+    .carga h3 { margin: 14px 0 8px; font: 700 15px/1.2 "Source Sans 3", sans-serif; }
+    .carga-caja { position: relative; border-radius: 12px 12px 0 0; overflow: hidden; background: #0b0f1c; }
+    #mapaCarga { height: 560px; }
+    .carga-reloj { position: absolute; left: 12px; top: 12px; padding: 9px 13px; border-radius: 10px; pointer-events: none;
+        background: rgba(18, 20, 26, .78); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(6px); }
+    .carga-reloj b { display: block; font: 800 28px/1 "Inter", sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+    .carga-reloj small { display: block; margin-top: 4px; font-size: 11.5px; color: #b9bcc6; }
+    .carga-leyenda { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; max-width: calc(100% - 80px);
+        padding: 7px 11px; border-radius: 9px; background: rgba(18, 20, 26, .78); border: 1px solid rgba(255,255,255,.1);
+        font-size: 11.5px; color: #d7d9e0; }
+    .carga-leyenda small { color: #9da1ad; }
+    .carga-leyenda .rampa { width: 130px; height: 9px; border-radius: 5px; }
+    .rampa.magma { background: linear-gradient(90deg, #2d1160, #51127c, #8c2981, #de4968, #fe9f6d, #fcfdbf); }
+    .rampa.lleno { background: linear-gradient(90deg, #1a9850, #91cf60, #fee08b, #fc8d59, #d73027, #7f0000); }
+    .carga-ayuda { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+        border: 1px solid #bfd3ff; background: #eef3ff; color: #1d4ed8; font: 700 13px/1 "Inter", sans-serif; }
+    .carga-ayuda svg { width: 16px; height: 16px; }
+    .carga-ayuda:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .carga-tiempo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 0 0 12px 12px; background: #11162a; color: #d7d9e0; }
+    .carga-play { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+        background: linear-gradient(135deg, #19d3e6, #3346b8); color: #fff; box-shadow: 0 0 0 0 rgba(25,211,230,.6); }
+    .carga-play svg { width: 20px; height: 20px; }
+    .carga-play.activo { animation: latido 1.6s infinite; }
+    @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(25,211,230,.55); } 100% { box-shadow: 0 0 0 14px rgba(25,211,230,0); } }
+    .carga-curva { position: relative; flex: 1; min-width: 0; }
+    .carga-curva small { display: block; font-size: 11px; color: #9da1ad; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carga-curva svg { display: block; width: 100%; height: 64px; }
+    .carga-curva svg text { font-size: 10px; fill: #8a8e9a; }
+    .carga-curva input { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 64px; margin: 0; opacity: 0; cursor: ew-resize; }
+    .carga-vel { flex: none; display: grid; gap: 3px; font-size: 11px; color: #9da1ad; }
+    .carga-vel select { padding: 5px 7px; border-radius: 7px; border: 1px solid #3a3e49; background: #272a33; color: #e6e7eb; font-size: 12px; }
+    .carga-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(8, 9, 12, .62); }
+    .carga-modal[hidden] { display: none; }
+    .carga-modal-caja { position: relative; width: min(760px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 26px;
+        border-radius: 16px; background: var(--superficie); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    .carga-modal-caja h2 { margin: 0 34px 4px 0; font: 700 21px/1.25 "Source Sans 3", sans-serif; }
+    .carga-modal-caja h3 { display: flex; align-items: center; gap: 9px; margin: 20px 0 6px; font: 700 16px/1.2 "Source Sans 3", sans-serif; }
+    .carga-modal-caja p, .carga-modal-caja li { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: var(--tinta-2); }
+    .carga-modal-caja .ej { font-size: 12.5px; color: var(--tenue); }
+    .carga-modal-caja .paso { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; flex: none;
+        background: #2d1160; color: #fcfdbf; font: 800 13px/1 "Inter", sans-serif; }
+    .carga-modal-caja .paso svg { width: 13px; height: 13px; }
+    .formula { margin: 6px 0 10px; padding: 10px 14px; border-left: 3px solid #de4968; border-radius: 0 8px 8px 0; background: #f3f0f5;
+        font: 16px/1.5 "Cambria Math", "STIX Two Math", Georgia, serif; color: var(--tinta); overflow-x: auto; }
+    .formula.grande { font-size: 19px; text-align: center; }
+    .carga-modal-caja .cerrar { position: absolute; right: 14px; top: 14px; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center;
+        border: 1px solid var(--grilla); background: #fff; cursor: pointer; }
+    .carga-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .carga-cifras .cifra { padding: 12px 14px; }
+    .carga-cifras .cifra .valor { font-size: 22px; }
+    .carga-fila { display: block; width: 100%; padding: 6px 0; border: 0; border-bottom: 1px solid var(--grilla);
+        background: none; text-align: left; cursor: pointer; font-size: 12.5px; color: var(--tinta); }
+    .carga-fila:hover .nombre { text-decoration: underline; }
+    .carga-fila.elegida { background: #fff8e1; box-shadow: inset 4px 0 0 var(--amarillo); padding-left: 10px; }
+    .carga-fila.elegida .nombre { font-weight: 700; }
+    .carga-cifras .cifra.elegido { grid-column: 1 / -1; border: 2px solid var(--amarillo); background: #fff8e1; }
+    .carga-cifras .cifra.elegido .valor { font-size: 17px; }
+    .carga-cifras .cifra.elegido button { border: 0; background: none; padding: 0; color: var(--serie-1); font-size: 12px; cursor: pointer; text-decoration: underline; }
+    .carga-fila .nombre { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carga-fila .pista { display: block; height: 8px; margin: 4px 0 2px; background: #ecebe4; border-radius: 4px; }
+    .carga-fila .pista span { display: block; height: 100%; border-radius: 4px; }
+    .carga-fila .num { color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+    .carga-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+    .vistas-carga button { display: inline-flex; align-items: center; gap: 6px; }
+    .vistas-carga button svg { width: 15px; height: 15px; }
+    .vistas-carga button.activo { background: #0b0f1c; color: #19d3e6; box-shadow: 0 0 0 1px #19d3e6 inset, 0 0 14px rgba(25,211,230,.35); }
+    #lienzoCarga { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; }
+    .carga-reloj, .carga-leyenda, .carga-top { z-index: 2; }
+    .carga-leyenda em { flex-basis: 100%; font-style: normal; color: #9da1ad; }
+    .rampa.neon { background: linear-gradient(90deg, #3346b8, #2f86f6, #19d3e6, #7ef29d, #ffd23f, #ff3d81); }
+    .rampa.lleno-neon { background: linear-gradient(90deg, #19d3e6, #7ef29d, #ffd23f, #ff9b3d, #ff3d81, #e36bff); }
+    .carga-top { position: absolute; left: 12px; top: 86px; max-width: 260px; padding: 7px 11px; border-radius: 10px; text-align: left; cursor: pointer;
+        background: rgba(11, 15, 28, .82); border: 1px solid rgba(255,61,129,.55); color: #d7d9e0; font-size: 11.5px; line-height: 1.35;
+        backdrop-filter: blur(6px); }
+    .carga-top b { color: #ff8fb5; font-size: 14px; }
+    .carga-top span { display: block; color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carga-top small { color: #9da1ad; }
+    .carga-top:hover { border-color: #ff3d81; }
+    .viaje { margin-bottom: 14px; padding: 14px; border-radius: 12px; color: #e0e9ff;
+        background: linear-gradient(135deg, #1e3a8a, #2563eb); box-shadow: 0 8px 22px rgba(37, 99, 235, .25); }
+    .viaje h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; color: #fff; }
+    .viaje h3 svg { width: 17px; height: 17px; color: #bfdbfe; }
+    .viaje-sel { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; }
+    .viaje-sel select { min-width: 0; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px; }
+    .viaje-sel select option { color: #0b0b0b; background: #fff; }
+    .viaje-sel button { width: 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; cursor: pointer; display: grid; place-items: center; }
+    .viaje-sel button:hover, .viaje-sel select:hover { background: rgba(255,255,255,.24); }
+    .viaje-sel button svg { width: 15px; height: 15px; }
+    .viaje .sub { color: #c7d7fe; margin: 10px 0 0; }
+    .viaje-resumen { margin: 10px 0 8px; font-size: 12.5px; line-height: 1.55; }
+    .viaje-resumen b { color: #fff; }
+    .pastilla { display: inline-block; padding: 1px 7px; border-radius: 10px; color: #0b0f1c; font-weight: 800; }
+    .viaje-horas { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; align-items: end; height: 84px; padding: 8px 6px 4px; border-radius: 8px; background: rgba(8, 20, 60, .45); }
+    .viaje-horas button { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+    .viaje-horas span { display: block; border-radius: 3px 3px 0 0; min-height: 3px; }
+    .viaje-horas small { font-size: 9px; color: #a9bff5; text-align: center; margin-top: 2px; }
+    .viaje-horas button.ahora span { outline: 2px solid #fff; }
+    .viaje-horas button.ahora small { color: #fff; font-weight: 700; }
+    .viaje-consejo { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12.5px; color: #e0e9ff; }
+    .viaje-consejo svg { width: 15px; height: 15px; color: #fde047; flex: none; }
+    .viaje-consejo b { color: #fff; }
+    @media (max-width: 1100px) { .carga-rejilla { grid-template-columns: 1fr; } #mapaCarga { height: 440px; } }
+    @media (max-width: 640px) { .carga-vel { display: none; } #mapaCarga { height: 380px; } .carga-modal-caja { padding: 18px 16px; } }
+
     .nota { margin-top: 18px; font-size: 12px; color: var(--tenue); line-height: 1.6; }
     .cargando { opacity: .45; transition: opacity .2s; }
 
@@ -324,6 +432,134 @@
 
     </section>
 
+    <!-- ===== Carga entre estaciones (estimada; se puede reproducir el dia) ===== -->
+    <section class="tarjeta carga">
+        <div class="carga-cab">
+            <div>
+                <h2 id="tituloCarga">Carga entre estaciones</h2>
+                <p class="sub" id="subCarga">Cargando la red troncal…</p>
+            </div>
+            <div class="carga-botones">
+                <button type="button" class="carga-ayuda" id="btnAyudaCarga"><i data-lucide="circle-help"></i> ¿Cómo se calcula?</button>
+                <span class="segmento vistas-carga" role="group" aria-label="Cómo se ve">
+                    <button type="button" data-vista-carga="flujo" class="activo"><i data-lucide="waves"></i> Río de gente</button>
+                    <button type="button" data-vista-carga="muros"><i data-lucide="box"></i> Muros 3D</button>
+                    <button type="button" data-vista-carga="calor"><i data-lucide="flame"></i> Calor</button>
+                </span>
+                <span class="segmento" role="group" aria-label="Qué se mide">
+                    <button type="button" data-carga="personas" class="activo">Personas</button>
+                    <button type="button" data-carga="lleno">Qué tan llenos</button>
+                </span>
+            </div>
+        </div>
+        <div class="carga-rejilla">
+            <div>
+                <div class="carga-caja">
+                    <div id="mapaCarga"></div>
+                    <canvas id="lienzoCarga" aria-hidden="true"></canvas>
+                    <div class="carga-reloj"><b id="relojCarga">07:30</b><small id="relojCargaSub"></small></div>
+                    <button type="button" class="carga-top" id="cargaTop" hidden></button>
+                    <div class="carga-leyenda" id="leyendaCarga"></div>
+                </div>
+                <div class="carga-tiempo">
+                    <button type="button" class="carga-play" id="playCarga" aria-label="Reproducir el día"><i data-lucide="play"></i></button>
+                    <div class="carga-curva">
+                        <small id="curvaCargaTit"></small>
+                        <svg id="curvaCarga" height="64" role="img" aria-label="Curva del día"></svg>
+                        <input type="range" id="rngCarga" min="4" max="23.98" step="0.0167" value="7.5" aria-label="Hora del mapa de carga">
+                    </div>
+                    <label class="carga-vel">Velocidad
+                        <select id="velCarga">
+                            <option value="0.25">15 min por segundo</option>
+                            <option value="0.5" selected>30 min por segundo</option>
+                            <option value="1">1 hora por segundo</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <div>
+                <div class="viaje">
+                    <h3><i data-lucide="route"></i> ¿Qué tan lleno va tu viaje?</h3>
+                    <div class="viaje-sel">
+                        <select id="viajeDe" aria-label="Estación de salida"><option value="">Desde…</option></select>
+                        <button type="button" id="viajeCambiar" title="Invertir el viaje" aria-label="Invertir el viaje"><i data-lucide="arrow-up-down"></i></button>
+                        <select id="viajeA" aria-label="Estación de llegada"><option value="">Hasta…</option></select>
+                    </div>
+                    <div id="viajeRes"></div>
+                </div>
+                <div class="carga-cifras" id="cifrasCarga"></div>
+                <h3>Tramos más cargados</h3>
+                <div id="topCarga"></div>
+            </div>
+        </div>
+
+        <!-- Ventana del ? : como se calcula, con formulas -->
+        <div class="carga-modal" id="ayudaCarga" hidden>
+            <div class="carga-modal-caja" role="dialog" aria-modal="true" aria-labelledby="ayudaTit">
+                <button type="button" class="cerrar" aria-label="Cerrar"><i data-lucide="x"></i></button>
+                <h2 id="ayudaTit">¿Cómo se calcula la carga entre estaciones?</h2>
+                <p class="sub">Los torniquetes solo dicen cuánta gente <b>entra</b> y <b>sale</b> en cada estación. Nadie registra de dónde a dónde va cada persona, así que se estima en cuatro pasos. Todo se hace por hora (de 4 a.m. a 11 p.m.) y aparte para el día completo.</p>
+
+                <h3><span class="paso">1</span> Los datos de cada estación</h3>
+                <p>Para cada estación <i>i</i> en la hora <i>h</i>:</p>
+                <div class="formula"><i>E<sub>i</sub></i> = personas que entraron &nbsp;·&nbsp; <i>S<sub>j</sub></i> = personas que salieron</div>
+                <p>Las salidas se ajustan para que sumen lo mismo que las entradas (todo el que entra sale en algún lado):</p>
+                <div class="formula"><i>S<sub>j</sub></i> ← <i>S<sub>j</sub></i> × Σ<i>E</i> / Σ<i>S</i></div>
+
+                <h3><span class="paso">2</span> La distancia por la red</h3>
+                <p>Con el GTFS de TransMilenio se arma la red troncal: estaciones y tramos entre estaciones vecinas, con su largo en metros. <i>d<sub>ij</sub></i> es el camino más corto por esa red (algoritmo de Dijkstra). Los viajes largos son menos probables:</p>
+                <div class="formula"><i>f</i>(<i>d<sub>ij</sub></i>) = e<sup>−<i>d<sub>ij</sub></i> / 8 km</sup> &nbsp;&nbsp;(y 0 si <i>d<sub>ij</sub></i> &lt; 400 m: nadie entra y sale en la misma estación)</div>
+                <p class="ej">Ejemplo: un viaje de 8 km pesa e<sup>−1</sup> ≈ 0,37; uno de 16 km pesa e<sup>−2</sup> ≈ 0,14.</p>
+
+                <h3><span class="paso">3</span> De dónde a dónde: modelo gravitacional con IPF</h3>
+                <p>Los viajes de <i>i</i> a <i>j</i> se reparten según cuánta gente entra en <i>i</i>, cuánta sale en <i>j</i> y qué tan lejos quedan:</p>
+                <div class="formula grande"><i>T<sub>ij</sub></i> = <i>A<sub>i</sub></i> · <i>E<sub>i</sub></i> · <i>B<sub>j</sub></i> · <i>S<sub>j</sub></i> · <i>f</i>(<i>d<sub>ij</sub></i>)</div>
+                <p>Los factores <i>A</i> y <i>B</i> se ajustan con <b>IPF</b> (ajuste proporcional iterativo, o método de Furness), repitiendo 30 veces:</p>
+                <div class="formula"><i>A<sub>i</sub></i> = 1 / Σ<sub><i>j</i></sub> <i>B<sub>j</sub></i> <i>S<sub>j</sub></i> <i>f</i>(<i>d<sub>ij</sub></i>) &nbsp;&nbsp;&nbsp; <i>B<sub>j</sub></i> = 1 / Σ<sub><i>i</i></sub> <i>A<sub>i</sub></i> <i>E<sub>i</sub></i> <i>f</i>(<i>d<sub>ij</sub></i>)</div>
+                <p>Al final cuadra todo a la vez: lo que sale de cada estación suma sus entradas y lo que llega suma sus salidas.</p>
+                <div class="formula">Σ<sub><i>j</i></sub> <i>T<sub>ij</sub></i> = <i>E<sub>i</sub></i> &nbsp;&nbsp;&nbsp; Σ<sub><i>i</i></sub> <i>T<sub>ij</sub></i> = <i>S<sub>j</sub></i></div>
+
+                <h3><span class="paso">4</span> Por dónde van: carga de cada tramo</h3>
+                <p>Cada viaje se asigna al camino más corto. La carga del tramo <i>k</i> es la suma de todos los viajes que pasan por él:</p>
+                <div class="formula grande"><i>C<sub>k</sub></i> = Σ<sub><i>i</i></sub> Σ<sub><i>j</i></sub> <i>T<sub>ij</sub></i> · δ<sub><i>ij</i></sub><sup><i>k</i></sup></div>
+                <p>δ<sub><i>ij</i></sub><sup><i>k</i></sup> vale 1 si el camino de <i>i</i> a <i>j</i> pasa por el tramo <i>k</i>, y 0 si no. Cada sentido es un tramo aparte.</p>
+                <p><b>Qué tan lleno</b> compara la carga con lo que caben en los buses programados en esa hora:</p>
+                <div class="formula"><i>L<sub>k</sub></i> = <i>C<sub>k</sub></i> / (buses<sub><i>k</i></sub> × 160)</div>
+                <p class="ej">160 es lo que lleva un articulado. Un biarticulado lleva unos 250, así que en corredores con biarticulados el valor real es menor.</p>
+
+                <h3><span class="paso"><i data-lucide="play"></i></span> La animación</h3>
+                <p>Los datos vienen por hora. Cada hora se ubica en su mitad (la hora de 7 a 8 queda en las 7:30) y entre dos horas se mezcla en línea recta:</p>
+                <div class="formula"><i>C<sub>k</sub></i>(<i>t</i>) = (1 − <i>w</i>) · <i>C<sub>k</sub></i>(<i>h</i>) + <i>w</i> · <i>C<sub>k</sub></i>(<i>h</i>+1)</div>
+                <p class="ej">Ejemplo: a las 7:45 se mezcla un 75 % de la hora 7 con un 25 % de la hora 8.</p>
+                <p>Color y grosor salen de la raíz de la carga, para que los tramos medianos también se vean:</p>
+                <div class="formula"><i>x</i> = √(<i>C<sub>k</sub></i> / <i>C</i><sub>máx</sub>) &nbsp;&nbsp;&nbsp; grosor = 1,2 + 9·<i>x</i></div>
+                <p><i>C</i><sub>máx</sub> es el tramo más cargado de <b>cualquier hora del día</b>, no de la hora que se ve. Por eso en la hora pico la red se enciende y de noche se apaga.</p>
+
+                <h3><span class="paso"><i data-lucide="sparkles"></i></span> Las tres formas de verlo</h3>
+                <p><b>Río de gente.</b> Cada tramo se dibuja como una corriente a la derecha de la vía, que corre en el sentido del viaje (siempre a la misma velocidad: la velocidad no es un dato). Lo que cambia con la gente es el ancho y la luz:</p>
+                <div class="formula">ancho = (1 + 11·<i>x</i>) × zoom &nbsp;&nbsp;&nbsp; brillo = 0,25 + 0,75·<i>x</i> &nbsp;&nbsp;&nbsp; <i>x</i> = √(<i>C<sub>k</sub></i> / <i>C</i><sub>máx</sub>)</div>
+                <p>Encima corren ondas de luz para que se vea hacia dónde va la gente. No son buses: el río representa a las personas, no a los vehículos.</p>
+                <p><b>Muros 3D.</b> Cada tramo es un muro a la derecha de la vía:</p>
+                <div class="formula">alto = 30 m + 2.200 m × √(<i>C<sub>k</sub></i> / <i>C</i><sub>máx</sub>)</div>
+                <p><b>Calor.</b> Líneas con resplandor; grosor y color según <i>x</i>.</p>
+                <p>En <b>Qué tan llenos</b> se usa <i>L<sub>k</sub></i> / 1,5 en vez de <i>x</i>: un tramo al 150 % o más se ve al máximo.</p>
+
+                <h3><span class="paso"><i data-lucide="route"></i></span> ¿Qué tan lleno va tu viaje?</h3>
+                <p>Tu viaje de <i>i</i> a <i>j</i> se hace por el camino más corto (los mismos tramos del paso 4). Lo que se siente es el tramo más apretado, así que para cada hora <i>h</i>:</p>
+                <div class="formula">lleno del viaje(<i>h</i>) = máx<sub><i>k</i> ∈ camino</sub> <i>L<sub>k</sub></i>(<i>h</i>)</div>
+                <p>La <b>mejor hora</b> es la de menor valor entre las 5 a.m. y las 10 p.m.; la que se debe evitar es la de mayor valor.</p>
+
+                <h3>Qué no muestra</h3>
+                <ul>
+                    <li>Es una estimación por tramo (todas las rutas juntas), no un conteo de cada bus.</li>
+                    <li>Los transbordos dentro del sistema no pasan por torniquete, así que no se ven.</li>
+                    <li>Se supone que todos van por el camino más corto. En la realidad algunos toman un expreso que da más vuelta.</li>
+                    <li>Los buses son los programados para un día hábil; en fin de semana pasan menos.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
     <p class="nota" id="nota">
         Fuente: TransMilenio S.A., "Salidas del sistema troncal" (datos abiertos, publicados al día siguiente),
         procesados al vuelo por nuestra API sin almacenarlos. Las salidas se registran en los torniquetes de cada estación.
@@ -403,6 +639,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@1.52.0/dist/umd/lucide.min.js"></script>
+<script src="datos/red_troncal.js"></script>
 <script>
 (() => {
     "use strict";
@@ -834,6 +1071,697 @@
         pintarMapa();
     });
 
+    // ---------- Carga entre estaciones (estimada) ----------
+    // Con las entradas y salidas de cada estacion en la hora elegida se estima de donde a donde
+    // va la gente (modelo gravitacional doblemente acotado, ajustado con IPF / Furness) y cada
+    // viaje se asigna al camino mas corto por la red troncal. La carga de un tramo es la suma de
+    // los viajes que pasan por el. Los tramos y los buses programados por hora vienen del GTFS
+    // (datos/red_troncal.js, generado con datos/generar_red_troncal.py).
+    const CAPACIDAD_BUS = 160;     // pasajeros de un articulado (un biarticulado lleva ~250)
+    const ALCANCE_VIAJE = 8000;    // m: los viajes largos son menos probables, exp(-d / 8 km)
+    const VIAJE_MINIMO = 400;      // m: nadie entra y sale en la misma estacion
+    const RAMPA_LLENO = ["#1a9850", "#91cf60", "#fee08b", "#fc8d59", "#d73027", "#7f0000"];
+    // rampa del mapa de calor (la misma del Pulso del SITP): morado oscuro -> rojo -> naranja -> crema
+    const MAGMA = [[0, "#2d1160"], [0.18, "#51127c"], [0.38, "#8c2981"], [0.58, "#de4968"], [0.8, "#fe9f6d"], [1, "#fcfdbf"]];
+    // rampa neon para el flujo y los muros: azul profundo -> cian -> verde -> amarillo -> rosa
+    const NEON = [[0, "#3346b8"], [0.25, "#2f86f6"], [0.45, "#19d3e6"], [0.65, "#7ef29d"], [0.83, "#ffd23f"], [1, "#ff3d81"]];
+    const LLENO_NEON = ["#19d3e6", "#7ef29d", "#ffd23f", "#ff9b3d", "#ff3d81", "#e36bff"];
+    const ALTO_MURO = 2200;        // m de alto del muro del tramo mas cargado
+    let red = null, geo = null;
+    let vistaCarga = "flujo";      // flujo | muros | calor
+    let medidaCarga = "personas";
+    let filasCarga = [];
+    let mapaCargaListo = false;
+    let tramoSel = null;   // indice del tramo elegido (se resalta y los demas se apagan)
+    let viaje = null;      // { de, a, ks: [tramos], set } viaje elegido en "Que tan lleno va tu viaje"
+    let tCarga = 7.5;      // hora del mapa de carga (con decimales, 7.5 = 7:30); null = todo el dia
+    let cargaDia = null;   // cargas de las 24 horas del dia elegido (se calculan una vez por dia)
+    let visual = null;     // por tramo: fraccion de la carga maxima y color (lo usan el flujo y los muros)
+    let playCarga = null, ultimoCuadro = 0, franjaPanel = -1;
+
+    const claveNombre = (t) => (String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+        .match(/[a-z0-9]+/g) || []).filter((w) => w.length > 1).sort().join(" ");
+
+    function armarRed() {
+        if (red || typeof RED_TRONCAL === "undefined") return red;
+        const codigos = Object.keys(RED_TRONCAL.estaciones).map(Number).sort((a, b) => a - b);
+        const N = codigos.length, ix = new Map(codigos.map((c, i) => [c, i]));
+        const est = codigos.map((c) => { const [nombre, lon, lat] = RED_TRONCAL.estaciones[c]; return { nombre, c: [lon, lat] }; });
+        const tramos = RED_TRONCAL.tramos.map(([a, b, m, buses, via]) => ({ a: ix.get(a), b: ix.get(b), m, buses, via }));
+        const salen = est.map(() => []);
+        tramos.forEach((t, k) => salen[t.a].push(k));
+        // camino mas corto desde cada estacion (Dijkstra simple: son ~150 estaciones)
+        const previo = [], orden = [], atraccion = [];
+        for (let s = 0; s < N; s++) {
+            const d = new Float64Array(N).fill(Infinity), p = new Int32Array(N).fill(-1), hecho = new Uint8Array(N), o = [];
+            d[s] = 0;
+            for (;;) {
+                let n = -1;
+                for (let i = 0; i < N; i++) if (!hecho[i] && d[i] < Infinity && (n < 0 || d[i] < d[n])) n = i;
+                if (n < 0) break;
+                hecho[n] = 1;
+                o.push(n);
+                salen[n].forEach((k) => { const t = tramos[k]; if (d[n] + t.m < d[t.b]) { d[t.b] = d[n] + t.m; p[t.b] = k; } });
+            }
+            previo.push(p);
+            orden.push(o);
+            atraccion.push(Float64Array.from(d, (x) => x > VIAJE_MINIMO && x < Infinity ? Math.exp(-x / ALCANCE_VIAJE) : 0));
+        }
+        const porNombre = new Map(est.map((e, i) => [claveNombre(e.nombre), i]));
+        red = { N, ix, est, tramos, previo, orden, atraccion, porNombre };
+        return red;
+    }
+
+    // Geometria para el flujo y los muros: cada tramo con sus vertices (sin los muy pegados),
+    // distancias acumuladas, huecos para los puntos y el muro corrido a la derecha
+    const metrosXY = (p, q) => {
+        const cl = Math.cos(p[1] * Math.PI / 180);
+        return [(q[0] - p[0]) * 111320 * cl, (q[1] - p[1]) * 110540];
+    };
+    function armarGeo() {
+        if (geo) return geo;
+        const R = armarRed();
+        geo = R.tramos.map((t, k) => {
+            const crudo = t.via || [R.est[t.a].c, R.est[t.b].c], c = [crudo[0]];
+            for (let i = 1; i < crudo.length; i++) {
+                const [dx, dy] = metrosXY(c[c.length - 1], crudo[i]);
+                if (Math.hypot(dx, dy) > 30 || i === crudo.length - 1) c.push(crudo[i]);
+            }
+            const cum = [0];
+            for (let i = 1; i < c.length; i++) { const [dx, dy] = metrosXY(c[i - 1], c[i]); cum.push(cum[i - 1] + Math.hypot(dx, dy)); }
+            const L = Math.max(1, cum[cum.length - 1]);
+            const lon = c.map((p) => p[0]), lat = c.map((p) => p[1]);
+            const caja = [Math.min(...lon), Math.min(...lat), Math.max(...lon), Math.max(...lat)];
+            // muro: un cuadrilatero por segmento, de 25 a 120 m a la derecha del sentido de viaje
+            const quads = [];
+            for (let i = 1; i < c.length; i++) {
+                const p = c[i - 1], q = c[i], [dx, dy] = metrosXY(p, q), l = Math.hypot(dx, dy) || 1;
+                const rx = dy / l, ry = -dx / l, cl = Math.cos(p[1] * Math.PI / 180);
+                const mover = (pt, m) => [pt[0] + rx * m / (111320 * cl), pt[1] + ry * m / 110540];
+                quads.push([[mover(p, 25), mover(q, 25), mover(q, 120), mover(p, 120), mover(p, 25)]]);
+            }
+            return { c, cum, L, caja, quads };
+        });
+        return geo;
+    }
+
+    // Personas por tramo en la hora h (0-23) o en todo el dia (h = null)
+    function calcularCarga(h) {
+        const R = armarRed(), N = R.N, f = R.atraccion;
+        const E = new Float64Array(N), S = new Float64Array(N);
+        let fuera = 0;
+        datos.estaciones.forEach((e) => {
+            let i = R.ix.get(parseInt(e.codigo, 10));
+            if (i === undefined) i = R.porNombre.get(claveNombre(e.nombre));   // estaciones temporales con otro codigo
+            const ent = h === null ? e.entradas : ((e.entradas_hora || [])[h] || 0);
+            const sal = h === null ? e.salidas : (e.salidas_hora[h] || 0);
+            if (i === undefined) { fuera += ent; return; }
+            E[i] += ent;
+            S[i] += sal;
+        });
+        const totE = E.reduce((a, b) => a + b, 0), totS = S.reduce((a, b) => a + b, 0);
+        const carga = new Float64Array(R.tramos.length);
+        if (!totE || !totS) return { carga, viajes: 0, fuera };
+        for (let j = 0; j < N; j++) S[j] *= totE / totS;   // salidas y entradas deben sumar lo mismo
+        // IPF: factores A (origen) y B (destino) hasta que cuadren entradas y salidas
+        const A = new Float64Array(N).fill(1), B = new Float64Array(N).fill(1);
+        for (let it = 0; it < 30; it++) {
+            for (let i = 0; i < N; i++) { let s = 0; for (let j = 0; j < N; j++) s += B[j] * S[j] * f[i][j]; A[i] = s ? 1 / s : 0; }
+            for (let j = 0; j < N; j++) { let s = 0; for (let i = 0; i < N; i++) s += A[i] * E[i] * f[i][j]; B[j] = s ? 1 / s : 0; }
+        }
+        // asignacion: los viajes desde i bajan por el arbol de caminos mas cortos (de lo lejano a lo cercano)
+        let viajes = 0;
+        const flujo = new Float64Array(N);
+        for (let i = 0; i < N; i++) {
+            if (!E[i]) continue;
+            for (let j = 0; j < N; j++) { flujo[j] = A[i] * E[i] * B[j] * S[j] * f[i][j]; viajes += flujo[j]; }
+            const o = R.orden[i];
+            for (let q = o.length - 1; q > 0; q--) {
+                const n = o[q];
+                if (!flujo[n]) continue;
+                const k = R.previo[i][n];
+                carga[k] += flujo[n];
+                flujo[R.tramos[k].a] += flujo[n];
+            }
+        }
+        return { carga, viajes, fuera };
+    }
+
+    // Las 24 horas del dia se calculan una sola vez; la animacion mezcla dos horas seguidas
+    function prepararCarga() {
+        if (cargaDia && cargaDia.fecha === datos.fecha) return cargaDia;
+        const horas = [];
+        for (let h = 0; h < 24; h++) horas.push(calcularCarga(h));
+        const dia = calcularCarga(null);
+        let maxHora = 1;
+        horas.forEach((x) => x.carga.forEach((v) => { if (v > maxHora) maxHora = v; }));
+        cargaDia = { fecha: datos.fecha, horas, dia, maxHora, maxDia: Math.max(1, ...dia.carga) };
+        return cargaDia;
+    }
+
+    // Carga en el instante t (horas con decimales). Cada hora se ubica en su mitad (7:30 = la hora 7)
+    // y entre dos horas se interpola en linea recta.
+    function cargaEn(t) {
+        const R = armarRed(), C = prepararCarga();
+        if (t === null) {
+            return { carga: C.dia.carga, viajes: C.dia.viajes, fuera: C.dia.fuera,
+                buses: R.tramos.map((x) => x.buses.reduce((a, b) => a + b, 0)), max: C.maxDia };
+        }
+        const u = Math.max(0, Math.min(23, t - 0.5)), h0 = Math.floor(u), h1 = Math.min(23, h0 + 1), w = u - h0;
+        const a = C.horas[h0], b = C.horas[h1];
+        const carga = new Float64Array(a.carga.length);
+        for (let k = 0; k < carga.length; k++) carga[k] = a.carga[k] * (1 - w) + b.carga[k] * w;
+        return {
+            carga, viajes: a.viajes * (1 - w) + b.viajes * w, fuera: a.fuera * (1 - w) + b.fuera * w,
+            buses: R.tramos.map((x) => x.buses[h0] * (1 - w) + x.buses[h1] * w), max: C.maxHora
+        };
+    }
+    const llenoHora = (k, h) => { const b = armarRed().tramos[k].buses[h]; return b >= 0.5 ? cargaDia.horas[h].carga[k] / (b * CAPACIDAD_BUS) : null; };
+
+    function rampa(paradas, x) {
+        x = Math.max(0, Math.min(1, x));
+        let i = 1;
+        while (i < paradas.length - 1 && x > paradas[i][0]) i++;
+        const [p0, c0] = paradas[i - 1], [p1, c1] = paradas[i], w = (x - p0) / (p1 - p0 || 1);
+        const n = (c, s) => parseInt(c.slice(s, s + 2), 16);
+        const m = (s) => Math.round(n(c0, s) * (1 - w) + n(c1, s) * w).toString(16).padStart(2, "0");
+        return "#" + m(1) + m(3) + m(5);
+    }
+    function colorLleno(x) {
+        if (x === null) return "#5b5e66";
+        const r = vistaCarga === "calor" ? RAMPA_LLENO : LLENO_NEON;
+        return r[Math.min(r.length - 1, Math.floor(x / 0.25))];
+    }
+    const pct0 = (x) => x === null ? "—" : Math.round(x * 100) + " %";
+    const relojTxt = (t) => { const m = Math.floor(t * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+    const cuandoCarga = () => tCarga === null ? "todo el día" : "a las " + relojTxt(tCarga);
+    const nombreTramo = (t) => { const R = armarRed(); return `${R.est[t.a].nombre} → ${R.est[t.b].nombre}`; };
+
+    function filasEn(t) {
+        const R = armarRed(), v = cargaEn(t);
+        const filas = R.tramos.map((tr, k) => {
+            const buses = v.buses[k];
+            return { t: tr, k, personas: v.carga[k], buses, lleno: buses >= 0.5 ? v.carga[k] / (buses * CAPACIDAD_BUS) : null };
+        });
+        return { filas, viajes: v.viajes, fuera: v.fuera, max: v.max };
+    }
+    const colorFila = (x, max) => medidaCarga === "personas"
+        ? rampa(vistaCarga === "calor" ? MAGMA : NEON, Math.sqrt(x.personas / max)) : colorLleno(x.lleno);
+
+    // Pinta todo: textos, cifras, lista, mapa y curva
+    function pintarCarga() {
+        if (!datos) return;
+        const R = armarRed();
+        if (!R) { $("subCarga").textContent = "No se pudo cargar la red troncal (datos/red_troncal.js)."; return; }
+        prepararCarga();
+        llenarSelectoresViaje();
+        const dia = new Date(datos.fecha + "T12:00:00").getDay();
+        const finde = dia === 0 || dia === 6;
+        $("subCarga").innerHTML = `Estimado con las entradas y salidas del ${fechaLarga(datos.fecha)}. Dale <b>reproducir</b> y mira cómo se llena la red durante el día. ` +
+            `Escoge tu viaje a la derecha para ver qué tan lleno va y a qué hora te conviene salir.` +
+            (finde && medidaCarga === "lleno" ? ` <b>Ojo:</b> los buses son los programados para un día hábil; en fin de semana pasan menos, así que van más llenos de lo que se ve.` : "");
+        pintarLeyendaCarga();
+        pintarCurvaCarga();
+        cuadroCarga(true);
+    }
+
+    function pintarLeyendaCarga() {
+        const max = tCarga === null ? cargaDia.maxDia : cargaDia.maxHora;
+        const que = { flujo: "Cada tramo es un río: más ancho y más brillante = más personas. Corre en el sentido del viaje.",
+                      muros: "La altura del muro es la gente que pasa por el tramo.",
+                      calor: "" }[vistaCarga];
+        $("leyendaCarga").innerHTML = (medidaCarga === "personas"
+            ? `<span>Pocas</span><span class="rampa ${vistaCarga === "calor" ? "magma" : "neon"}"></span><span>Muchas personas</span><small>máx. ${fmt(max)} ${tCarga === null ? "en el día" : "por hora"}</small>`
+            : `<span>0 %</span><span class="rampa ${vistaCarga === "calor" ? "lleno" : "lleno-neon"}"></span><span>150 % o más</span><small>de la capacidad programada</small>`) +
+            (que ? `<em>${que}</em>` : "");
+    }
+
+    // Un cuadro de la animacion: el mapa siempre; el panel solo si cambio el cuarto de hora (o si se pide)
+    function cuadroCarga(panel) {
+        const R = armarRed();
+        const { filas, viajes, fuera, max } = filasEn(tCarga);
+        filasCarga = filas;
+        visual = {
+            frac: Float32Array.from(filas, (x) => medidaCarga === "personas" ? Math.sqrt(Math.min(1, x.personas / max)) : Math.min(1, (x.lleno || 0) / 1.5)),
+            color: filas.map((x) => colorFila(x, max))
+        };
+        $("tituloCarga").textContent = `Carga entre estaciones · ${cuandoCarga()}`;
+        $("relojCarga").textContent = tCarga === null ? "Día" : relojTxt(tCarga);
+        $("relojCargaSub").textContent = `${compacto(viajes)} ${tCarga === null ? "viajes en el día" : "viajes por hora"}`;
+        if (tCarga !== null) $("rngCarga").value = tCarga;
+        moverCursorCarga();
+        const franja = tCarga === null ? -1 : Math.floor(tCarga * 4);
+        if (panel || franja !== franjaPanel) { franjaPanel = franja; pintarPanelCarga(filas, viajes, fuera, max); }
+        if (!mapaCargaListo) return;
+        mapaCarga.getSource("tramos").setData({
+            type: "FeatureCollection",
+            features: filas.map((x) => {
+                const r = Math.sqrt(Math.min(1, x.personas / max));
+                return {
+                    type: "Feature",
+                    properties: {
+                        k: x.k, nombre: nombreTramo(x.t), personas: x.personas, buses: x.buses,
+                        lleno: x.lleno === null ? -1 : x.lleno, r,
+                        color: x.personas < 1 ? "#3a3d46" : visual.color[x.k],
+                        ancho: 1.2 + 9 * r
+                    },
+                    geometry: { type: "LineString", coordinates: x.t.via || [R.est[x.t.a].c, R.est[x.t.b].c] }
+                };
+            })
+        });
+        if (vistaCarga === "muros") pintarMuros(filas, max);
+        resaltarTramo();
+        arrancarFlujo();
+    }
+
+    function pintarMuros(filas, max) {
+        const G = armarGeo();
+        mapaCarga.getSource("muros").setData({
+            type: "FeatureCollection",
+            features: filas.map((x) => {
+                const r = medidaCarga === "personas" ? Math.sqrt(Math.min(1, x.personas / max)) : Math.min(1, (x.lleno || 0) / 1.5);
+                const apagado = (viaje && !viaje.set.has(x.k)) || (tramoSel !== null && tramoSel !== x.k);
+                return { type: "Feature", properties: { k: x.k, h: x.personas < 1 ? 0 : 30 + ALTO_MURO * r,
+                    color: apagado ? "#3a3d46" : visual.color[x.k] }, geometry: { type: "MultiPolygon", coordinates: G[x.k].quads } };
+            })
+        });
+    }
+
+    function pintarPanelCarga(filas, viajes, fuera, max) {
+        const R = armarRed(), cuando = cuandoCarga();
+        const ordenadas = filas.slice().sort((x, y) => y.personas - x.personas);
+        const top = ordenadas[0];
+        $("cifrasCarga").innerHTML = `
+            <div class="cifra"><div class="rotulo">Personas que entraron ${tCarga === null ? "en el día" : "por hora"}</div><div class="valor">${compacto(viajes)}</div>
+                <div class="detalle">${cuando} · estaciones troncales</div></div>
+            <div class="cifra"><div class="rotulo">Tramo más cargado · personas por él</div><div class="valor">${compacto(top.personas)}</div>
+                <div class="detalle">${nombreTramo(top.t)} · ${cuando}</div></div>` +
+            (tramoSel !== null ? (() => {
+                const x = filas[tramoSel];
+                return `<div class="cifra elegido"><div class="rotulo">Tramo elegido · <button type="button" id="quitarTramo">quitar</button></div>
+                    <div class="valor">${nombreTramo(x.t)}</div>
+                    <div class="detalle">${fmt(x.personas)} personas · ${fmt(x.buses)} buses programados · ${pct0(x.lleno)} lleno · ${cuando}</div></div>`;
+            })() : "") +
+            (fuera >= 1 ? `<p class="sub" style="grid-column:1/-1;margin:0">${fmt(fuera)} entradas son de estaciones fuera de la red troncal (cable, cicloparqueaderos) y no se cuentan.</p>` : "");
+        if ($("quitarTramo")) $("quitarTramo").addEventListener("click", () => elegirTramo(null));
+
+        const topEl = $("topCarga");
+        topEl.innerHTML = "";
+        ordenadas.slice(0, 8).forEach((x, i) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "carga-fila" + (x.k === tramoSel ? " elegida" : "");
+            b.innerHTML = `<span class="nombre"></span><span class="pista"><span style="width:${Math.min(100, x.personas / max * 100).toFixed(1)}%;background:${colorFila(x, max)}"></span></span>
+                <span class="num">${fmt(x.personas)} personas · ${fmt(x.buses)} buses · ${pct0(x.lleno)} lleno</span>`;
+            b.querySelector(".nombre").textContent = `${i + 1}. ${nombreTramo(x.t)}`;
+            b.addEventListener("click", () => elegirTramo(x.k, true));
+            topEl.appendChild(b);
+        });
+        ponerMarcadorTop(top);
+        pintarViaje();
+    }
+
+    // Ficha fija (debajo del reloj) con el tramo mas cargado del momento; clic = ir a el
+    let topK = null;
+    function ponerMarcadorTop(top) {
+        const b = $("cargaTop");
+        topK = top.k;
+        b.hidden = !(top.personas >= 1);
+        b.innerHTML = `<small>Tramo más cargado</small><span></span><b>${fmt(top.personas)}</b> ${tCarga === null ? "personas en el día" : "personas por hora"}`;
+        b.querySelector("span").textContent = nombreTramo(top.t);
+    }
+    $("cargaTop").addEventListener("click", () => { if (topK !== null) elegirTramo(topK, true); });
+
+    // ---------- Que tan lleno va tu viaje ----------
+    function llenarSelectoresViaje() {
+        if ($("viajeDe").options.length > 1) return;
+        const R = armarRed();
+        const ops = R.est.map((e, i) => [e.nombre, i]).sort((a, b) => a[0].localeCompare(b[0], "es"))
+            .map(([n, i]) => `<option value="${i}">${n.replace(/</g, "&lt;")}</option>`).join("");
+        $("viajeDe").innerHTML = `<option value="">Desde…</option>` + ops;
+        $("viajeA").innerHTML = `<option value="">Hasta…</option>` + ops;
+    }
+    function caminoViaje(i, j) {
+        const R = armarRed(), ks = [];
+        let n = j, vueltas = 0;
+        while (n !== i && vueltas++ < 500) {
+            const k = R.previo[i][n];
+            if (k < 0) return null;
+            ks.unshift(k);
+            n = R.tramos[k].a;
+        }
+        return ks.length ? ks : null;
+    }
+    function elegirViaje() {
+        const de = $("viajeDe").value, a = $("viajeA").value;
+        viaje = null;
+        if (de !== "" && a !== "" && de !== a) {
+            const ks = caminoViaje(Number(de), Number(a));
+            if (ks) viaje = { de: Number(de), a: Number(a), ks, set: new Set(ks) };
+        }
+        tramoSel = null;
+        if (datos) { pintarCurvaCarga(); cuadroCarga(true); }
+        if (viaje && mapaCargaListo) {
+            const caja = new maplibregl.LngLatBounds();
+            viaje.ks.forEach((k) => armarGeo()[k].c.forEach((p) => caja.extend(p)));
+            mapaCarga.fitBounds(caja, { padding: 90, maxZoom: 14.5, duration: 1400 });
+        }
+    }
+    function pintarViaje() {
+        const caja = $("viajeRes");
+        if (!viaje) {
+            caja.innerHTML = $("viajeDe").value !== "" && $("viajeA").value !== ""
+                ? `<p class="sub">No hay camino por la red troncal entre esas dos estaciones.</p>`
+                : `<p class="sub">Escoge dos estaciones y te digo qué tan lleno va el bus en cada tramo y a qué hora te conviene salir.</p>`;
+            return;
+        }
+        const R = armarRed(), filas = filasCarga;
+        const km = viaje.ks.reduce((s, k) => s + R.tramos[k].m, 0) / 1000;
+        const peor = viaje.ks.map((k) => filas[k]).sort((x, y) => (y.lleno || 0) - (x.lleno || 0))[0];
+        // por hora: el tramo mas lleno del viaje (eso es lo que se siente)
+        const horas = [];
+        for (let h = 5; h <= 22; h++) {
+            let m = 0;
+            viaje.ks.forEach((k) => { const l = llenoHora(k, h); if (l !== null && l > m) m = l; });
+            horas.push({ h, m });
+        }
+        const mejor = horas.reduce((x, y) => y.m < x.m ? y : x), pico = horas.reduce((x, y) => y.m > x.m ? y : x);
+        const tope = Math.max(1.5, pico.m), hAct = tCarga === null ? -1 : Math.floor(tCarga);
+        caja.innerHTML = `
+            <p class="viaje-resumen">${km.toFixed(1).replace(".", ",")} km · ${viaje.ks.length} tramos.
+               ${tCarga === null ? "En el día" : "A las " + relojTxt(tCarga)} el tramo más apretado es <b>${nombreTramo(peor.t)}</b>:
+               <span class="pastilla" style="background:${LLENO_NEON[Math.min(5, Math.floor((peor.lleno || 0) / 0.25))]}">${pct0(peor.lleno)}</span></p>
+            <div class="viaje-horas" role="img" aria-label="Que tan lleno va el viaje en cada hora">
+                ${horas.map((x) => `<button type="button" data-h="${x.h}" class="${x.h === hAct ? "ahora" : ""}" title="${x.h}:00 · ${pct0(x.m)} en el tramo más lleno">
+                    <span style="height:${Math.max(4, x.m / tope * 100).toFixed(0)}%;background:${LLENO_NEON[Math.min(5, Math.floor(x.m / 0.25))]}"></span><small>${x.h}</small></button>`).join("")}
+            </div>
+            <p class="viaje-consejo"><i data-lucide="sparkles"></i> Mejor hora para salir: <b>${mejor.h}:00</b> (${pct0(mejor.m)}). Evita las <b>${pico.h}:00</b> (${pct0(pico.m)}).</p>`;
+        caja.querySelectorAll("[data-h]").forEach((b) => b.addEventListener("click", () => {
+            tCarga = Number(b.dataset.h) + 0.5;
+            pintarLeyendaCarga();
+            cuadroCarga(true);
+        }));
+        if (window.lucide) lucide.createIcons();
+    }
+    $("viajeDe").addEventListener("change", elegirViaje);
+    $("viajeA").addEventListener("change", elegirViaje);
+    $("viajeCambiar").addEventListener("click", () => {
+        const d = $("viajeDe").value;
+        $("viajeDe").value = $("viajeA").value;
+        $("viajeA").value = d;
+        elegirViaje();
+    });
+
+    // Curva del dia debajo del mapa: viajes del sistema, la carga del tramo elegido o lo lleno de tu viaje
+    const CURVA_M = { izq: 8, der: 8, arr: 8, abj: 18 };
+    function xCurva(t, W) { return CURVA_M.izq + (t - HORA_MIN) / (24 - HORA_MIN) * (W - CURVA_M.izq - CURVA_M.der); }
+    function pintarCurvaCarga() {
+        const svg = $("curvaCarga"), W = svg.clientWidth || 600, H = 64, m = CURVA_M;
+        const C = cargaDia, serie = [];
+        for (let h = HORA_MIN; h < 24; h++) {
+            serie.push(tramoSel !== null ? C.horas[h].carga[tramoSel]
+                : viaje ? viaje.ks.reduce((s, k) => Math.max(s, llenoHora(k, h) || 0), 0)
+                : C.horas[h].viajes);
+        }
+        const max = Math.max(viaje && tramoSel === null ? 1.5 : 1, ...serie);
+        const y = (v) => H - m.abj - v / max * (H - m.arr - m.abj);
+        const pts = serie.map((v, i) => `${xCurva(HORA_MIN + i + 0.5, W).toFixed(1)},${y(v).toFixed(1)}`);
+        const x0 = xCurva(HORA_MIN, W), x1 = xCurva(24, W), base = H - m.abj;
+        const color = tramoSel !== null ? "#ffd23f" : viaje ? "#ff3d81" : "#19d3e6";
+        let ejes = "";
+        for (let h = 5; h <= 23; h += 3) ejes += `<text x="${xCurva(h, W)}" y="${H - 4}" text-anchor="middle">${h}:00</text>`;
+        const linea100 = viaje && tramoSel === null
+            ? `<line x1="${x0}" x2="${x1}" y1="${y(1)}" y2="${y(1)}" stroke="#ff3d81" stroke-dasharray="3 3" opacity=".6"/><text x="${x1 - 2}" y="${y(1) - 3}" text-anchor="end">100 %</text>` : "";
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.innerHTML = `
+            <defs><linearGradient id="gradCarga" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="${color}" stop-opacity=".7"/><stop offset="1" stop-color="${color}" stop-opacity=".04"/></linearGradient></defs>
+            <path d="M${x0},${base} L${x0},${y(serie[0])} L${pts.join(" L")} L${x1},${y(serie[serie.length - 1])} L${x1},${base} Z" fill="url(#gradCarga)"/>
+            <polyline points="${x0},${y(serie[0])} ${pts.join(" ")} ${x1},${y(serie[serie.length - 1])}" fill="none" stroke="${color}" stroke-width="1.6"/>
+            ${linea100}${ejes}
+            <line id="cursorCarga" y1="${m.arr - 4}" y2="${base}" stroke="#fff" stroke-width="1.5"/>`;
+        $("curvaCargaTit").textContent = tramoSel !== null ? "Personas por hora en " + nombreTramo(armarRed().tramos[tramoSel])
+            : viaje ? "Qué tan lleno va tu viaje en su tramo más apretado, hora por hora"
+            : "Personas que entran por hora, todo el sistema troncal";
+        moverCursorCarga();
+    }
+    function moverCursorCarga() {
+        const l = $("cursorCarga");
+        if (!l) return;
+        const W = $("curvaCarga").clientWidth || 600;
+        l.setAttribute("visibility", tCarga === null ? "hidden" : "visible");
+        if (tCarga !== null) { const x = xCurva(tCarga, W); l.setAttribute("x1", x); l.setAttribute("x2", x); }
+    }
+
+    // ---------- Rio de gente: cada tramo es una corriente que fluye (un lienzo encima del mapa) ----------
+    const lienzo = $("lienzoCarga"), ctx = lienzo.getContext("2d");
+    let animFlujo = null, avance = 0, antesFlujo = 0, seccionVisible = true;
+    function dimensionarLienzo() {
+        const c = mapaCarga.getContainer(), r = window.devicePixelRatio || 1;
+        lienzo.width = c.clientWidth * r;
+        lienzo.height = c.clientHeight * r;
+        lienzo.style.width = c.clientWidth + "px";
+        lienzo.style.height = c.clientHeight + "px";
+        ctx.setTransform(r, 0, 0, r, 0, 0);
+    }
+    // vertices en pantalla corridos a la derecha del sentido de viaje (normal promedio en cada vertice)
+    function trazoCorrido(P, d) {
+        const n = P.length, out = [];
+        for (let i = 0; i < n; i++) {
+            let nx = 0, ny = 0;
+            if (i > 0) { const ux = P[i].x - P[i - 1].x, uy = P[i].y - P[i - 1].y, l = Math.hypot(ux, uy) || 1; nx += -uy / l; ny += ux / l; }
+            if (i < n - 1) { const ux = P[i + 1].x - P[i].x, uy = P[i + 1].y - P[i].y, l = Math.hypot(ux, uy) || 1; nx += -uy / l; ny += ux / l; }
+            const l = Math.hypot(nx, ny) || 1;
+            out.push([P[i].x + nx / l * d, P[i].y + ny / l * d]);
+        }
+        return out;
+    }
+    function camino(Q) {
+        ctx.beginPath();
+        ctx.moveTo(Q[0][0], Q[0][1]);
+        for (let i = 1; i < Q.length; i++) ctx.lineTo(Q[i][0], Q[i][1]);
+    }
+    function dibujarFlujo(ahora) {
+        animFlujo = null;
+        if (vistaCarga !== "flujo" || !seccionVisible || !visual || !mapaCargaListo) { ctx.clearRect(0, 0, lienzo.width, lienzo.height); return; }
+        if (playCarga) animFlujo = requestAnimationFrame(dibujarFlujo);
+        const dt = playCarga && antesFlujo ? Math.min(0.1, (ahora - antesFlujo) / 1000) : 0;
+        antesFlujo = playCarga ? ahora : 0;
+        avance += dt * 30;                                   // px por segundo que corren las ondas
+        const z = mapaCarga.getZoom(), W = lienzo.clientWidth, H = lienzo.clientHeight;
+        const zf = Math.max(0.55, Math.min(2.6, 0.75 + (z - 11) * 0.4));
+        const G = armarGeo(), b = mapaCarga.getBounds(), oeste = b.getWest(), este = b.getEast(), sur = b.getSouth(), norte = b.getNorth();
+        ctx.clearRect(0, 0, W, H);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        // de menos a mas cargado, para que los rios grandes queden encima
+        const orden = Array.from(visual.frac.keys()).sort((a, c) => visual.frac[a] - visual.frac[c]);
+        for (const k of orden) {
+            const x = visual.frac[k], g = G[k];
+            if (x < 0.02) continue;
+            if (g.caja[2] < oeste || g.caja[0] > este || g.caja[3] < sur || g.caja[1] > norte) continue;
+            const apagado = (viaje && !viaje.set.has(k)) || (tramoSel !== null && tramoSel !== k);
+            const ancho = (1 + 11 * x) * zf, luz = (0.25 + 0.75 * x) * (apagado ? 0.18 : 1);
+            const Q = trazoCorrido(g.c.map((p) => mapaCarga.project(p)), ancho / 2 + 1.5);
+            ctx.strokeStyle = visual.color[k];
+            ctx.setLineDash([]);
+            // resplandor ancho y suave
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = 0.16 * luz;
+            ctx.lineWidth = ancho * 2.6;
+            camino(Q); ctx.stroke();
+            // cuerpo del rio
+            ctx.globalCompositeOperation = "source-over";
+            ctx.globalAlpha = 0.55 * luz + 0.15;
+            ctx.lineWidth = ancho;
+            camino(Q); ctx.stroke();
+            // ondas de luz que corren en el sentido del viaje
+            ctx.globalCompositeOperation = "lighter";
+            ctx.strokeStyle = "#ffffff";
+            ctx.globalAlpha = 0.5 * luz;
+            ctx.lineWidth = Math.max(1, ancho * 0.35);
+            ctx.setLineDash([3 * zf, 13 * zf]);
+            ctx.lineDashOffset = -avance;
+            camino(Q); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+    }
+    function arrancarFlujo() { if (!animFlujo) { antesFlujo = 0; animFlujo = requestAnimationFrame(dibujarFlujo); } }
+    if ("IntersectionObserver" in window) {
+        new IntersectionObserver((e) => { seccionVisible = e[0].isIntersecting; if (seccionVisible) arrancarFlujo(); })
+            .observe($("mapaCarga"));
+    }
+
+    // ---------- Vistas: flujo, muros 3D, calor ----------
+    function ponerVistaCarga(v) {
+        const antes = vistaCarga;
+        vistaCarga = v;
+        document.querySelectorAll("[data-vista-carga]").forEach((x) => x.classList.toggle("activo", x.dataset.vistaCarga === v));
+        $("lienzoCarga").hidden = v !== "flujo";
+        if (mapaCargaListo) {
+            mapaCarga.setLayoutProperty("muros", "visibility", v === "muros" ? "visible" : "none");
+            mapaCarga.setLayoutProperty("tramos-brillo", "visibility", v === "calor" ? "visible" : "none");
+            if (v === "muros" && antes !== "muros") mapaCarga.easeTo({ pitch: 62, bearing: -28, duration: 1600 });
+            if (v !== "muros" && antes === "muros") mapaCarga.easeTo({ pitch: 0, bearing: 0, duration: 1200 });
+        }
+        if (datos) { pintarLeyendaCarga(); cuadroCarga(true); }
+        arrancarFlujo();
+    }
+    document.querySelectorAll("[data-vista-carga]").forEach((b) => b.addEventListener("click", () => ponerVistaCarga(b.dataset.vistaCarga)));
+
+    // Reproducir el dia en el mapa de carga
+    function ponerPlayCarga(activo) {
+        $("playCarga").innerHTML = `<i data-lucide="${activo ? "pause" : "play"}"></i>`;
+        $("playCarga").classList.toggle("activo", activo);
+        $("playCarga").setAttribute("aria-label", activo ? "Pausa" : "Reproducir el día");
+        if (window.lucide) lucide.createIcons();
+    }
+    function reproducirCarga() {
+        if (playCarga) { cancelAnimationFrame(playCarga); playCarga = null; ponerPlayCarga(false); return; }
+        if (!datos) return;
+        if (tCarga === null || tCarga >= 23.95) { tCarga = HORA_MIN; pintarLeyendaCarga(); }
+        ponerPlayCarga(true);
+        let antes = performance.now();
+        const paso = (ahora) => {
+            const dt = Math.min(0.25, (ahora - antes) / 1000);
+            antes = ahora;
+            tCarga = Math.min(24 - 1 / 60, tCarga + dt * Number($("velCarga").value));
+            if (ahora - ultimoCuadro > (vistaCarga === "muros" ? 140 : 70)) { ultimoCuadro = ahora; cuadroCarga(false); }
+            if (tCarga >= 24 - 1 / 60) { playCarga = null; ponerPlayCarga(false); cuadroCarga(true); return; }
+            playCarga = requestAnimationFrame(paso);
+        };
+        playCarga = requestAnimationFrame(paso);
+    }
+    $("playCarga").addEventListener("click", reproducirCarga);
+    $("rngCarga").addEventListener("input", (e) => {
+        const antes = tCarga;
+        tCarga = Number(e.target.value);
+        if (antes === null) pintarLeyendaCarga();
+        if (datos) cuadroCarga(false);
+    });
+    $("btnAyudaCarga").addEventListener("click", () => { $("ayudaCarga").hidden = false; });
+    $("ayudaCarga").addEventListener("click", (e) => { if (e.target === $("ayudaCarga") || e.target.closest(".cerrar")) $("ayudaCarga").hidden = true; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("ayudaCarga").hidden = true; });
+    window.addEventListener("resize", () => { if (cargaDia) pintarCurvaCarga(); });
+
+    // Tramo elegido o viaje elegido: se resaltan y los demas tramos se apagan
+    function resaltarTramo() {
+        if (!mapaCargaListo) return;
+        const filtro = ["==", ["get", "k"], tramoSel === null ? -1 : tramoSel];
+        mapaCarga.setFilter("tramo-borde", filtro);
+        mapaCarga.setFilter("tramo-elegido", filtro);
+        mapaCarga.setFilter("viaje", ["in", ["get", "k"], ["literal", viaje && tramoSel === null ? viaje.ks : []]]);
+        const algo = tramoSel !== null || viaje;
+        const base = vistaCarga === "calor" ? 1 : vistaCarga === "flujo" ? 0.12 : 0.18;
+        mapaCarga.setPaintProperty("tramos", "line-opacity", algo ? base * 0.35 : base);
+        mapaCarga.setPaintProperty("tramos", "line-width", vistaCarga === "calor"
+            ? ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.6, ["get", "ancho"]], 14, ["*", 1.4, ["get", "ancho"]]]
+            : ["interpolate", ["linear"], ["zoom"], 10, 1, 14, 2.5]);
+        mapaCarga.setPaintProperty("tramos-brillo", "line-opacity", algo ? 0.06 : ["*", 0.55, ["get", "r"]]);
+    }
+
+    function elegirTramo(k, volar) {
+        tramoSel = k;
+        if (datos) { pintarCurvaCarga(); cuadroCarga(true); }
+        if (k === null || !volar) return;
+        const R = armarRed(), t = R.tramos[k], caja = new maplibregl.LngLatBounds();
+        (t.via || [R.est[t.a].c, R.est[t.b].c]).forEach((p) => caja.extend(p));
+        mapaCarga.fitBounds(caja, { padding: 120, maxZoom: 15.5, duration: 1500 });
+    }
+
+    // mapa oscuro (Esri Dark Gray), un poco mas apagado para que brillen los colores
+    const ESRI_OSC = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+    const mapaCarga = new maplibregl.Map({
+        container: "mapaCarga",
+        style: {
+            version: 8,
+            sources: {
+                base: { type: "raster", tileSize: 256, maxzoom: 16, tiles: [ESRI_OSC + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+                        attribution: "Esri, HERE, Garmin, © OpenStreetMap" },
+                nombres: { type: "raster", tileSize: 256, maxzoom: 16, tiles: [ESRI_OSC + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"] }
+            },
+            layers: [
+                { id: "fondo", type: "background", paint: { "background-color": "#0b0f1c" } },
+                { id: "base", type: "raster", source: "base", paint: { "raster-brightness-max": 0.62, "raster-opacity": 0.9 } },
+                { id: "nombres", type: "raster", source: "nombres", paint: { "raster-opacity": 0.5 } }
+            ]
+        },
+        center: [-74.105, 4.64], zoom: 11.1, maxPitch: 75
+    });
+    mapaCarga.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+    mapaCarga.on("resize", () => { dimensionarLienzo(); arrancarFlujo(); });
+    mapaCarga.on("move", () => arrancarFlujo());   // quieto: redibujar el rio cuando se mueve el mapa
+    mapaCarga.on("load", () => {
+        dimensionarLienzo();
+        const ancho = (f) => ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.6 * f, ["get", "ancho"]], 14, ["*", 1.4 * f, ["get", "ancho"]]];
+        // cada sentido a su derecha, para que ida y vuelta no se tapen
+        const corrido = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.4, ["get", "ancho"]], 14, ["+", 2, ["get", "ancho"]]];
+        mapaCarga.addSource("tramos", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        mapaCarga.addSource("muros", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        // resplandor (vista calor): la misma linea, ancha y borrosa, mas fuerte donde va mas gente
+        mapaCarga.addLayer({
+            id: "tramos-brillo", type: "line", source: "tramos",
+            layout: { visibility: "none", "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "personas"] },
+            paint: { "line-color": ["get", "color"], "line-width": ancho(3.2), "line-blur": ancho(2.2), "line-offset": corrido,
+                     "line-opacity": ["*", 0.55, ["get", "r"]] }
+        });
+        mapaCarga.addLayer({
+            id: "tramos", type: "line", source: "tramos",
+            layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "personas"] },
+            paint: { "line-color": ["get", "color"], "line-width": ancho(1), "line-offset": corrido }
+        });
+        // muros 3D: alto = gente que pasa por el tramo
+        mapaCarga.addLayer({
+            id: "muros", type: "fill-extrusion", source: "muros", layout: { visibility: "none" },
+            paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0,
+                     "fill-extrusion-opacity": 0.9, "fill-extrusion-vertical-gradient": true }
+        });
+        // tu viaje: linea blanca encima
+        mapaCarga.addLayer({
+            id: "viaje", type: "line", source: "tramos", filter: ["in", ["get", "k"], ["literal", []]],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 14, 5], "line-offset": corrido, "line-opacity": 0.9 }
+        });
+        // tramo elegido encima de todo: borde negro grueso y el tramo en amarillo
+        mapaCarga.addLayer({
+            id: "tramo-borde", type: "line", source: "tramos", filter: ["==", ["get", "k"], -1],
+            layout: { "line-cap": "round" },
+            paint: { "line-color": "#000", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 7, 14, 14], "line-offset": corrido }
+        });
+        mapaCarga.addLayer({
+            id: "tramo-elegido", type: "line", source: "tramos", filter: ["==", ["get", "k"], -1],
+            layout: { "line-cap": "round" },
+            paint: { "line-color": "#ffd23f", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3.5, 14, 8], "line-offset": corrido }
+        });
+        // clic en un tramo lo elige; clic en otro lado del mapa lo quita
+        mapaCarga.on("click", (ev) => {
+            const f = mapaCarga.queryRenderedFeatures(ev.point, { layers: ["tramos", "tramo-elegido", "muros"] })[0];
+            elegirTramo(f ? f.properties.k : null);
+        });
+        const tip = (ev) => {
+            mapaCarga.getCanvas().style.cursor = "pointer";
+            const x = filasCarga[ev.features[0].properties.k];
+            if (!x) return;
+            mostrarTooltip(ev.originalEvent, nombreTramo(x.t), [
+                [null, fmt(x.personas), tCarga === null ? "personas en el día (estimado)" : "personas por hora (estimado)"],
+                [null, fmt(x.buses), "buses programados"],
+                [null, pct0(x.lleno), "de la capacidad"]
+            ]);
+        };
+        const fuera = () => { mapaCarga.getCanvas().style.cursor = ""; ocultarTooltip(); };
+        ["tramos", "muros"].forEach((l) => { mapaCarga.on("mousemove", l, tip); mapaCarga.on("mouseleave", l, fuera); });
+        mapaCargaListo = true;
+        ponerVistaCarga(vistaCarga);
+    });
+    document.querySelectorAll("[data-carga]").forEach((b) => b.addEventListener("click", () => {
+        medidaCarga = b.dataset.carga;
+        document.querySelectorAll("[data-carga]").forEach((x) => x.classList.toggle("activo", x === b));
+        if (datos) pintarCarga();
+    }));
+
+
     // ---------- Que estamos analizando ----------
     function pintarExplicacion() {
         const comp = comparacion
@@ -961,6 +1889,7 @@
     // ---------- Hora ----------
     function ponerHora(h) {
         hora = h;
+        if (!playCarga) tCarga = h === null ? null : h + 0.5;
         $("btnDia").classList.toggle("activo", h === null);
         if (h !== null) $("rngHora").value = h;
         $("txtHora").textContent = h === null ? "Todo el día" : horaTxt(h);
@@ -975,6 +1904,7 @@
         pintarTop();
         pintarCalor();
         pintarMapa();
+        pintarCarga();
         if (window.lucide) lucide.createIcons();
     }
 
@@ -1034,7 +1964,7 @@
             document.querySelectorAll(".pestanas button").forEach((x) => x.classList.toggle("activa", x === b));
             ["vistaEstaciones", "vistaRutas"].forEach((id) => { $(id).hidden = id !== b.dataset.vista; });
             if (b.dataset.vista === "vistaRutas") iniciarRutas();
-            else mapa.resize();
+            else { mapa.resize(); mapaCarga.resize(); }
             if (mapaRutas) mapaRutas.resize();
         });
     });

@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulso del SITP | Universidad de los Andes</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Sans+3:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
+
+<style>
+    :root {
+        --tinta: #1f2226; --tinta-2: #52514e; --tenue: #898781;
+        --amarillo: #f5c400; --amarillo-osc: #d7aa00;
+        --vidrio: rgba(22, 24, 28, .86); --borde-osc: rgba(255,255,255,.1); --texto-osc: #f2f1ec; --texto-osc-2: #b7b6ae;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: "Inter", system-ui, sans-serif; color: var(--tinta); overflow: hidden; background: #16181c; }
+    button, input, select { font: inherit; }
+    [hidden] { display: none !important; }
+
+    header {
+        height: 72px; display: flex; align-items: center; gap: 18px; padding: 0 24px;
+        background: rgba(255,255,255,.97); border-bottom: 1px solid #e5e5de; position: relative; z-index: 10;
+    }
+    header .logo-box { height: 42px; display: flex; align-items: center; padding-right: 18px; border-right: 1px solid #e5e5de; }
+    header .logo-box img { max-height: 38px; }
+    header small { display: block; color: #898d91; font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+    header strong { display: block; font: 700 21px/1.1 "Source Sans 3", sans-serif; }
+    header nav { margin-left: auto; display: flex; gap: 8px; }
+    header nav a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px;
+        color: var(--tinta); font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid #e5e5de; background: #fff; }
+    header nav a.primario { background: var(--amarillo); border-color: var(--amarillo-osc); }
+    header nav a svg { width: 16px; height: 16px; }
+
+    #mapa { position: absolute; top: 72px; left: 0; right: 0; bottom: 0; }
+
+    /* ---------- Panel flotante ---------- */
+    .panel { position: absolute; top: 88px; left: 16px; width: 340px; max-height: calc(100% - 88px - 140px); overflow-y: auto;
+        background: var(--vidrio); backdrop-filter: blur(8px); color: var(--texto-osc); border: 1px solid var(--borde-osc);
+        border-radius: 16px; padding: 14px; font-size: 13px; z-index: 5; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .panel h2 { margin: 2px 0 4px; font: 700 20px/1.15 "Source Sans 3", sans-serif; }
+    .panel .sub { margin: 0 0 10px; color: var(--texto-osc-2); font-size: 12.5px; line-height: 1.5; }
+    .modos { display: flex; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.08); margin-bottom: 12px; }
+    .modos button { flex: 1; padding: 7px; border: 0; border-radius: 8px; background: transparent; color: var(--texto-osc-2); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+    .modos button.activo { background: var(--amarillo); color: var(--tinta); }
+    .campo { display: block; margin: 8px 0; }
+    .campo > span { display: block; font-size: 11.5px; font-weight: 600; color: var(--texto-osc-2); margin-bottom: 4px; }
+    .campo select, .campo input { width: 100%; padding: 8px 10px; border: 1px solid var(--borde-osc); border-radius: 9px; background: rgba(255,255,255,.07); color: var(--texto-osc); }
+    .campo select option { color: var(--tinta); }
+    .grande { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .grande div { background: rgba(255,255,255,.06); border-radius: 12px; padding: 9px 10px; }
+    .grande b { display: block; font: 800 24px/1.1 "Inter", sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
+    .grande span { font-size: 11px; color: var(--texto-osc-2); line-height: 1.35; display: block; margin-top: 2px; }
+    .panel h3 { margin: 14px 0 6px; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--texto-osc-2); }
+    .lista { display: grid; gap: 4px; }
+    .lista button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 9px; border: 1px solid var(--borde-osc);
+        border-radius: 9px; background: rgba(255,255,255,.04); color: var(--texto-osc); cursor: pointer; font-size: 12.5px; }
+    .lista button:hover { background: rgba(255,255,255,.1); }
+    .lista button.activo { border-color: var(--amarillo); background: rgba(245,196,0,.14); }
+    .lista small { display: block; color: var(--texto-osc-2); font-size: 11px; margin-top: 1px; }
+    .lista .der { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cod { display: inline-block; padding: 1px 6px; border-radius: 5px; background: var(--amarillo); color: var(--tinta); font-weight: 800; font-size: 11.5px; }
+    .chip { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+    .estado { margin: 8px 0; font-size: 12px; color: var(--texto-osc-2); }
+    .estado.error { color: #ff8a80; }
+    .volver { display: inline-flex; align-items: center; gap: 4px; padding: 0; margin-bottom: 6px; border: 0; background: none; color: var(--amarillo); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+    .volver svg { width: 15px; height: 15px; }
+    .rampa { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--texto-osc-2); margin: 6px 0 2px; }
+    .rampa i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3b0f70, #8c2981, #de4968, #fe9f6d, #fcfdbf); }
+    .ficha-bus { margin-top: 10px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.06); border-left: 4px solid var(--amarillo); }
+    .ficha-bus b.placa { font: 800 17px/1.1 "Inter", sans-serif; }
+    .ficha-bus p { margin: 4px 0 0; font-size: 12px; color: var(--texto-osc-2); line-height: 1.45; }
+    .ficha-bus .cuenta { font: 800 30px/1 "Inter", sans-serif; color: #fff; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .ficha-bus .barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); margin-top: 6px; overflow: hidden; }
+    .ficha-bus .barra i { display: block; height: 100%; background: linear-gradient(90deg, #fe9f6d, #fcfdbf); }
+    .boton { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--borde-osc); border-radius: 8px;
+        background: rgba(255,255,255,.06); color: var(--texto-osc); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .boton svg { width: 14px; height: 14px; }
+    .boton.primario { background: var(--amarillo); color: var(--tinta); border-color: var(--amarillo-osc); }
+    .boton.prendido { border-color: var(--amarillo); color: var(--amarillo); }
+    /* ventana que acompana al bus elegido: lo que se subio y la siguiente parada */
+    .ventana-bus .maplibregl-popup-content { background: rgba(22,24,28,.92); color: #f2f1ec; padding: 10px 12px; border-radius: 12px;
+        border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.4); min-width: 190px; }
+    .ventana-bus .maplibregl-popup-tip { border-top-color: rgba(22,24,28,.92); }
+    .vb-eti { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #b7b6ae; }
+    .vb-nombre { font-weight: 700; font-size: 13.5px; margin: 1px 0 4px; }
+    .vb-num { font: 800 28px/1 "Inter", sans-serif; color: var(--c, #f5c400); }
+    .vb-num small { font: 500 12px "Inter", sans-serif; color: #f2f1ec; margin-left: 4px; }
+    .vb-sig { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.12); font-size: 12px; color: #b7b6ae; }
+    .vb-sig b { color: #f2f1ec; }
+    .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .aviso-3d { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px;
+        padding: 8px 10px 8px 14px; border-radius: 999px; background: var(--vidrio); color: var(--texto-osc); border: 1px solid var(--borde-osc); font-size: 12.5px; }
+    .aviso-3d b { color: #fff; }
+    .ayuda { margin-top: 12px; font-size: 11.5px; color: var(--texto-osc-2); line-height: 1.55; }
+    .ayuda summary { cursor: pointer; color: var(--texto-osc); font-weight: 600; }
+    .ayuda b { color: var(--texto-osc); }
+
+    /* ---------- Reloj y linea de tiempo ---------- */
+    .tiempo { position: absolute; left: 16px; right: 16px; bottom: 40px; height: 92px; z-index: 5; display: flex; align-items: center; gap: 14px;
+        padding: 10px 16px; background: var(--vidrio); backdrop-filter: blur(8px); border: 1px solid var(--borde-osc); border-radius: 16px; color: var(--texto-osc); }
+    .play { width: 54px; height: 54px; flex: none; border: 0; border-radius: 50%; background: var(--amarillo); cursor: pointer; display: grid; place-items: center; }
+    .play svg { width: 24px; height: 24px; color: var(--tinta); }
+    .play.latido { animation: latido 1.6s ease-in-out infinite; }
+    @keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,196,0,.6); } 50% { box-shadow: 0 0 0 12px rgba(245,196,0,0); } }
+    .reloj { width: 150px; flex: none; }
+    .reloj b { display: block; font: 800 30px/1 "Inter", sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
+    .reloj small { display: block; font-size: 11px; color: var(--texto-osc-2); margin-top: 4px; }
+    .curva { position: relative; flex: 1; height: 100%; min-width: 0; }
+    .curva svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .curva svg text { font-size: 10px; fill: var(--texto-osc-2); font-family: "Inter", sans-serif; }
+    .curva input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+    .tiempo select { flex: none; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--borde-osc); background: rgba(255,255,255,.07); color: var(--texto-osc); }
+    .tiempo select option { color: var(--tinta); }
+
+    .cargando { position: absolute; inset: 72px 0 0 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+    .cargando div { background: var(--vidrio); color: var(--texto-osc); padding: 14px 18px; border-radius: 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; }
+    .cargando i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--amarillo); border-right-color: transparent; animation: gira .8s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+
+    .maplibregl-popup-content { font-family: "Inter", sans-serif; font-size: 12.5px; border-radius: 10px; }
+    .maplibregl-popup-content b { display: block; font-size: 13.5px; margin-bottom: 2px; }
+    .maplibregl-popup-content .rutas-pop { display: grid; gap: 3px; margin-top: 6px; }
+    .maplibregl-popup-content .rutas-pop button { text-align: left; border: 1px solid #e5e5de; background: #fff; border-radius: 7px; padding: 4px 7px; cursor: pointer; font-size: 12px; }
+    .maplibregl-popup-content .rutas-pop button:hover { border-color: var(--amarillo-osc); background: #fff8d6; }
+
+    @media (max-width: 860px) {
+        header nav a span { display: none; }
+        .panel { left: 8px; right: 8px; width: auto; max-height: 36%; }
+        .tiempo { left: 8px; right: 8px; bottom: 36px; height: 76px; gap: 8px; }
+        .reloj { width: 96px; } .reloj b { font-size: 20px; }
+        .play { width: 44px; height: 44px; }
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <span class="logo-box"><img src="../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes">
+<img class="logo-sinergia" src="../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA" style="height:24px;width:auto;max-width:none;max-height:none;flex:none;margin-left:12px;display:block"></span>
+    <span><small>Geodata de Bogotá · Movilidad</small><strong>Pulso del SITP: dónde se sube la gente</strong></span>
+    <nav>
+        <a href="Buses.html"><i data-lucide="bus"></i> <span>Buses del SITP</span></a>
+        <a href="Movilidad.html"><i data-lucide="arrow-left"></i> <span>Volver al visor</span></a>
+        <a class="primario" href="../../Index.html"><i data-lucide="house"></i> <span>Inicio</span></a>
+    </nav>
+</header>
+
+<div id="mapa"></div>
+<div class="aviso-3d" id="aviso3d" hidden><span>Vas en el bus <b id="aviso3dPlaca"></b> · la rueda del mouse acerca o aleja</span>
+    <button type="button" class="boton" id="salir3d"><i data-lucide="x"></i> Salir</button></div>
+<div class="cargando" id="cargando"><div><i></i><span id="txtCargando">Cargando…</span></div></div>
+
+<aside class="panel">
+    <div class="modos">
+        <button type="button" class="activo" data-modo="ciudad">Toda la ciudad</button>
+        <button type="button" data-modo="ruta">Una ruta</button>
+    </div>
+    <label class="campo"><span>Día</span><select id="selFecha"><option>Cargando…</option></select></label>
+
+    <!-- TODA LA CIUDAD -->
+    <section id="vistaCiudad">
+        <h2>Bogotá subiéndose al bus</h2>
+        <p class="sub">Cada mancha de calor es gente pagando el pasaje del SITP zonal en ese momento. Dale play y mira cómo la ciudad despierta, llega la hora pico y se apaga.</p>
+        <div class="grande">
+            <div><b id="cAhora">–</b><span>personas subiéndose en estos 15 minutos</span></div>
+            <div><b id="cDia">–</b><span>se han subido desde que empezó el día</span></div>
+        </div>
+        <div class="rampa">poca gente <i></i> mucha</div>
+        <h3>Donde más se suben ahora</h3>
+        <div class="lista" id="topAhora"></div>
+        <p class="sub" style="margin-top:10px">Toca un paradero en el mapa para ver qué rutas lo usan y abrir una.</p>
+    </section>
+
+    <!-- UNA RUTA -->
+    <section id="vistaRuta" hidden>
+        <div id="buscadorRuta">
+            <h2>Elige una ruta</h2>
+            <p class="sub">Verás sus buses moverse por la ciudad, cada uno de un color, y cada paradero brillar cuando sube gente.</p>
+            <label class="campo"><span>Código, nombre o barrio</span>
+                <input type="search" id="buscar" placeholder="Ej.: 330, Usme, Kennedy…" autocomplete="off"></label>
+            <div class="estado" id="estado"></div>
+            <div class="lista" id="listaRutas"></div>
+        </div>
+        <div id="fichaRuta" hidden>
+            <button type="button" class="volver" id="otraRuta"><i data-lucide="arrow-left"></i> Otra ruta</button>
+            <h2 id="tituloRuta"></h2>
+            <p class="sub" id="subRuta"></p>
+            <div class="grande">
+                <div><b id="rBuses">–</b><span>buses andando ahora</span></div>
+                <div><b id="rDia">–</b><span>personas se han subido hoy a esta ruta</span></div>
+            </div>
+            <div id="fichaBus"></div>
+            <h3>Sus buses <small style="text-transform:none;letter-spacing:0">(toca uno para seguirlo)</small></h3>
+            <div class="lista" id="listaBuses"></div>
+        </div>
+    </section>
+
+    <details class="ayuda">
+        <summary>¿De dónde sale esto?</summary>
+        <p>De los <b>pasajes con TuLlave del SITP zonal</b> que publica TransMilenio (datos abiertos, un día después).
+           Cada pasaje es una persona que se sube, con su hora, su paradero y su bus.</p>
+        <p>En el SITP zonal solo se paga al subir: <b>no se sabe dónde se baja la gente</b>, así que no se puede saber
+           cuánta gente va dentro del bus; se muestra cuánta se ha subido.</p>
+        <p>El movimiento de cada bus entre dos paraderos es estimado: avanza por el recorrido oficial (GTFS) según la hora de los pasajes.</p>
+    </details>
+</aside>
+
+<div class="tiempo">
+    <button type="button" class="play latido" id="btnPlay" aria-label="Reproducir el día"><i data-lucide="play"></i></button>
+    <div class="reloj"><b id="txtHora">6:00 a. m.</b><small id="txtVel">Arrastra la curva o dale play</small></div>
+    <div class="curva">
+        <svg id="svgCurva"></svg>
+        <input type="range" id="rango" min="0" max="86399" step="60" aria-label="Hora del día">
+    </div>
+    <select id="selVel" aria-label="Velocidad">
+        <option value="30">30 s por segundo</option>
+        <option value="60">1 min por segundo</option>
+        <option value="120">2 min por segundo</option>
+        <option value="300">5 min por segundo</option>
+        <option value="900" selected>15 min por segundo</option>
+    </select>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.52.0/dist/umd/lucide.min.js"></script>
+<script>
+(() => {
+    "use strict";
+
+    // ---------- Configuracion ----------
+    const esLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    const API = esLocal ? "http://localhost:5000/api/transmilenio" : "/api/transmilenio";
+    const PARADEROS_TM = "https://gis.transmilenio.gov.co/arcgis/rest/services/Zonal/consulta_paraderos_zonales/MapServer/0/query" +
+        "?where=1%3D1&outFields=cenefa,nombre,localidad,via,consola&outSR=4326&f=geojson";
+    const FRANJA = 900;             // 15 min
+    const PAUSA = 40 * 60;          // mas de 40 min sin pasajes = el bus no esta en servicio
+    const ESTELA = 8 * 60;          // la estela del bus muestra sus ultimos 8 min
+    const DESTELLO = 4 * 60;        // un paradero brilla 4 min despues de que sube gente
+    const COLORES = ["#00e5ff", "#ff4fd8", "#7cff4f", "#ffb000", "#a78bfa", "#ff5c5c", "#4fffc4", "#ffe14f",
+                     "#4f9dff", "#ff8f4f", "#c6ff4f", "#ff4f8f"];
+    const MAGMA = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.12, "#3b0f70", 0.3, "#8c2981",
+                   0.5, "#de4968", 0.72, "#fe9f6d", 1, "#fcfdbf"];
+
+    const $ = (id) => document.getElementById(id);
+    let paraderos = {};             // cenefa -> {c, nombre, localidad}
+    let calor = null;               // ciudad: {cod: Float32Array(96)}, totalFranja, acumulado
+    let indice = null;              // rutas y buses del dia (para elegir ruta y para los popups)
+    let R = null;                   // ruta elegida
+    let modo = "ciudad", t = 6 * 3600, jugando = false, ultimoCuadro = null, busSel = null;
+
+    // ---------- Utilidades ----------
+    const fmt = (n) => Math.round(n).toLocaleString("es-CO");
+    const quitarTildes = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const seg = (h) => { const [a, b, c] = h.split(":").map(Number); return a * 3600 + b * 60 + (c || 0); };
+    const hora = (s) => {
+        const h24 = Math.floor(s / 3600) % 24, m = Math.floor(s % 3600 / 60);
+        return `${h24 % 12 || 12}:${String(m).padStart(2, "0")} ${h24 < 12 ? "a. m." : "p. m."}`;
+    };
+    const escapar = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const vacio = () => ({ type: "FeatureCollection", features: [] });
+    const iconos = () => { if (window.lucide) lucide.createIcons(); };
+    const codigoRuta = (r) => ((r.nombre || "").split(/\s+/)[0] || r.id);
+    const restoNombre = (r) => (r.nombre || "").split(/\s+/).slice(1).join(" ");
+    const nombreParadero = (cod) => (paraderos[cod] || {}).nombre || cod;
+    function distancia(a, b) {
+        const r = Math.PI / 180;
+        const x = (b[0] - a[0]) * r * Math.cos((a[1] + b[1]) / 2 * r), y = (b[1] - a[1]) * r;
+        return 6371000 * Math.hypot(x, y);
+    }
+    function fechaLarga(iso) {
+        const [a, m, d] = iso.split("-").map(Number);
+        return new Date(a, m - 1, d).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+    }
+    async function pedir(r) {
+        const j = await (await fetch(API + r)).json();
+        if (!j.ok) throw new Error(j.error || "Error de la API");
+        return j;
+    }
+    function cargando(texto) { $("cargando").hidden = !texto; if (texto) $("txtCargando").textContent = texto; }
+    // valor de una serie de franjas de 15 min en el segundo s (suave entre franjas)
+    function enHora(serie, s) {
+        const x = s / FRANJA - 0.5, i = Math.floor(x), f = x - i;
+        const a = serie[Math.max(0, i)] || 0, b = serie[Math.min(95, i + 1)] || 0;
+        return a + (b - a) * f;
+    }
+
+    // ---------- Trazados (GTFS) ----------
+    function prepararTrazado(coords) {
+        const acum = [0];
+        for (let i = 1; i < coords.length; i++) acum.push(acum[i - 1] + distancia(coords[i - 1], coords[i]));
+        return { coords, acum, total: acum[acum.length - 1] };
+    }
+    function proyectar(tr, c) {
+        const r = Math.PI / 180, kx = Math.cos(c[1] * r) * 111320, ky = 110540;
+        let mejor = null;
+        for (let i = 0; i < tr.coords.length - 1; i++) {
+            const a = tr.coords[i], b = tr.coords[i + 1];
+            const ax = (a[0] - c[0]) * kx, ay = (a[1] - c[1]) * ky, dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky;
+            const L = dx * dx + dy * dy, f = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+            const d = Math.hypot(ax + dx * f, ay + dy * f);
+            if (!mejor || d < mejor.d) mejor = { d, m: tr.acum[i] + f * (tr.acum[i + 1] - tr.acum[i]) };
+        }
+        return mejor;
+    }
+    function puntoEn(tr, m) {
+        let a = 0, b = tr.acum.length - 1;
+        while (b - a > 1) { const k = (a + b) >> 1; if (tr.acum[k] <= m) a = k; else b = k; }
+        const L = tr.acum[b] - tr.acum[a], f = L ? (m - tr.acum[a]) / L : 0;
+        return [tr.coords[a][0] + (tr.coords[b][0] - tr.coords[a][0]) * f, tr.coords[a][1] + (tr.coords[b][1] - tr.coords[a][1]) * f];
+    }
+
+    // ---------- Mapa ----------
+    const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+    const mapa = new maplibregl.Map({
+        container: "mapa", center: [-74.1, 4.63], zoom: 11, maxZoom: 18, attributionControl: { compact: true },
+        style: { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+            sources: {
+                base: { type: "raster", tileSize: 256, maxzoom: 16, tiles: [ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+                    attribution: "Mapa: Esri, HERE, Garmin, © OpenStreetMap · Pasajes: TransMilenio S.A. (datos abiertos)" },
+                nombres: { type: "raster", tileSize: 256, maxzoom: 16, tiles: [ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"] },
+                omt: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: "Edificios: OpenFreeMap © OpenStreetMap" }
+            },
+            layers: [{ id: "base", type: "raster", source: "base" }, { id: "nombres", type: "raster", source: "nombres", paint: { "raster-opacity": 0.7 } }] }
+    });
+    mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    const mapaListo = new Promise((ok) => mapa.on("load", ok));
+
+    mapa.on("load", () => {
+        ["paraderos", "ruta", "estelas", "estela-sel", "destellos", "buses"].forEach((s) => mapa.addSource(s, { type: "geojson", data: vacio() }));
+        // mapa de calor: el peso de cada paradero sale de sus franjas (s0..s95) y se cambia con la hora
+        mapa.addLayer({ id: "calor", type: "heatmap", source: "paraderos", maxzoom: 17,
+            paint: { "heatmap-weight": 0, "heatmap-color": MAGMA,
+                     "heatmap-radius": ["interpolate", ["exponential", 1.6], ["zoom"], 10, 7, 12, 16, 14, 34, 16, 60],
+                     "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 14, 1.6],
+                     "heatmap-opacity": 0.92 } });
+        // edificios 3D (OpenStreetMap) para cuando se va de cerca
+        mapa.addLayer({ id: "edificios", type: "fill-extrusion", source: "omt", "source-layer": "building", minzoom: 14,
+            paint: { "fill-extrusion-color": "#2c3038", "fill-extrusion-opacity": 0.85,
+                     "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
+                     "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0] } });
+        mapa.addLayer({ id: "ruta-brillo", type: "line", source: "ruta", layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.08, "line-blur": 4 } });
+        mapa.addLayer({ id: "ruta", type: "line", source: "ruta", layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": "#ffffff", "line-width": 1.6, "line-opacity": 0.35 } });
+        mapa.addLayer({ id: "paraderos", type: "circle", source: "paraderos", minzoom: 13.5,
+            paint: { "circle-radius": 3, "circle-color": "#fcfdbf", "circle-opacity": 0.7, "circle-stroke-width": 0 } });
+        // capa invisible para poder tocar un paradero sin acercarse tanto
+        mapa.addLayer({ id: "paraderos-toque", type: "circle", source: "paraderos", minzoom: 11.5,
+            paint: { "circle-radius": 7, "circle-opacity": 0 } });
+        mapa.addLayer({ id: "estelas", type: "line", source: "estelas", layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": ["get", "color"], "line-width": ["case", ["get", "sel"], 5, 3], "line-opacity": ["get", "op"], "line-blur": 0.5 } });
+        // recorrido completo del bus elegido, desde que salio hasta la hora de la barra
+        mapa.addLayer({ id: "estela-sel-brillo", type: "line", source: "estela-sel", layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": ["get", "color"], "line-width": 14, "line-opacity": 0.25, "line-blur": 6 } });
+        mapa.addLayer({ id: "estela-sel", type: "line", source: "estela-sel", layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": ["get", "color"], "line-width": 4.5, "line-opacity": 0.95 } });
+        mapa.addLayer({ id: "destellos", type: "circle", source: "destellos",
+            paint: { "circle-radius": ["get", "r"], "circle-color": "rgba(0,0,0,0)",
+                     "circle-stroke-color": ["get", "color"], "circle-stroke-width": 2.5, "circle-stroke-opacity": ["get", "op"] } });
+        mapa.addLayer({ id: "buses-halo", type: "circle", source: "buses",
+            paint: { "circle-radius": ["case", ["get", "sel"], 18, 11], "circle-color": ["get", "color"], "circle-opacity": ["*", ["get", "op"], 0.25], "circle-blur": 0.8 } });
+        mapa.addLayer({ id: "buses", type: "circle", source: "buses",
+            paint: { "circle-radius": ["case", ["get", "sel"], 8, 5.5], "circle-color": ["get", "color"], "circle-opacity": ["get", "op"],
+                     "circle-stroke-color": "#16181c", "circle-stroke-width": 1.5, "circle-stroke-opacity": ["get", "op"] } });
+        mapa.addLayer({ id: "buses-placa", type: "symbol", source: "buses", minzoom: 13.5,
+            layout: { "text-field": ["get", "placa"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-offset": [0, -1.4] },
+            paint: { "text-color": ["get", "color"], "text-halo-color": "#16181c", "text-halo-width": 2, "text-opacity": ["get", "op"] } });
+
+        mapa.on("click", "buses", (e) => seguirBus(e.features[0].properties.id));
+        mapa.on("click", (e) => {
+            if (mapa.queryRenderedFeatures(e.point, { layers: ["buses"] }).length) return;
+            const cerca = mapa.queryRenderedFeatures([[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]], { layers: ["paraderos-toque"] });
+            if (cerca.length) popupParadero(cerca[0].properties.cod, e.lngLat);
+        });
+        ["buses", "paraderos-toque"].forEach((l) => {
+            mapa.on("mouseenter", l, () => { mapa.getCanvas().style.cursor = "pointer"; });
+            mapa.on("mouseleave", l, () => { mapa.getCanvas().style.cursor = ""; });
+        });
+    });
+
+    // ---------- Paraderos en el mapa (la capa de calor de la ciudad o de la ruta) ----------
+    let seriesMapa = {}, normaMapa = 1;
+    function ponerParaderos(series) {
+        seriesMapa = series;
+        // norma: un valor alto pero no el maximo absoluto, para que la hora pico se vea encendida
+        const vals = [];
+        Object.values(series).forEach((s) => s.forEach((v) => { if (v) vals.push(v); }));
+        vals.sort((a, b) => a - b);
+        normaMapa = Math.max(1, vals[Math.floor(vals.length * 0.985)] || 1);
+        mapa.getSource("paraderos").setData({ type: "FeatureCollection", features: Object.entries(series).map(([cod, s]) => {
+            const p = { cod };
+            s.forEach((v, i) => { if (v) p["s" + i] = v; });
+            return { type: "Feature", properties: p, geometry: { type: "Point", coordinates: paraderos[cod].c } };
+        }) });
+        franjaPintada = -1;
+    }
+    // el peso del calor se calcula en el mapa: mezcla de la franja actual y la siguiente
+    let franjaPintada = -1;
+    function pintarCalor() {
+        const x = t / FRANJA - 0.5, i = Math.max(0, Math.floor(x)), f = Math.round((x - i) * 10) / 10;
+        const clave = i * 100 + f * 10;
+        if (clave === franjaPintada || !mapa.getLayer("calor")) return;
+        franjaPintada = clave;
+        const v = (k) => ["coalesce", ["get", "s" + Math.min(95, k)], 0];
+        const mezcla = ["+", ["*", 1 - f, v(i)], ["*", f, v(i + 1)]];
+        mapa.setPaintProperty("calor", "heatmap-weight", ["min", 1, ["/", mezcla, normaMapa]]);
+        mapa.setPaintProperty("paraderos", "circle-radius", ["interpolate", ["linear"], mezcla, 0, 2, normaMapa, 9]);
+        mapa.setPaintProperty("paraderos", "circle-opacity", ["case", [">", mezcla, 0], 0.85, 0.15]);
+    }
+
+    function popupParadero(cod, donde) {
+        const s = seriesMapa[cod] || [];
+        const ahora = enHora(s, t) , dia = s.reduce((a, b) => a + b, 0);
+        let rutas = "";
+        const pd = indice && indice.paraderosDia && indice.paraderosDia[cod];
+        if (pd && modo === "ciudad") {
+            const top = Object.entries(pd.rutas).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            rutas = `<div class="rutas-pop">${top.map(([rid, n]) => {
+                const r = indice.rutas.find((x) => x.id === rid);
+                return r ? `<button type="button" data-rid="${escapar(rid)}"><b style="display:inline">${escapar(codigoRuta(r))}</b> ${escapar(restoNombre(r))} · ${fmt(n)}</button>` : "";
+            }).join("")}</div>`;
+        }
+        const pop = new maplibregl.Popup({ maxWidth: "280px" }).setLngLat(donde).setHTML(
+            `<b>${escapar(nombreParadero(cod))}</b>${escapar((paraderos[cod] || {}).localidad || "")} · paradero ${escapar(cod)}<br>
+             ~${fmt(ahora)} se suben cada 15 min a esta hora · ${fmt(dia)} en el día` +
+            (rutas ? `<br><small>Rutas que más gente suben aquí (toca una para verla):</small>${rutas}` : "")).addTo(mapa);
+        pop.getElement().querySelectorAll("[data-rid]").forEach((b) => b.addEventListener("click", () => { pop.remove(); abrirRuta(b.dataset.rid); }));
+    }
+
+    // ---------- Toda la ciudad ----------
+    async function cargarCiudad(fecha) {
+        calor = null;
+        cargando("Leyendo todos los pasajes del día… (la primera vez tarda unos 30 segundos)");
+        try {
+            const d = await pedir("/sitp/calor?fecha=" + fecha);
+            const series = {}, total = new Float64Array(96);
+            Object.entries(d.p).forEach(([cod, xs]) => {
+                if (!paraderos[cod]) return;
+                const s = series[cod] || (series[cod] = new Array(96).fill(0));
+                for (let k = 0; k < xs.length; k += 2) { s[xs[k]] += xs[k + 1]; total[xs[k]] += xs[k + 1]; }
+            });
+            calor = { series, total: [...total] };
+            await mapaListo;
+            if (modo === "ciudad") entrarCiudad();
+            cargando("");
+        } catch (e) {
+            cargando("");
+            $("txtVel").textContent = "No se pudieron leer los pasajes: " + e.message;
+        }
+    }
+    function entrarCiudad() {
+        if (!calor) return;
+        ponerParaderos(calor.series);
+        ["buses", "estelas", "estela-sel", "destellos", "ruta"].forEach((s) => mapa.getSource(s).setData(vacio()));
+        dibujarCurva(calor.total);
+        pintar();
+    }
+
+    // ---------- Una ruta ----------
+    async function cargarIndice(fecha) {
+        indice = null;
+        $("estado").textContent = "Leyendo las rutas del día…";
+        try {
+            indice = await pedir("/sitp/indice?fecha=" + fecha);
+            indice.porBus = {};
+            indice.buses.forEach((b) => { indice.porBus[b.id] = b; });
+            indice.rutas.forEach((r) => {
+                r.clave = quitarTildes(r.nombre + " " + r.id + " " + r.paraderos.map((c) => nombreParadero(c) + " " + ((paraderos[c] || {}).localidad || "")).join(" "));
+            });
+            pintarRutas();
+        } catch (e) { $("estado").textContent = "No se pudieron leer las rutas: " + e.message; }
+    }
+    function pintarRutas() {
+        if (!indice) return;
+        const q = quitarTildes($("buscar").value.trim());
+        const lista = indice.rutas.filter((r) => !q || r.clave.includes(q));
+        $("estado").textContent = `${fmt(lista.length)} rutas${q ? " coinciden" : ""}. Las más usadas primero.`;
+        $("listaRutas").innerHTML = lista.slice(0, 40).map((r) =>
+            `<button type="button" data-id="${escapar(r.id)}"><span><span class="cod">${escapar(codigoRuta(r))}</span> ${escapar(restoNombre(r))}
+             <small>${fmt(r.buses)} buses · ${fmt(r.validaciones)} personas</small></span></button>`).join("");
+        $("listaRutas").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => abrirRuta(b.dataset.id)));
+    }
+
+    async function abrirRuta(id) {
+        cambiarModo("ruta");
+        const r = indice.rutas.find((x) => x.id === id);
+        if (!r) return;
+        const codigo = codigoRuta(r).toUpperCase();
+        cargando(`Cargando la ruta ${codigo} y sus buses…`);
+        let datos, oficial;
+        try {
+            [datos, oficial] = await Promise.all([
+                pedir(`/sitp/ruta?fecha=${$("selFecha").value}&ruta=${encodeURIComponent(id)}`),
+                pedir("/sitp/trazado?codigo=" + encodeURIComponent(codigo)).catch(() => null)
+            ]);
+        } catch (e) { cargando(""); $("estado").textContent = "No se pudo leer la ruta: " + e.message; return; }
+        await mapaListo;
+        armarRuta(r, datos, oficial);
+        cargando("");
+        $("buscadorRuta").hidden = true;
+        $("fichaRuta").hidden = false;
+        $("tituloRuta").innerHTML = `<span class="cod">${escapar(codigo)}</span> ${escapar(restoNombre(r))}`;
+        $("subRuta").textContent = `${R.buses.length} buses la operaron el ${fechaLarga(datos.fecha)}, cada uno con su color. Los anillos salen donde sube gente.`;
+        $("listaBuses").innerHTML = R.buses.map((b) => `
+            <button type="button" data-id="${escapar(b.id)}"><span class="chip" style="background:${b.color}"></span>
+                <span>${escapar(b.placa)}<small>${b.viajes} viajes · ${hora(b.ini)} a ${hora(b.fin)}</small></span>
+                <span class="der">${fmt(b.total)}</span></button>`).join("");
+        $("listaBuses").querySelectorAll("button").forEach((x) => x.addEventListener("click", () => seguirBus(x.dataset.id)));
+        mapa.getSource("ruta").setData({ type: "FeatureCollection", features: R.trazados.map((tr) => ({
+            type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: tr.coords } })) });
+        ponerParaderos(R.series);
+        dibujarCurva(R.total);
+        const caja = new maplibregl.LngLatBounds();
+        Object.keys(R.series).forEach((c) => caja.extend(paraderos[c].c));
+        mapa.fitBounds(caja, { padding: { top: 60, bottom: 160, left: 380, right: 60 }, maxZoom: 15, duration: 1000 });
+        salir3D();
+        busSel = null; soloSel = false;
+        armarFicha();
+        mapa.getSource("estela-sel").setData(vacio()); cerrarVentana();
+        // arranca un poco antes de la salida del primer bus, para verlo aparecer
+        fijar(Math.max(R.tMin - 600, Math.min(t, R.tMax)));
+        if (!jugando) play();
+    }
+
+    function armarRuta(r, datos, oficial) {
+        const trazados = oficial ? oficial.trazados.map((x) => prepararTrazado(x.coords)) : [];
+        const series = {}, total = new Array(96).fill(0), eventos = [];
+        const buses = [];
+        // eje de la ruta: el trazado mas largo (sin trazado, la distancia desde un extremo)
+        const eje = trazados.slice().sort((x, y) => y.total - x.total)[0] || null;
+        const cods = [...new Set(Object.values(datos.buses).flat().map((p) => p.cod))].filter((c) => paraderos[c]);
+        const lejano = (desde) => cods.reduce((m, c) => (distancia(desde, paraderos[c].c) > distancia(desde, m) ? paraderos[c].c : m), desde);
+        const extA = cods.length ? lejano(paraderos[cods[0]].c) : [0, 0];
+        const cache = {};
+        const pegado = (cod) => {
+            if (cache[cod]) return cache[cod];
+            const c0 = paraderos[cod].c;
+            let mejor = null;
+            trazados.forEach((tr) => { const u = proyectar(tr, c0); if (u.d < 250 && (!mejor || u.d < mejor.u.d)) mejor = { tr, u }; });
+            return (cache[cod] = { tr: mejor ? mejor.tr : null, m: mejor ? mejor.u.m : null, c: mejor ? puntoEn(mejor.tr, mejor.u.m) : c0,
+                                   eje: eje ? proyectar(eje, c0).m : distancia(extA, c0) });
+        };
+        const ejes = cods.map((c) => pegado(c).eje);
+        const umbral = Math.max(600, Math.min(3000, (Math.max(...ejes) - Math.min(...ejes)) * 0.1));
+        Object.entries(datos.buses).forEach(([id, ps]) => {
+            const vis = ps.filter((p) => paraderos[p.cod]).map((p) => ({ cod: p.cod, t: seg(p.ini), tf: seg(p.fin), n: p.n, c: paraderos[p.cod].c }));
+            if (!vis.length) return;
+            buses.push({ id, vis });
+        });
+        buses.sort((a, b) => a.vis[0].t - b.vis[0].t);
+        buses.forEach((b, k) => {
+            const info = (indice.porBus || {})[b.id] || {};
+            b.placa = info.placa || "Sin placa";
+            b.color = COLORES[k % COLORES.length];
+            b.ini = b.vis[0].t;
+            b.fin = b.vis[b.vis.length - 1].tf;
+            b.total = b.vis.reduce((s, v) => s + v.n, 0);
+            b.caminos = {};
+            // cada paradero pegado al trazado que tenga mas cerca (si esta a menos de 250 m)
+            b.vis.forEach((v) => {
+                const p = pegado(v.cod);
+                v.tr = p.tr; v.m = p.m; v.c = p.c; v.eje = p.eje;
+                const s = series[v.cod] || (series[v.cod] = new Array(96).fill(0));
+                const f = Math.min(95, Math.floor(v.t / FRANJA));
+                s[f] += v.n; total[f] += v.n;
+                eventos.push({ t: v.t, n: v.n, c: v.c, color: b.color, bus: b.id });
+            });
+            // viajes: una pasada de punta a punta sobre el eje; se corta al devolverse o tras 40 min sin pasajes
+            let viaje = 1, i0 = 0;
+            while (i0 < b.vis.length) {
+                let dir = 0, ext = i0, fin = b.vis.length - 1;
+                for (let i = i0 + 1; i < b.vis.length; i++) {
+                    if (b.vis[i].t - b.vis[i - 1].tf > PAUSA) { fin = i - 1; break; }
+                    const d = b.vis[i].eje - b.vis[ext].eje;
+                    if (dir === 0) { if (Math.abs(d) > umbral) { dir = Math.sign(d); ext = i; } continue; }
+                    if (d * dir >= 0) { ext = i; continue; }
+                    if (-d * dir > umbral) { fin = ext; break; }
+                }
+                for (let i = i0; i <= fin; i++) b.vis[i].viaje = viaje;
+                viaje++;
+                i0 = fin + 1;
+            }
+            b.viajes = viaje - 1;
+            b.porViaje = {};
+            b.vis.forEach((v) => { b.porViaje[v.viaje] = (b.porViaje[v.viaje] || 0) + v.n; });
+        });
+        eventos.sort((a, b) => a.t - b.t);
+        R = { ruta: r, trazados, series, total, eventos, buses, porId: Object.fromEntries(buses.map((b) => [b.id, b])),
+              tMin: Math.min(...buses.map((b) => b.ini)), tMax: Math.max(...buses.map((b) => b.fin)),
+              maxViaje: Math.max(1, ...buses.flatMap((b) => Object.values(b.porViaje))) };
+    }
+
+    // posicion del bus en el segundo s: en el paradero, o avanzando por el trazado hacia el siguiente
+    function posicion(b, s) {
+        const vs = b.vis;
+        if (s < vs[0].t || s > vs[vs.length - 1].tf) return null;
+        let lo = 0, hi = vs.length - 1;
+        while (hi - lo > 1) { const k = (lo + hi) >> 1; if (vs[k].t <= s) lo = k; else hi = k; }
+        const a = vs[lo];
+        if (s <= a.tf || lo === vs.length - 1) return { c: a.c, v: a, quieto: true };
+        const z = vs[lo + 1];
+        if (z.t - a.tf > PAUSA) return { c: a.c, v: a, quieto: true, espera: true };
+        const f = Math.max(0, Math.min(1, (s - a.tf) / Math.max(1, z.t - a.tf)));
+        const cam = b.caminos[lo] || (b.caminos[lo] = camino(a, z));
+        if (!cam) return { c: a.c, v: a, quieto: true, espera: true };
+        return { c: puntoLinea(cam, f * cam.total), v: a };
+    }
+
+    // camino por la ruta entre dos paraderos seguidos del mismo bus (nunca en linea recta por encima de la ciudad):
+    // mismo sentido hacia adelante = por el trazado; si dio la vuelta = hasta la punta de su sentido y luego por el otro
+    function camino(a, z) {
+        let coords = null;
+        if (a.tr && z.tr) {
+            if (a.tr === z.tr && z.m >= a.m - 60) coords = tramoTrazado(a.tr, a.m, Math.max(a.m, z.m));
+            // la punta de un sentido tiene que quedar cerca del inicio del otro; si no, mejor esperar que inventar
+            else if (distancia(puntoEn(a.tr, a.tr.total), puntoEn(z.tr, 0)) < 1500)
+                coords = tramoTrazado(a.tr, a.m, a.tr.total).concat(tramoTrazado(z.tr, 0, z.m));
+        } else if (distancia(a.c, z.c) < 1500) coords = [a.c, z.c];
+        if (!coords) return null;
+        coords = [a.c, ...coords, z.c];
+        const acum = [0];
+        for (let i = 1; i < coords.length; i++) acum.push(acum[i - 1] + distancia(coords[i - 1], coords[i]));
+        return { coords, acum, total: acum[acum.length - 1] };
+    }
+    function tramoTrazado(tr, m1, m2) {
+        const out = [puntoEn(tr, m1)];
+        for (let i = 0; i < tr.coords.length; i++) if (tr.acum[i] > m1 && tr.acum[i] < m2) out.push(tr.coords[i]);
+        out.push(puntoEn(tr, m2));
+        return out;
+    }
+    function puntoLinea(l, m) { return puntoEn(l, Math.max(0, Math.min(l.total, m))); }
+
+    let soloSel = false, vista3d = false, estelaPintada = 0;
+    function pintarRuta() {
+        if (!R) return;
+        const buses = [], estelas = [];
+        let andando = 0;
+        R.buses.forEach((b) => {
+            const sel = b.id === busSel;
+            if (soloSel && busSel && !sel) return;
+            const p = posicion(b, t);
+            if (!p) return;
+            const op = sel && vista3d ? 0 : busSel && !sel ? 0.25 : p.espera ? 0.45 : 1;
+            if (!p.espera) andando++;
+            buses.push({ type: "Feature", geometry: { type: "Point", coordinates: p.c },
+                         properties: { id: b.id, placa: b.placa, color: b.color, sel, op } });
+            if (p.espera || sel) return;
+            const linea = [];
+            for (let k = 8; k >= 0; k--) { const q = posicion(b, t - k * (ESTELA / 8)); if (q && !q.espera) linea.push(q.c); }
+            if (linea.length > 1) estelas.push({ type: "Feature", geometry: { type: "LineString", coordinates: linea },
+                                                 properties: { color: b.color, sel, op: busSel ? 0.15 : 0.75 } });
+        });
+        // anillos: gente que se acaba de subir (crecen y se desvanecen)
+        const anillos = [];
+        let lo = 0, hi = R.eventos.length;
+        while (lo < hi) { const k = (lo + hi) >> 1; if (R.eventos[k].t < t - DESTELLO) lo = k + 1; else hi = k; }
+        for (let i = lo; i < R.eventos.length && R.eventos[i].t <= t; i++) {
+            const e = R.eventos[i], edad = (t - e.t) / DESTELLO;
+            if (busSel && e.bus !== busSel) continue;
+            anillos.push({ type: "Feature", geometry: { type: "Point", coordinates: e.c },
+                           properties: { color: e.color, r: (5 + Math.sqrt(e.n) * 4) * (0.6 + edad * 1.6), op: Math.max(0, 1 - edad) } });
+        }
+        mapa.getSource("buses").setData({ type: "FeatureCollection", features: buses });
+        mapa.getSource("estelas").setData({ type: "FeatureCollection", features: estelas });
+        mapa.getSource("destellos").setData({ type: "FeatureCollection", features: anillos });
+        // la estela completa del bus elegido pesa mas: se redibuja 5 veces por segundo
+        const ahoraMs = performance.now();
+        if (!jugando || ahoraMs - estelaPintada > 200) {
+            estelaPintada = ahoraMs;
+            const b = busSel && R.porId[busSel];
+            mapa.getSource("estela-sel").setData(b ? { type: "FeatureCollection", features: [{ type: "Feature",
+                properties: { color: b.color }, geometry: { type: "MultiLineString", coordinates: recorrido(b, t) } }] } : vacio());
+        }
+        $("rBuses").textContent = fmt(andando);
+        let hasta = 0;
+        for (let i = 0; i < R.eventos.length && R.eventos[i].t <= t; i++) hasta += R.eventos[i].n;
+        $("rDia").textContent = fmt(hasta);
+        actualizarFicha();
+        if (vista3d) seguirCamara();
+        ventanaBus();
+    }
+
+    // ventana sobre el bus elegido: en el paradero dice cuantos se subieron; andando, cual es la siguiente parada
+    let ventana = null, ventanaClave = "";
+    function cerrarVentana() { if (ventana) ventana.remove(); ventana = null; ventanaClave = ""; }
+    function ventanaBus() {
+        const b = busSel && R && R.porId[busSel];
+        const p = b && posicion(b, t);
+        if (!p) { if (ventana) { ventana.remove(); ventana = null; ventanaClave = ""; } return; }
+        const i = b.vis.indexOf(p.v), sig = b.vis[i + 1];
+        const haySig = sig && sig.t - p.v.tf <= PAUSA;
+        // se queda mostrando lo que se subio hasta 2 min despues de salir del paradero
+        const enParadero = !p.espera && t - p.v.tf < 120;
+        const clave = `${b.id}|${i}|${p.espera ? "e" : enParadero ? "p" : "a"}|${vista3d}`;
+        if (!ventana) ventana = new maplibregl.Popup({ closeButton: false, closeOnClick: false, anchor: "bottom", className: "ventana-bus" }).addTo(mapa);
+        ventana.setOffset(vista3d ? 70 : 16);
+        ventana.setLngLat(p.c);
+        if (clave === ventanaClave) return;
+        ventanaClave = clave;
+        const siguiente = haySig
+            ? `<div class="vb-sig">Siguiente parada: <b>${escapar(nombreParadero(sig.cod))}</b><br>llega a las ${hora(sig.t)} · se suben ${fmt(sig.n)}</div>`
+            : `<div class="vb-sig">${i === b.vis.length - 1 ? "Último paradero del día" : "Después hace una pausa larga (terminal o descanso)"}</div>`;
+        let cuerpo;
+        if (p.espera) cuerpo = `<div class="vb-eti">En pausa desde las ${hora(p.v.tf)}</div><div class="vb-nombre">${escapar(nombreParadero(p.v.cod))}</div>`;
+        else if (enParadero) cuerpo = `<div class="vb-eti">Paradero · viaje ${p.v.viaje}</div><div class="vb-nombre">${escapar(nombreParadero(p.v.cod))}</div>
+            <div class="vb-num">+${fmt(p.v.n)}<small>se subi${p.v.n === 1 ? "ó" : "eron"}</small></div>`;
+        else cuerpo = `<div class="vb-eti">En camino · viaje ${p.v.viaje}</div><div class="vb-nombre">Viene de ${escapar(nombreParadero(p.v.cod))}</div>`;
+        ventana.setHTML(`<div style="--c:${b.color}">${cuerpo}${siguiente}</div>`);
+    }
+
+    // todo lo que ha andado el bus hasta el segundo s (partido donde estuvo en pausa)
+    function recorrido(b, s) {
+        const lineas = [], vs = b.vis;
+        let act = [];
+        for (let i = 0; i < vs.length && vs[i].t <= s; i++) {
+            act.push(vs[i].c);
+            const z = vs[i + 1];
+            if (!z || s <= vs[i].tf) continue;
+            const cam = z.t - vs[i].tf > PAUSA ? null : (b.caminos[i] || (b.caminos[i] = camino(vs[i], z)));
+            if (!cam) { if (act.length > 1) lineas.push(act); act = []; continue; }
+            if (z.t <= s) { act.push(...cam.coords); continue; }
+            const m = (s - vs[i].tf) / Math.max(1, z.t - vs[i].tf) * cam.total;
+            for (let k = 0; k < cam.coords.length && cam.acum[k] < m; k++) act.push(cam.coords[k]);
+            act.push(puntoLinea(cam, m));
+        }
+        if (act.length > 1) lineas.push(act);
+        return lineas;
+    }
+
+    function seguirBus(id) {
+        busSel = busSel === id ? null : id;
+        if (!busSel) { soloSel = false; salir3D(); }
+        $("listaBuses").querySelectorAll("button").forEach((x) => x.classList.toggle("activo", x.dataset.id === busSel));
+        armarFicha();
+        if (busSel) {
+            const b = R.porId[busSel];
+            if (t < b.ini || t > b.fin) fijar(b.ini - 120);
+            const p = posicion(b, t);
+            if (p && !vista3d) mapa.flyTo({ center: p.c, zoom: Math.max(mapa.getZoom(), 13.5), duration: 900 });
+            if (vista3d) $("aviso3dPlaca").textContent = b.placa;
+        }
+        pintar();
+    }
+
+    // la ficha se arma una vez al elegir el bus; cada cuadro solo cambia los numeros
+    function armarFicha() {
+        const cont = $("fichaBus");
+        if (!busSel) { cont.innerHTML = ""; return; }
+        const b = R.porId[busSel];
+        cont.innerHTML = `<div class="ficha-bus" style="border-left-color:${b.color}">
+            <b class="placa" style="color:${b.color}">${escapar(b.placa)}</b> <span style="font-size:11.5px;color:#b7b6ae">· ${fmt(b.total)} personas en el día</span>
+            <p id="fbEstado"></p>
+            <div class="cuenta" id="fbCuenta"></div>
+            <p id="fbTexto"></p>
+            <div class="barra"><i id="fbBarra"></i></div>
+            <div class="acciones">
+                <button type="button" class="boton primario" id="btn3d"><i data-lucide="navigation"></i> <span id="txt3d">Ir en el bus (3D)</span></button>
+                <button type="button" class="boton" id="btnSolo"><i data-lucide="eye-off"></i> Solo este bus</button>
+                <button type="button" class="boton" id="soltarBus"><i data-lucide="x"></i> Soltar</button>
+            </div></div>`;
+        $("btn3d").addEventListener("click", () => (vista3d ? salir3D() : entrar3D()));
+        $("btnSolo").addEventListener("click", () => { soloSel = !soloSel; $("btnSolo").classList.toggle("prendido", soloSel); pintar(); });
+        $("btnSolo").classList.toggle("prendido", soloSel);
+        $("soltarBus").addEventListener("click", () => seguirBus(busSel));
+        iconos();
+        actualizarFicha();
+    }
+    function actualizarFicha() {
+        if (!busSel || !$("fbEstado")) return;
+        const b = R.porId[busSel], p = posicion(b, t);
+        $("txt3d").textContent = vista3d ? "Salir de la vista 3D" : "Ir en el bus (3D)";
+        if (!p) {
+            $("fbEstado").textContent = t < b.ini ? `Sale a las ${hora(b.ini)}.` : `Terminó a las ${hora(b.fin)}.`;
+            $("fbCuenta").textContent = ""; $("fbTexto").textContent = ""; $("fbBarra").style.width = "0";
+            return;
+        }
+        const v = p.v.viaje;
+        const subidos = b.vis.filter((x) => x.viaje === v && x.t <= t).reduce((s, x) => s + x.n, 0);
+        $("fbEstado").textContent = `Viaje ${v} de ${b.viajes}` + (p.espera ? " · en pausa (sin pasajes)" : ` · ${p.quieto ? "en" : "saliendo de"} ${nombreParadero(p.v.cod)}`);
+        $("fbCuenta").textContent = fmt(subidos);
+        $("fbTexto").textContent = `personas se han subido en este viaje (de ${fmt(b.porViaje[v])} en todo el viaje)`;
+        $("fbBarra").style.width = Math.min(100, subidos / R.maxViaje * 100) + "%";
+    }
+
+    // ---------- Ir en el bus: camara detras del bus y el bus en 3D (three.js) ----------
+    const ESCALA_BUS = 2.6;         // el bus se dibuja 2,6 veces mas grande para que se vea desde lejos
+    let THREE = null, capa3d = null, pos3d = null, ang3d = 0, color3d = "#f5c400";
+
+    // direccion del bus (radianes desde el este, contra reloj) mirando 20 s hacia adelante
+    function rumbo(b, s) {
+        const p = posicion(b, s), q = posicion(b, s + 20) || p;
+        if (!p || !q) return null;
+        const dx = (q.c[0] - p.c[0]) * Math.cos(p.c[1] * Math.PI / 180), dy = q.c[1] - p.c[1];
+        return Math.hypot(dx, dy) < 1e-7 ? null : Math.atan2(dy, dx);
+    }
+    function seguirCamara() {
+        const b = busSel && R.porId[busSel];
+        const p = b && posicion(b, t);
+        if (!p) { pos3d = null; mapa.triggerRepaint(); return; }
+        const r = rumbo(b, t);
+        if (r != null) {
+            let d = r - ang3d;
+            while (d > Math.PI) d -= 2 * Math.PI;
+            while (d < -Math.PI) d += 2 * Math.PI;
+            ang3d += d * (jugando ? 0.12 : 1);   // giro suave
+        }
+        pos3d = p.c;
+        color3d = b.color;
+        mapa.jumpTo({ center: p.c, bearing: 90 - ang3d * 180 / Math.PI });
+        mapa.triggerRepaint();
+    }
+
+    // bus armado con cajas y cilindros (medidas en metros, x = largo hacia adelante, z = arriba)
+    function armarBus3D() {
+        const g = new THREE.Group();
+        const mat = (c, extra) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide }, extra || {}));
+        const caja = (lx, ly, lz, x, y, z, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), m); k.position.set(x, y, z); g.add(k); return k; };
+        const cuerpo = mat("#f5c400");
+        caja(12, 2.55, 2.4, 0, 0, 1.75, cuerpo);                                   // carroceria
+        caja(10.6, 2.6, 0.95, -0.3, 0, 2.15, mat("#16202b", { roughness: 0.2, metalness: 0.6 }));   // ventanas
+        caja(0.12, 2.3, 1.3, 6.0, 0, 2.05, mat("#1d2c3c", { roughness: 0.1, metalness: 0.7 }));    // parabrisas
+        caja(11.6, 2.35, 0.22, 0, 0, 3.05, mat("#e9e7df"));                        // techo
+        caja(3.2, 1.8, 0.35, -2.5, 0, 3.3, mat("#c9c7bf"));                        // aire acondicionado
+        caja(12.05, 2.6, 0.25, 0, 0, 0.62, mat("#2a2d33"));                        // franja baja
+        const luz = mat("#fff7c2", { emissive: "#fff3a0", emissiveIntensity: 1.5 });
+        caja(0.1, 0.45, 0.22, 6.02, 0.9, 0.95, luz);
+        caja(0.1, 0.45, 0.22, 6.02, -0.9, 0.95, luz);
+        const roja = mat("#ff3b30", { emissive: "#ff2d20", emissiveIntensity: 1.2 });
+        caja(0.1, 0.4, 0.3, -6.02, 0.95, 1.0, roja);
+        caja(0.1, 0.4, 0.3, -6.02, -0.95, 1.0, roja);
+        const llanta = mat("#111214", { roughness: 0.9 });
+        [[3.9, 1.18], [3.9, -1.18], [-3.6, 1.18], [-3.6, -1.18]].forEach(([x, y]) => {
+            const r = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.32, 18), llanta);
+            r.position.set(x, y, 0.52);
+            g.add(r);
+        });
+        g.userData.cuerpo = cuerpo;
+        return g;
+    }
+
+    async function crearCapa3D() {
+        if (capa3d) return;
+        THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+        capa3d = {
+            id: "bus-3d", type: "custom", renderingMode: "3d",
+            onAdd(map, gl) {
+                this.camara = new THREE.Camera();
+                this.escena = new THREE.Scene();
+                this.escena.add(new THREE.AmbientLight(0xffffff, 1.3));
+                const sol = new THREE.DirectionalLight(0xffffff, 2.4);
+                sol.position.set(-40, -30, 90);
+                this.escena.add(sol);
+                this.bus = armarBus3D();
+                this.escena.add(this.bus);
+                this.dibujo = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+                this.dibujo.autoClear = false;
+            },
+            render(gl, args) {
+                if (!vista3d || !pos3d) return;
+                const mc = maplibregl.MercatorCoordinate.fromLngLat(pos3d, 0);
+                const k = mc.meterInMercatorCoordinateUnits() * ESCALA_BUS;
+                this.bus.rotation.z = ang3d;
+                this.bus.userData.cuerpo.color.set(color3d);
+                const matriz = (args && args.defaultProjectionData && args.defaultProjectionData.mainMatrix) || (args && args.modelViewProjectionMatrix) || args;
+                const m = new THREE.Matrix4().fromArray(matriz);
+                const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(k, -k, k));
+                this.camara.projectionMatrix = m.multiply(l);
+                this.dibujo.resetState();
+                this.dibujo.render(this.escena, this.camara);
+            }
+        };
+        mapa.addLayer(capa3d, "buses-placa");
+    }
+
+    async function entrar3D() {
+        if (!busSel) return;
+        try { await crearCapa3D(); } catch (e) { $("fbEstado").textContent = "No se pudo cargar el modelo 3D: " + e.message; return; }
+        vista3d = true;
+        const b = R.porId[busSel];
+        if (t < b.ini || t > b.fin) t = b.ini;
+        const r = rumbo(b, t);
+        if (r != null) ang3d = r;
+        const p = posicion(b, t);
+        $("aviso3d").hidden = false;
+        $("aviso3dPlaca").textContent = b.placa;
+        mapa.jumpTo({ center: p ? p.c : mapa.getCenter(), zoom: 17.2, pitch: 68, bearing: 90 - ang3d * 180 / Math.PI,
+                      padding: { top: Math.round(mapa.getContainer().clientHeight * 0.3), bottom: 0, left: 0, right: 0 } });
+        $("selVel").value = "60";
+        if (!jugando) play();
+        pintar();
+    }
+    function salir3D() {
+        if (!vista3d) return;
+        vista3d = false;
+        pos3d = null;
+        $("aviso3d").hidden = true;
+        mapa.easeTo({ pitch: 0, bearing: 0, zoom: 14, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 900 });
+        if (R) pintar();
+    }
+
+    // ---------- Ciudad: contadores ----------
+    let topPintado = -1;
+    function pintarCiudad() {
+        if (!calor) return;
+        const ahora = enHora(calor.total, t);
+        let dia = 0;
+        const fr = Math.floor(t / FRANJA);
+        for (let i = 0; i < fr; i++) dia += calor.total[i];
+        dia += calor.total[fr] * ((t % FRANJA) / FRANJA);
+        $("cAhora").textContent = fmt(ahora);
+        $("cDia").textContent = fmt(dia);
+        if (fr === topPintado) return;
+        topPintado = fr;
+        const top = Object.entries(calor.series).map(([cod, s]) => [cod, s[fr]]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        $("topAhora").innerHTML = top.length ? top.map(([cod, n]) => `<button type="button" data-cod="${escapar(cod)}">
+            <span>${escapar(nombreParadero(cod))}<small>${escapar((paraderos[cod] || {}).localidad || "")}</small></span><span class="der">${fmt(n)}</span></button>`).join("")
+            : `<div class="sub">Nadie subiéndose a esta hora.</div>`;
+        $("topAhora").querySelectorAll("button").forEach((x) => x.addEventListener("click", () => {
+            const c = paraderos[x.dataset.cod].c;
+            mapa.flyTo({ center: c, zoom: 15, duration: 1000 });
+            popupParadero(x.dataset.cod, c);
+        }));
+    }
+
+    // ---------- Curva del dia (fondo de la barra de tiempo) ----------
+    let curva = null;
+    function dibujarCurva(serie) {
+        const svg = $("svgCurva"), W = svg.clientWidth, H = svg.clientHeight;
+        let i0 = serie.findIndex((v) => v > 0), i1 = 95 - [...serie].reverse().findIndex((v) => v > 0);
+        if (i0 < 0) { i0 = 16; i1 = 95; }
+        const s0 = Math.floor(i0 / 4) * 3600, s1 = Math.min(86400, Math.ceil((i1 + 1) / 4) * 3600);
+        const max = Math.max(1, ...serie), abajo = 16;
+        const X = (s) => (s - s0) / (s1 - s0) * W, Y = (v) => H - abajo - v / max * (H - abajo - 6);
+        let d = `M${X(s0)},${H - abajo}`;
+        for (let i = Math.floor(s0 / FRANJA); i < Math.ceil(s1 / FRANJA); i++) d += ` L${X(i * FRANJA + FRANJA / 2)},${Y(serie[i])}`;
+        d += ` L${X(s1)},${H - abajo} Z`;
+        let marcas = "";
+        for (let s = s0; s <= s1; s += 3600) {
+            const h = s / 3600 % 24;
+            if ((s1 - s0) / 3600 > 12 && h % 2) continue;
+            marcas += `<text x="${X(s)}" y="${H - 3}" text-anchor="middle">${h % 12 || 12}${h < 12 ? "a" : "p"}</text>`;
+        }
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.innerHTML = `<defs><linearGradient id="gradCurva" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#fe9f6d" stop-opacity=".85"/><stop offset="1" stop-color="#8c2981" stop-opacity=".25"/></linearGradient></defs>
+            <path d="${d}" fill="url(#gradCurva)"/>${marcas}
+            <line id="cabezal" y1="0" y2="${H - abajo}" stroke="#fff" stroke-width="2"/>`;
+        $("rango").min = s0;
+        $("rango").max = s1;
+        curva = { X, s0, s1 };
+        if (t < s0 || t > s1) t = Math.max(s0, Math.min(s1, 6 * 3600));
+    }
+
+    // ---------- Tiempo ----------
+    function fijar(s) {
+        t = s;
+        pintar();
+    }
+    function pintar() {
+        $("txtHora").textContent = hora(t);
+        $("rango").value = t;
+        if (curva) { const x = curva.X(t); const c = $("cabezal"); if (c) { c.setAttribute("x1", x); c.setAttribute("x2", x); } }
+        pintarCalor();
+        if (modo === "ciudad") pintarCiudad(); else pintarRuta();
+    }
+    function cuadro(ahora) {
+        if (!jugando) return;
+        if (ultimoCuadro !== null) {
+            const fin = Number($("rango").max);
+            t += (ahora - ultimoCuadro) / 1000 * Number($("selVel").value);
+            if (t >= fin) { t = fin; pausa(); }
+            pintar();
+        }
+        ultimoCuadro = ahora;
+        requestAnimationFrame(cuadro);
+    }
+    function play() {
+        if (t >= Number($("rango").max) - 60) t = Number($("rango").min);
+        jugando = true;
+        ultimoCuadro = null;
+        $("btnPlay").classList.remove("latido");
+        $("btnPlay").innerHTML = `<i data-lucide="pause"></i>`;
+        $("txtVel").textContent = "Reproduciendo el día";
+        iconos();
+        requestAnimationFrame(cuadro);
+    }
+    function pausa() {
+        jugando = false;
+        $("btnPlay").innerHTML = `<i data-lucide="play"></i>`;
+        $("txtVel").textContent = "En pausa";
+        iconos();
+    }
+
+    function cambiarModo(m) {
+        modo = m;
+        document.querySelectorAll(".modos button").forEach((b) => b.classList.toggle("activo", b.dataset.modo === m));
+        $("vistaCiudad").hidden = m !== "ciudad";
+        $("vistaRuta").hidden = m !== "ruta";
+        $("selVel").value = m === "ciudad" ? "900" : "300";
+        if (m === "ciudad") { salir3D(); soloSel = false; cerrarVentana(); R = null; busSel = null; $("buscadorRuta").hidden = false; $("fichaRuta").hidden = true; entrarCiudad(); }
+        else if (!R) {
+            ["buses", "estelas", "estela-sel", "destellos", "ruta", "paraderos"].forEach((s) => mapa.getSource(s) && mapa.getSource(s).setData(vacio()));
+            pintarRutas();
+        }
+    }
+
+    // ---------- Eventos ----------
+    $("btnPlay").addEventListener("click", () => (jugando ? pausa() : play()));
+    $("rango").addEventListener("input", (e) => { pausa(); fijar(Number(e.target.value)); });
+    document.querySelectorAll(".modos button").forEach((b) => b.addEventListener("click", () => cambiarModo(b.dataset.modo)));
+    $("buscar").addEventListener("input", pintarRutas);
+    $("otraRuta").addEventListener("click", () => {
+        salir3D();
+        R = null; busSel = null; soloSel = false;
+        mapa.getSource("estela-sel").setData(vacio()); cerrarVentana();
+        $("fichaRuta").hidden = true; $("buscadorRuta").hidden = false;
+        ["buses", "estelas", "destellos", "ruta", "paraderos"].forEach((s) => mapa.getSource(s).setData(vacio()));
+        pintarRutas();
+    });
+    $("selFecha").addEventListener("change", (e) => iniciarDia(e.target.value));
+    $("salir3d").addEventListener("click", salir3D);
+    let espera = null;
+    window.addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(() => {
+        if (modo === "ciudad" && calor) dibujarCurva(calor.total); else if (R) dibujarCurva(R.total);
+        pintar();
+    }, 150); });
+    iconos();
+
+    async function iniciarDia(fecha) {
+        pausa();
+        R = null; busSel = null;
+        $("fichaRuta").hidden = true; $("buscadorRuta").hidden = false;
+        cambiarModo("ciudad");
+        await cargarCiudad(fecha);
+        if (calor) play();
+        cargarIndice(fecha);   // las rutas se leen despues, sin frenar el mapa de la ciudad
+    }
+
+    (async () => {
+        cargando("Cargando paraderos y días disponibles…");
+        try {
+            const [f] = await Promise.all([pedir("/fechas"), (async () => {
+                const d = await (await fetch(PARADEROS_TM)).json();
+                const coords = {};
+                // la geometria de cada fila es la del paradero entre parentesis en "consola"
+                d.features.forEach((x) => {
+                    const m = /\((\w+)\)\s*$/.exec(x.properties.consola || "");
+                    if (m && x.geometry) coords[m[1]] = x.geometry.coordinates;
+                });
+                d.features.forEach((x) => {
+                    const p = x.properties;
+                    if (coords[p.cenefa]) paraderos[p.cenefa] = { c: coords[p.cenefa], nombre: p.nombre || p.via || p.cenefa, localidad: p.localidad || "" };
+                });
+            })()]);
+            $("selFecha").innerHTML = f.fechas.slice(0, 60).map((d) => `<option value="${d}">${fechaLarga(d)}</option>`).join("");
+            await iniciarDia(f.fechas[0]);
+        } catch (e) {
+            cargando("");
+            $("txtVel").textContent = esLocal ? "No responde la API local (puerto 5000)." : "No se pudo conectar con la API: " + e.message;
+        }
+    })();
+})();
+</script>
+<script src="../../marca/pie.js?v=3" defer></script>
+</body>
+</html>

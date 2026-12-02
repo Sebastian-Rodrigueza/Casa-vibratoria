@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vuelos en vivo | Universidad de los Andes</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Sans+3:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
+
+<style>
+    :root {
+        --tinta: #1f2226; --amarillo: #f5c400; --amarillo-osc: #d7aa00;
+        --vidrio: rgba(13, 17, 28, .88); --borde: rgba(255,255,255,.1); --texto: #eef0f5; --texto-2: #a9aebb; --texto-3: #767c8a;
+        --azul: #2f86f6; --cian: #19d3e6;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: "Inter", system-ui, sans-serif; overflow: hidden; background: #0b0f1c; color: var(--texto); }
+    button, input, select { font: inherit; }
+    [hidden] { display: none !important; }
+
+    header { height: 72px; display: flex; align-items: center; gap: 18px; padding: 0 24px; color: var(--tinta);
+        background: rgba(255,255,255,.97); border-bottom: 1px solid #e5e5de; position: relative; z-index: 10; }
+    header .logo-box { height: 42px; display: flex; align-items: center; padding-right: 18px; border-right: 1px solid #e5e5de; }
+    header .logo-box img { max-height: 38px; }
+    header small { display: block; color: #898d91; font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+    header strong { display: block; font: 700 21px/1.1 "Source Sans 3", sans-serif; }
+    header nav { margin-left: auto; display: flex; gap: 8px; }
+    header nav a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px;
+        color: var(--tinta); font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid #e5e5de; background: #fff; }
+    header nav a.primario { background: var(--amarillo); border-color: var(--amarillo-osc); }
+    header nav a svg { width: 16px; height: 16px; }
+
+    #mapa { position: absolute; top: 72px; left: 0; right: 0; bottom: 0; }
+    .vidrio { background: var(--vidrio); backdrop-filter: blur(10px); border: 1px solid var(--borde); border-radius: 16px; box-shadow: 0 12px 34px rgba(0,0,0,.4); }
+
+    /* ---------- Panel izquierdo: buscar, contar, El Dorado ---------- */
+    .izq { position: absolute; top: 88px; left: 16px; width: 330px; max-height: calc(100% - 104px); overflow-y: auto; padding: 14px; z-index: 5; font-size: 13px; }
+    .vivo { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--texto-2); }
+    .punto-vivo { width: 9px; height: 9px; border-radius: 50%; background: #3ee07a; box-shadow: 0 0 0 0 rgba(62,224,122,.6); animation: latido 1.8s infinite; flex: none; }
+    .punto-vivo.mal { background: #ff5a5a; animation: none; }
+    @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(62,224,122,.55); } 100% { box-shadow: 0 0 0 10px rgba(62,224,122,0); } }
+    .buscar { position: relative; margin: 10px 0; }
+    .buscar svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--texto-3); }
+    .buscar input { width: 100%; padding: 10px 12px 10px 34px; border-radius: 10px; border: 1px solid var(--borde); background: rgba(255,255,255,.07); color: #fff; }
+    .buscar input::placeholder { color: var(--texto-3); }
+    .resultados { display: grid; gap: 4px; margin-bottom: 8px; }
+    .cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .cifras div { padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.06); }
+    .cifras b { display: block; font: 800 24px/1.1 "Inter", sans-serif; font-variant-numeric: tabular-nums; }
+    .cifras span { font-size: 11px; color: var(--texto-2); }
+    .izq h3 { display: flex; align-items: center; gap: 7px; margin: 14px 0 7px; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--texto-2); }
+    .izq h3 svg { width: 14px; height: 14px; }
+    .fila-vuelo { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; width: 100%; padding: 7px 9px; text-align: left;
+        border: 1px solid var(--borde); border-radius: 10px; background: rgba(255,255,255,.04); color: var(--texto); cursor: pointer; font-size: 12.5px; }
+    .fila-vuelo:hover { background: rgba(255,255,255,.1); }
+    .fila-vuelo .ico { width: 20px; height: 20px; }
+    .fila-vuelo b { font-family: "JetBrains Mono", monospace; font-size: 12.5px; }
+    .fila-vuelo small { display: block; color: var(--texto-3); font-size: 11px; }
+    .fila-vuelo .der { text-align: right; font-variant-numeric: tabular-nums; color: var(--texto-2); font-size: 11.5px; }
+    .etiqueta { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10.5px; font-weight: 700; }
+    .etiqueta.llega { background: rgba(25,211,230,.16); color: #6fe6f2; }
+    .etiqueta.sale { background: rgba(255,176,46,.16); color: #ffc46b; }
+    .etiqueta.tierra { background: rgba(255,255,255,.1); color: var(--texto-2); }
+    .vacio { color: var(--texto-3); font-size: 12px; margin: 4px 0; }
+    .opciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--borde);
+        background: rgba(255,255,255,.05); color: var(--texto-2); cursor: pointer; font-size: 12px; font-weight: 600; }
+    .chip svg { width: 14px; height: 14px; }
+    .chip.activo { background: rgba(47,134,246,.22); border-color: var(--azul); color: #fff; }
+    .fuente { margin-top: 12px; font-size: 11px; color: var(--texto-3); line-height: 1.5; }
+
+    /* ---------- Leyenda de altitud ---------- */
+    .leyenda { position: absolute; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 4; padding: 8px 14px; display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--texto-2); border-radius: 12px; }
+    .leyenda .rampa { width: 260px; height: 9px; border-radius: 5px;
+        background: linear-gradient(90deg, #ff7a45 0%, #ffb02e 12.5%, #ffe14d 25%, #7ef29d 50%, #19d3e6 75%, #7b8cff 100%); }
+    .leyenda .marcas { display: flex; justify-content: space-between; width: 260px; font-size: 10px; color: var(--texto-3); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    /* ---------- Panel del vuelo ---------- */
+    .vuelo { position: absolute; top: 88px; right: 16px; width: 380px; max-height: calc(100% - 104px); overflow-y: auto; z-index: 6; padding: 0; }
+    .vuelo-cab { position: relative; padding: 14px 16px 12px; border-radius: 16px 16px 0 0; background: linear-gradient(135deg, rgba(47,134,246,.35), rgba(25,211,230,.12)); }
+    .vuelo-cab .cs { font: 700 26px/1 "JetBrains Mono", monospace; letter-spacing: .02em; }
+    .vuelo-cab .linea { margin-top: 5px; font-size: 12.5px; color: var(--texto-2); }
+    .cerrar { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--borde); background: rgba(0,0,0,.25); color: #fff; cursor: pointer; display: grid; place-items: center; }
+    .cerrar svg { width: 16px; height: 16px; }
+    .foto { position: relative; height: 170px; background: #141a2b center/cover no-repeat; }
+    .foto small { position: absolute; right: 8px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,.6); color: #ccc; font-size: 10px; }
+    .foto.sin { display: grid; place-items: center; color: var(--texto-3); font-size: 12px; height: 90px; }
+    .ruta { padding: 14px 16px; border-bottom: 1px solid var(--borde); }
+    .ruta-cods { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+    .ruta-cods .cod { font: 800 30px/1 "Inter", sans-serif; }
+    .ruta-cods .cod.der { text-align: right; }
+    .ruta-cods small { display: block; margin-top: 4px; font-size: 11.5px; color: var(--texto-2); font-weight: 500; }
+    .ruta-cods .avioncito { color: var(--cian); }
+    .ruta-cods .avioncito svg { width: 22px; height: 22px; transform: rotate(90deg); }
+    .progreso { position: relative; height: 6px; margin: 14px 0 8px; border-radius: 3px; background: rgba(255,255,255,.12); }
+    .progreso span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--azul), var(--cian)); }
+    .progreso i { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(25,211,230,.35); }
+    .ruta-pie { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--texto-2); }
+    .ruta-pie b { color: #fff; }
+    .eta { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(25,211,230,.1); color: #bff6fb; font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
+    .eta svg { width: 16px; height: 16px; flex: none; }
+    .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--borde); border-bottom: 1px solid var(--borde); }
+    .datos div { padding: 10px 14px; background: rgba(13, 17, 28, .95); }
+    .datos small { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+    .datos b { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .datos em { display: block; font-style: normal; font-size: 11px; color: var(--texto-2); margin-top: 1px; }
+    .brujula { width: 18px; height: 18px; color: var(--cian); transition: transform .4s; }
+    .perfil { padding: 12px 16px; border-bottom: 1px solid var(--borde); }
+    .perfil h4 { margin: 0 0 6px; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--texto-2); display: flex; justify-content: space-between; }
+    .perfil h4 span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .perfil svg { display: block; width: 100%; height: 120px; }
+    .perfil svg text { font-size: 10px; fill: var(--texto-3); }
+    .acciones { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 12px 16px 16px; }
+    .acciones button { display: grid; justify-items: center; gap: 4px; padding: 9px 6px; border-radius: 11px; border: 1px solid var(--borde);
+        background: rgba(255,255,255,.05); color: var(--texto); cursor: pointer; font-size: 11.5px; font-weight: 600; }
+    .acciones button svg { width: 18px; height: 18px; color: var(--cian); }
+    .acciones button.activo { background: rgba(47,134,246,.25); border-color: var(--azul); }
+    .acciones button:hover { background: rgba(255,255,255,.1); }
+    .nota-vuelo { padding: 0 16px 14px; font-size: 11px; color: var(--texto-3); line-height: 1.5; }
+
+    .aviso3d { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 10px;
+        padding: 8px 10px 8px 14px; border-radius: 999px; font-size: 12.5px; }
+    .aviso3d button { padding: 5px 12px; border-radius: 999px; border: 0; background: #fff; color: #111; font-weight: 700; cursor: pointer; }
+    .copiado { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 9; padding: 8px 14px; border-radius: 10px; font-size: 12.5px; }
+
+    .maplibregl-ctrl-group { background: rgba(13,17,28,.88) !important; }
+    .maplibregl-ctrl-group button span { filter: invert(1); }
+    .maplibregl-popup-content { background: rgba(13,17,28,.95); color: #fff; border-radius: 10px; padding: 8px 11px; font-size: 12px; }
+    .maplibregl-popup-tip { border-top-color: rgba(13,17,28,.95) !important; border-bottom-color: rgba(13,17,28,.95) !important; }
+
+    @media (max-width: 900px) {
+        header small, header nav a.secundario { display: none; }
+        .izq { width: calc(100% - 32px); max-height: 40%; }
+        .vuelo { left: 16px; right: 16px; width: auto; top: auto; bottom: 16px; max-height: 58%; }
+        .leyenda { display: none; }
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <span class="logo-box"><img src="../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes">
+<img class="logo-sinergia" src="../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA" style="height:24px;width:auto;max-width:none;max-height:none;flex:none;margin-left:12px;display:block"></span>
+    <span>
+        <small>Geodata de Bogotá · Movilidad</small>
+        <strong>Vuelos en vivo</strong>
+    </span>
+    <nav>
+        <a class="secundario" href="Movilidad.html"><i data-lucide="arrow-left"></i> Volver al visor</a>
+        <a class="primario" href="../../Index.html"><i data-lucide="house"></i> Inicio</a>
+    </nav>
+</header>
+
+<div id="mapa"></div>
+
+<!-- Panel izquierdo -->
+<aside class="izq vidrio" id="panelIzq">
+    <div class="vivo"><span class="punto-vivo" id="puntoVivo"></span><span id="txtVivo">Conectando…</span></div>
+    <label class="buscar"><i data-lucide="search"></i><input id="buscar" type="search" placeholder="Vuelo, matrícula o código (ej. AVA8474)" autocomplete="off"></label>
+    <div class="resultados" id="resultados"></div>
+    <div class="cifras">
+        <div><b id="nAire">—</b><span>aviones en el aire</span></div>
+        <div><b id="nTierra">—</b><span>en tierra</span></div>
+    </div>
+    <h3><i data-lucide="plane-landing"></i> El Dorado ahora</h3>
+    <div id="dorado"><p class="vacio">Buscando aviones cerca de Bogotá…</p></div>
+    <h3><i data-lucide="arrow-up-wide-narrow"></i> Más altos en el mapa</h3>
+    <div id="altos" class="resultados"></div>
+    <div class="opciones">
+        <button type="button" class="chip" id="chipTierra"><i data-lucide="square-parking"></i> Ver en tierra</button>
+        <button type="button" class="chip" id="chipSat"><i data-lucide="satellite"></i> Satélite</button>
+        <button type="button" class="chip activo" id="chipNombres"><i data-lucide="tag"></i> Nombres</button>
+    </div>
+    <p class="fuente">Señales ADS-B abiertas de <b>OpenSky Network</b> y <b>adsb.lol</b>; rutas, aerolíneas y fotos de <b>adsbdb</b>. Entre una señal y la siguiente cada avión sigue su rumbo y velocidad, por eso se mueve suave. Solo se ven aviones que algún receptor está captando.</p>
+</aside>
+
+<!-- Leyenda -->
+<div class="leyenda vidrio">
+    <span>Altitud</span>
+    <div><div class="rampa"></div><div class="marcas"><span>0</span><span>5.000</span><span>10.000</span><span>20.000</span><span>30.000</span><span>40.000 ft</span></div></div>
+</div>
+
+<!-- Panel del vuelo elegido -->
+<aside class="vuelo vidrio" id="panelVuelo" hidden>
+    <div class="vuelo-cab">
+        <div class="cs" id="vCs">—</div>
+        <div class="linea" id="vLinea"></div>
+        <button type="button" class="cerrar" id="vCerrar" aria-label="Cerrar"><i data-lucide="x"></i></button>
+    </div>
+    <div class="foto sin" id="vFoto">Sin foto</div>
+    <div class="ruta" id="vRuta"></div>
+    <div class="datos" id="vDatos"></div>
+    <div class="perfil">
+        <h4>Perfil del vuelo <span id="vPerfilTxt"></span></h4>
+        <svg id="vPerfil" role="img" aria-label="Altitud y velocidad durante el vuelo"></svg>
+    </div>
+    <div class="acciones">
+        <button type="button" id="aSeguir"><i data-lucide="crosshair"></i> Seguir</button>
+        <button type="button" id="a3d"><i data-lucide="box"></i> Vista 3D</button>
+        <button type="button" id="aLink"><i data-lucide="link"></i> Compartir</button>
+    </div>
+    <p class="nota-vuelo" id="vNota"></p>
+</aside>
+
+<div class="aviso3d vidrio" id="aviso3d" hidden><i data-lucide="box"></i> <span id="aviso3dTxt">Vista 3D</span><button type="button" id="salir3d">Salir</button></div>
+<div class="copiado vidrio" id="copiado" hidden>Enlace copiado</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.52.0/dist/umd/lucide.min.js"></script>
+<script>
+(() => {
+    "use strict";
+    const esLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    const API = esLocal ? "http://localhost:5000/api/vuelos" : "/api/vuelos";
+    const DORADO = [-74.1469, 4.7016];          // aeropuerto El Dorado (SKBO)
+    const CADA_ADSB = 5000, CADA_OPENSKY = 30000;
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Math.round(n).toLocaleString("es-CO");
+    const hhmm = (s) => new Date(s * 1000).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    // ---------- Estado ----------
+    const aviones = new Map();   // hex -> avion
+    let sel = null;              // vuelo elegido: { hex, puntos: [{t, lon, lat, ft}], ruta, avion }
+    let verTierra = false, verNombres = true, satelite = false;
+    let siguiendo = false, vista3d = false;
+    let ultimaSenal = 0, opsEspera = 0;
+
+    // ---------- Colores por altitud (pies) ----------
+    const RAMPA_ALT = [[0, "#ff7a45"], [5000, "#ffb02e"], [10000, "#ffe14d"], [20000, "#7ef29d"], [30000, "#19d3e6"], [40000, "#7b8cff"]];
+    function colorAlt(ft) {
+        if (ft == null) return "#8a8f99";
+        if (ft <= 0) return RAMPA_ALT[0][1];
+        for (let i = 1; i < RAMPA_ALT.length; i++) {
+            if (ft <= RAMPA_ALT[i][0]) {
+                const [a0, c0] = RAMPA_ALT[i - 1], [a1, c1] = RAMPA_ALT[i], w = (ft - a0) / (a1 - a0);
+                const n = (c, s) => parseInt(c.slice(s, s + 2), 16);
+                const m = (s) => Math.round(n(c0, s) * (1 - w) + n(c1, s) * w).toString(16).padStart(2, "0");
+                return "#" + m(1) + m(3) + m(5);
+            }
+        }
+        return RAMPA_ALT[RAMPA_ALT.length - 1][1];
+    }
+
+    // ---------- Geodesia simple ----------
+    const RT = 6371008.8, rad = (g) => g * Math.PI / 180, grad = (r) => r * 180 / Math.PI;
+    function distM(a, b) {
+        const dlat = rad(b[1] - a[1]), dlon = rad(b[0] - a[0]);
+        const h = Math.sin(dlat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dlon / 2) ** 2;
+        return 2 * RT * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+    function avanzar(p, rumbo, m) {
+        const d = m / RT, th = rad(rumbo), la = rad(p[1]), lo = rad(p[0]);
+        const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(th));
+        const lo2 = lo + Math.atan2(Math.sin(th) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2));
+        return [grad(lo2), grad(la2)];
+    }
+    // arco de gran circulo entre dos puntos (lo que vuela un avion en linea "recta")
+    function granCirculo(a, b, n) {
+        const p1 = [rad(a[0]), rad(a[1])], p2 = [rad(b[0]), rad(b[1])], d = distM(a, b) / RT, out = [];
+        if (d < 1e-6) return [a, b];
+        for (let i = 0; i <= n; i++) {
+            const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+            const x = A * Math.cos(p1[1]) * Math.cos(p1[0]) + B * Math.cos(p2[1]) * Math.cos(p2[0]);
+            const y = A * Math.cos(p1[1]) * Math.sin(p1[0]) + B * Math.cos(p2[1]) * Math.sin(p2[0]);
+            const z = A * Math.sin(p1[1]) + B * Math.sin(p2[1]);
+            out.push([grad(Math.atan2(y, x)), grad(Math.atan2(z, Math.hypot(x, y)))]);
+        }
+        return out;
+    }
+
+    // Altura del terreno (m) cuando el relieve 3D esta prendido
+    const sueloEn = (p) => (vista3d && mapa.getTerrain() && mapa.queryTerrainElevation(p)) || 0;
+    const elevAvion = (a) => a.suelo ? sueloEn(a.pos) : Math.max((a.alt || 0) * 0.3048, sueloEn(a.pos));
+
+    // Posicion de un avion ahora: la ultima senal + lo que avanzo con su rumbo y velocidad
+    // (maximo 90 s). Al llegar una senal nueva se mezcla en 1,5 s para que no salte.
+    function posAhora(a, ahora) {
+        const dt = Math.min(90, Math.max(0, ahora - a.t0));
+        let p = [a.lon, a.lat];
+        if (a.gs && a.trk != null && !a.suelo) p = avanzar(p, a.trk, a.gs * 0.514444 * dt);
+        if (a.desde) {
+            const w = Math.min(1, (ahora - a.mezcla) / 1.5);
+            if (w >= 1) a.desde = null;
+            else p = [a.desde[0] + (p[0] - a.desde[0]) * w, a.desde[1] + (p[1] - a.desde[1]) * w];
+        }
+        return p;
+    }
+
+    // ---------- Datos en vivo ----------
+    function recibir(lista, fuente) {
+        const ahora = Date.now() / 1000;
+        lista.forEach((x) => {
+            if (!x.hex) return;
+            const t0 = ahora - (x.edad || 0);
+            let a = aviones.get(x.hex);
+            if (a && t0 <= a.t0 + 0.5) { a.visto = ahora; completar(a, x); return; }   // senal mas vieja que la que ya hay
+            if (!a) { a = { hex: x.hex, historia: [] }; aviones.set(x.hex, a); }
+            else { a.desde = a.pos || null; a.mezcla = ahora; }
+            completar(a, x);
+            Object.assign(a, { lat: x.lat, lon: x.lon, t0, visto: ahora, fuente });
+            ["alt", "suelo", "gs", "trk", "vr", "sq"].forEach((k) => { if (x[k] != null) a[k] = x[k]; });
+            const h = a.historia, u = h[h.length - 1];
+            if (!u || t0 - u.t > 4) { h.push({ t: t0, lon: x.lon, lat: x.lat, ft: a.suelo ? 0 : a.alt }); if (h.length > 600) h.shift(); }
+        });
+    }
+    function completar(a, x) {
+        ["cs", "r", "t", "cat", "emg", "pais"].forEach((k) => { if (x[k]) a[k] = x[k]; });
+    }
+    function limpiar() {
+        const ahora = Date.now() / 1000;
+        aviones.forEach((a, k) => { if (ahora - a.visto > 75 && (!sel || sel.hex !== k)) aviones.delete(k); });
+    }
+
+    async function pedirADSB() {
+        try {
+            const c = mapa.getCenter(), b = mapa.getBounds();
+            const radio = Math.min(250, distM([c.lng, c.lat], [b.getEast(), b.getNorth()]) / 1852);
+            const r = await fetch(`${API}/cerca?lat=${c.lat.toFixed(2)}&lon=${c.lng.toFixed(2)}&dist=${Math.max(20, radio).toFixed(0)}`);
+            const d = await r.json();
+            if (!d.ok) throw new Error(d.error);
+            recibir(d.aviones, d.fuente);
+            ultimaSenal = Date.now();
+        } catch (e) { /* la otra fuente sigue */ }
+        setTimeout(pedirADSB, CADA_ADSB);
+    }
+    async function pedirOpenSky() {
+        let espera = CADA_OPENSKY;
+        try {
+            const b = mapa.getBounds();
+            const r = await fetch(`${API}/opensky?lamin=${b.getSouth().toFixed(2)}&lomin=${b.getWest().toFixed(2)}&lamax=${b.getNorth().toFixed(2)}&lomax=${b.getEast().toFixed(2)}`);
+            const d = await r.json();
+            if (d.ok) { recibir(d.aviones, "OpenSky"); ultimaSenal = Date.now(); opsEspera = 0; }
+            else if (d.limite) espera = 5 * 60000;
+        } catch (e) { espera = Math.min(5 * 60000, (opsEspera = opsEspera ? opsEspera * 2 : 60000)); }
+        setTimeout(pedirOpenSky, espera);
+    }
+
+    // ---------- Mapa ----------
+    const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+    const mapa = new maplibregl.Map({
+        container: "mapa",
+        style: {
+            version: 8,
+            glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+            sources: {
+                base: { type: "raster", tileSize: 256, maxzoom: 16, tiles: [ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"], attribution: "Esri, HERE, Garmin, © OpenStreetMap" },
+                nombres: { type: "raster", tileSize: 256, maxzoom: 16, tiles: [ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"] },
+                sat: { type: "raster", tileSize: 256, maxzoom: 18, tiles: [ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}"], attribution: "Esri, Maxar, Earthstar Geographics" },
+                // relieve gratis (AWS Terrain Tiles, codificacion terrarium) para la vista 3D sobre los Andes
+                dem: { type: "raster-dem", tileSize: 256, maxzoom: 13, encoding: "terrarium", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"] }
+            },
+            layers: [
+                { id: "fondo", type: "background", paint: { "background-color": "#0b0f1c" } },
+                { id: "base", type: "raster", source: "base", paint: { "raster-brightness-max": 0.75 } },
+                { id: "sat", type: "raster", source: "sat", layout: { visibility: "none" }, paint: { "raster-brightness-max": 0.8, "raster-saturation": -0.2 } },
+                { id: "nombres", type: "raster", source: "nombres", paint: { "raster-opacity": 0.65 } }
+            ],
+            sky: { "sky-color": "#0b1a3a", "horizon-color": "#2a4a7a", "fog-color": "#0b0f1c", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.5, "fog-ground-blend": 0.6 }
+        },
+        center: [-74.1, 4.9], zoom: 6.2, maxPitch: 85, centerClampedToGround: false
+    });
+    mapa.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+
+    // Iconos de avion: un dibujo por color de altitud (nitidos y con borde oscuro)
+    // avion de pasajeros visto desde arriba: fuselaje, alas en flecha, motores y cola (nariz hacia arriba)
+    const SILUETA = "M50 2 C53.6 2 54.6 8 54.6 14 L54.6 35 L95 57.5 L95 64.5 L54.6 52.5 L54.6 79 L71 90.5 L71 96 L52.2 91.5 L50 98 L47.8 91.5 L29 96 L29 90.5 L45.4 79 L45.4 52.5 L5 64.5 L5 57.5 L45.4 35 L45.4 14 C45.4 8 46.4 2 50 2 Z " +
+        "M63.5 39.5 L70.5 39.5 L70.5 51.5 L63.5 51.5 Z M29.5 39.5 L36.5 39.5 L36.5 51.5 L29.5 51.5 Z";
+    function iconoAvion(color, borde, grueso) {
+        const n = 112, c = document.createElement("canvas");
+        c.width = c.height = n;
+        const x = c.getContext("2d"), p = new Path2D(SILUETA);
+        x.scale(n / 100, n / 100);
+        x.lineJoin = "round";
+        x.lineWidth = grueso || 6; x.strokeStyle = borde; x.stroke(p);
+        x.fillStyle = color; x.fill(p);
+        // brillo a lo largo del fuselaje para que se vea con volumen
+        const g = x.createLinearGradient(45, 0, 55, 0);
+        g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,.45)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = g;
+        x.fillRect(47.5, 8, 5, 78);
+        return x.getImageData(0, 0, n, n);
+    }
+    const CUBETAS = [["av0", 0], ["av1", 5000], ["av2", 10000], ["av3", 20000], ["av4", 30000], ["av5", 40000]];
+
+    mapa.on("error", (e) => console.warn("Mapa:", e && e.error && e.error.message));
+    mapa.on("load", () => {
+        CUBETAS.forEach(([id, ft]) => mapa.addImage(id, iconoAvion(colorAlt(ft), "#0b0f1c"), { pixelRatio: 2 }));
+        mapa.addImage("avg", iconoAvion("#9aa1ad", "#0b0f1c"), { pixelRatio: 2 });
+        mapa.addImage("ave", iconoAvion("#ff3b3b", "#ffffff"), { pixelRatio: 2 });
+        mapa.addImage("avsel", iconoAvion("#ffd23f", "#05070d", 8), { pixelRatio: 2 });   // el elegido: amarillo y mas grande
+        const vacio = () => ({ type: "FeatureCollection", features: [] });
+        ["aviones", "traza", "falta", "aeropuertos", "cortina", "sel"].forEach((s) => mapa.addSource(s, { type: "geojson", data: vacio() }));
+
+        mapa.addLayer({ id: "cortina", type: "fill-extrusion", source: "cortina", layout: { visibility: "none" },
+            paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.55 } });
+        mapa.addLayer({ id: "falta", type: "line", source: "falta", layout: { "line-cap": "round" },
+            paint: { "line-color": "#ffffff", "line-opacity": 0.55, "line-width": 1.6, "line-dasharray": [2, 3] } });
+        mapa.addLayer({ id: "traza-brillo", type: "line", source: "traza", layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 5, 10, 10, 18], "line-blur": 8, "line-opacity": 0.35 } });
+        mapa.addLayer({ id: "traza-borde", type: "line", source: "traza", layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": "#05070d", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 4, 10, 7] } });
+        mapa.addLayer({ id: "traza", type: "line", source: "traza", layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 5, 2.2, 10, 4.5] } });
+        mapa.addLayer({ id: "aeropuertos", type: "circle", source: "aeropuertos",
+            paint: { "circle-radius": 6, "circle-color": "#0b0f1c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } });
+        mapa.addLayer({ id: "aeropuertos-txt", type: "symbol", source: "aeropuertos",
+            layout: { "text-field": ["get", "txt"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top" },
+            paint: { "text-color": "#ffffff", "text-halo-color": "#0b0f1c", "text-halo-width": 2 } });
+        const TAM = ["case", ["==", ["get", "grande"], true], 1.25, ["==", ["get", "suelo"], true], 0.8, 1];
+        mapa.addLayer({ id: "aviones", type: "symbol", source: "aviones",
+            layout: {
+                "icon-image": ["case", ["==", ["get", "emg"], true], "ave", ["==", ["get", "suelo"], true], "avg",
+                    ["step", ["coalesce", ["get", "alt"], 0], "av0", 5000, "av1", 10000, "av2", 20000, "av3", 30000, "av4", 40000, "av5"]],
+                "icon-rotate": ["coalesce", ["get", "trk"], 0], "icon-rotation-alignment": "map", "icon-pitch-alignment": "map",
+                "icon-allow-overlap": true, "icon-ignore-placement": true,
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 4, ["*", 0.4, TAM], 8, ["*", 0.56, TAM], 12, ["*", 0.8, TAM]],
+                "symbol-sort-key": ["coalesce", ["get", "alt"], 0],
+                "text-field": ["case", ["==", ["get", "nombre"], true], ["get", "cs"], ""], "text-font": ["Noto Sans Bold"], "text-size": 10.5,
+                "text-offset": [0, 1.7], "text-anchor": "top", "text-optional": true
+            },
+            paint: { "text-color": "#dfe3ec", "text-halo-color": "#0b0f1c", "text-halo-width": 1.6 } });
+        mapa.addLayer({ id: "sel-avion", type: "symbol", source: "sel",
+            layout: { "icon-image": "avsel", "icon-rotate": ["coalesce", ["get", "trk"], 0], "icon-rotation-alignment": "map", "icon-pitch-alignment": "map",
+                "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 4, 0.62, 10, 1.1] } });
+
+        mapa.on("click", "aviones", (e) => elegir(e.features[0].properties.hex, false));
+        mapa.on("click", "sel-avion", () => { /* ya esta elegido */ });
+        mapa.on("mouseenter", "aviones", () => { mapa.getCanvas().style.cursor = "pointer"; });
+        mapa.on("mouseleave", "aviones", () => { mapa.getCanvas().style.cursor = ""; });
+        mapa.on("dragstart", () => { if (siguiendo && !vista3d) ponerSeguir(false); });
+
+        pedirADSB();
+        pedirOpenSky();
+        setInterval(limpiar, 10000);
+        setInterval(pintarListas, 2000);
+        requestAnimationFrame(cuadro);
+        const h = location.hash.slice(1).toLowerCase();
+        if (/^[0-9a-f]{6}$/.test(h)) esperarYElegir(h, 0);
+    });
+    function esperarYElegir(hex, n) {
+        if (aviones.has(hex)) elegir(hex, true);
+        else if (n < 12) setTimeout(() => esperarYElegir(hex, n + 1), 2500);
+    }
+
+    // ---------- Animacion: ~30 cuadros por segundo ----------
+    let ultimoCuadro = 0;
+    function cuadro(ms) {
+        requestAnimationFrame(cuadro);
+        if (ms - ultimoCuadro < 33) return;
+        ultimoCuadro = ms;
+        const ahora = Date.now() / 1000, feats = [];
+        aviones.forEach((a) => {
+            a.pos = posAhora(a, ahora);
+            if (a.suelo && !verTierra && !(sel && sel.hex === a.hex)) return;
+            if (sel && sel.hex === a.hex) return;   // el elegido va en su propia capa
+            feats.push({ type: "Feature", geometry: { type: "Point", coordinates: a.pos },
+                properties: { hex: a.hex, cs: a.cs || a.r || a.hex.toUpperCase(), alt: a.alt, trk: a.trk, suelo: !!a.suelo,
+                    emg: ["7500", "7600", "7700"].includes(a.sq) || (a.emg && a.emg !== "none"),
+                    grande: a.cat === "A5" || a.cat === "A4", nombre: verNombres } });
+        });
+        mapa.getSource("aviones").setData({ type: "FeatureCollection", features: feats });
+        const a = sel && aviones.get(sel.hex);
+        mapa.getSource("sel").setData({ type: "FeatureCollection", features: a ? [{ type: "Feature", geometry: { type: "Point", coordinates: a.pos }, properties: { trk: a.trk } }] : [] });
+        if (a) {
+            if (siguiendo || vista3d) seguirCamara(a);
+            if (ms - (sel.ultimoPanel || 0) > 1000) { sel.ultimoPanel = ms; pintarVuelo(); }
+        }
+        const hace = ultimaSenal ? Math.round((Date.now() - ultimaSenal) / 1000) : null;
+        $("puntoVivo").classList.toggle("mal", hace === null || hace > 40);
+        $("txtVivo").textContent = hace === null ? "Conectando…" : hace > 40 ? `Sin señal hace ${hace} s` : `En vivo · señal hace ${hace} s`;
+    }
+
+    // ---------- Listas del panel izquierdo ----------
+    function nombreAvion(a) { return a.cs || a.r || a.hex.toUpperCase(); }
+    function filaVuelo(a, extra) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "fila-vuelo";
+        b.innerHTML = `<svg class="ico" viewBox="0 0 100 100" style="transform:rotate(${a.trk || 0}deg)"><path d="${SILUETA}" fill="${a.suelo ? "#9aa1ad" : colorAlt(a.alt)}"/></svg>
+            <span><b>${esc(nombreAvion(a))}</b><small>${esc([a.t, a.r].filter(Boolean).join(" · ") || "ICAO " + a.hex.toUpperCase())}</small></span>
+            <span class="der">${extra}</span>`;
+        b.addEventListener("click", () => elegir(a.hex, true));
+        return b;
+    }
+    function pintarListas() {
+        const lista = [...aviones.values()].filter((a) => a.pos);
+        $("nAire").textContent = fmt(lista.filter((a) => !a.suelo).length);
+        $("nTierra").textContent = fmt(lista.filter((a) => a.suelo).length);
+        // El Dorado: aviones a menos de 60 km, bajos; sube = saliendo, baja = llegando
+        const cerca = lista.map((a) => ({ a, d: distM(a.pos, DORADO) / 1000 }))
+            .filter(({ a, d }) => d < 60 && (a.suelo ? d < 4 : (a.alt || 0) < 17000))
+            .sort((x, y) => x.d - y.d).slice(0, 7);
+        const dor = $("dorado");
+        dor.innerHTML = "";
+        if (!cerca.length) dor.innerHTML = `<p class="vacio">Ningún avión despegando o aterrizando en este momento.</p>`;
+        cerca.forEach(({ a, d }) => {
+            const est = a.suelo ? `<span class="etiqueta tierra">en tierra</span>`
+                : (a.vr || 0) < -250 ? `<span class="etiqueta llega">llegando</span>`
+                : (a.vr || 0) > 250 ? `<span class="etiqueta sale">saliendo</span>` : `<span class="etiqueta tierra">cerca</span>`;
+            dor.appendChild(filaVuelo(a, `${est}<br>${d.toFixed(0)} km`));
+        });
+        const altos = $("altos");
+        altos.innerHTML = "";
+        lista.filter((a) => !a.suelo && a.alt).sort((x, y) => y.alt - x.alt).slice(0, 5)
+            .forEach((a) => altos.appendChild(filaVuelo(a, `${fmt(a.alt)} ft<br>${a.gs ? fmt(a.gs * 1.852) + " km/h" : ""}`)));
+        buscarVuelos();
+    }
+    function buscarVuelos() {
+        const q = $("buscar").value.trim().toUpperCase().replace(/\s+/g, "");
+        const caja = $("resultados");
+        caja.innerHTML = "";
+        if (q.length < 2) return;
+        const hallados = [...aviones.values()].filter((a) => a.pos && [a.cs, a.r, a.hex.toUpperCase(), a.t].some((v) => v && v.toUpperCase().replace(/[\s-]/g, "").includes(q.replace(/-/g, "")))).slice(0, 6);
+        if (!hallados.length) { caja.innerHTML = `<p class="vacio">No hay ningún vuelo "${esc(q)}" en la zona del mapa. Aleja el mapa o espera la próxima señal.</p>`; return; }
+        hallados.forEach((a) => caja.appendChild(filaVuelo(a, a.suelo ? "en tierra" : `${fmt(a.alt || 0)} ft`)));
+    }
+    $("buscar").addEventListener("input", buscarVuelos);
+    $("buscar").addEventListener("keydown", (e) => { if (e.key === "Enter") { const b = $("resultados").querySelector("button"); if (b) b.click(); } });
+
+    // ---------- Vuelo elegido ----------
+    async function elegir(hex, volar) {
+        const a = aviones.get(hex);
+        if (!a) return;
+        sel = { hex, puntos: a.historia.slice(), ruta: null, avion: null, cargando: true };
+        history.replaceState(null, "", "#" + hex);
+        $("panelVuelo").hidden = false;
+        $("vFoto").className = "foto sin";
+        $("vFoto").style.backgroundImage = "";
+        $("vFoto").textContent = "Buscando foto…";
+        pintarVuelo();
+        pintarTraza();
+        if (volar) mapa.flyTo({ center: a.pos, zoom: Math.max(mapa.getZoom(), 7.5), duration: 1400 });
+        const yo = sel;
+        const pedir = (r) => fetch(API + r).then((x) => x.json()).catch(() => null);
+        const [tr, ru, av] = await Promise.all([
+            pedir(`/traza?hex=${hex}`),
+            a.cs ? pedir(`/ruta?callsign=${encodeURIComponent(a.cs)}`) : Promise.resolve(null),
+            pedir(`/avion?hex=${hex}`)
+        ]);
+        if (sel !== yo) return;
+        sel.cargando = false;
+        if (tr && tr.ok && tr.puntos.length) {
+            const desdeTraza = tr.puntos.map((p) => ({ t: p[0], lat: p[1], lon: p[2], ft: p[5] ? 0 : (p[3] != null ? p[3] * 3.28084 : null) }));
+            const ultimo = desdeTraza[desdeTraza.length - 1].t;
+            sel.puntos = desdeTraza.concat(sel.puntos.filter((p) => p.t > ultimo + 2));
+            sel.traza = true;
+        }
+        if (ru && ru.ok) sel.ruta = ru;
+        if (av && av.ok) sel.avion = av;
+        pintarFoto();
+        pintarTraza();
+        pintarVuelo();
+    }
+    function soltar() {
+        sel = null;
+        history.replaceState(null, "", location.pathname + location.search);
+        $("panelVuelo").hidden = true;
+        ponerSeguir(false);
+        salir3D();
+        ["traza", "falta", "aeropuertos", "cortina", "sel"].forEach((s) => mapa.getSource(s).setData({ type: "FeatureCollection", features: [] }));
+    }
+    $("vCerrar").addEventListener("click", soltar);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (vista3d) salir3D(); else if (sel) soltar(); } });
+
+    function pintarFoto() {
+        const f = $("vFoto"), av = sel.avion;
+        if (av && av.foto) {
+            f.className = "foto";
+            f.textContent = "";
+            f.style.backgroundImage = `url("${av.foto.replace(/"/g, "")}")`;
+            f.innerHTML = `<small>Foto: airport-data.com</small>`;
+        } else { f.className = "foto sin"; f.textContent = "Sin foto de este avión"; }
+    }
+
+    // recorrido de colores por altitud + lo que falta hasta el destino + cortina 3D
+    function pintarTraza() {
+        if (!sel) return;
+        const a = aviones.get(sel.hex), P = sel.puntos.slice();
+        if (a && a.pos) P.push({ t: Date.now() / 1000, lon: a.pos[0], lat: a.pos[1], ft: a.suelo ? 0 : a.alt });
+        const segs = [], muro = [];
+        for (let i = 1; i < P.length; i++) {
+            const p = P[i - 1], q = P[i];
+            if (distM([p.lon, p.lat], [q.lon, q.lat]) > 250000) continue;   // hueco sin senal: no unir
+            const ft = ((p.ft || 0) + (q.ft || 0)) / 2, c = colorAlt(ft);
+            segs.push({ type: "Feature", properties: { c }, geometry: { type: "LineString", coordinates: [[p.lon, p.lat], [q.lon, q.lat]] } });
+            // cortina: pared delgada desde el suelo hasta la altura del avion
+            const dx = q.lon - p.lon, dy = q.lat - p.lat, l = Math.hypot(dx, dy) || 1, k = 0.0012;
+            const nx = -dy / l * k, ny = dx / l * k;
+            muro.push({ type: "Feature", properties: { c, h: Math.max(0, ft * 0.3048 - sueloEn([p.lon, p.lat])) },
+                geometry: { type: "Polygon", coordinates: [[[p.lon - nx, p.lat - ny], [q.lon - nx, q.lat - ny], [q.lon + nx, q.lat + ny], [p.lon + nx, p.lat + ny], [p.lon - nx, p.lat - ny]]] } });
+        }
+        mapa.getSource("traza").setData({ type: "FeatureCollection", features: segs });
+        mapa.getSource("cortina").setData({ type: "FeatureCollection", features: muro });
+        const r = sel.ruta, aer = [];
+        if (r) {
+            [[r.origen, "origen"], [r.destino, "destino"]].forEach(([x]) => {
+                if (x && x.lat != null) aer.push({ type: "Feature", properties: { txt: `${x.iata || x.icao} · ${x.ciudad || ""}` }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
+            });
+        }
+        mapa.getSource("aeropuertos").setData({ type: "FeatureCollection", features: aer });
+        const falta = r && r.destino && r.destino.lat != null && a && a.pos && !a.suelo
+            ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: granCirculo(a.pos, [r.destino.lon, r.destino.lat], 64) } }] : [];
+        mapa.getSource("falta").setData({ type: "FeatureCollection", features: falta });
+    }
+
+    function pintarVuelo() {
+        if (!sel) return;
+        const a = aviones.get(sel.hex);
+        if (!a) return;
+        // agregar la senal nueva al recorrido
+        const u = sel.puntos[sel.puntos.length - 1];
+        if (a.t0 && (!u || a.t0 - u.t > 4)) { sel.puntos.push({ t: a.t0, lon: a.lon, lat: a.lat, ft: a.suelo ? 0 : a.alt }); pintarTraza(); }
+        else if (Math.random() < 0.2) pintarTraza();
+
+        const r = sel.ruta, av = sel.avion;
+        $("vCs").textContent = nombreAvion(a);
+        const linea = [r && r.aerolinea && r.aerolinea.nombre, r && r.iata && r.iata !== a.cs ? r.iata : null,
+            (av && av.tipo) || a.t].filter(Boolean);
+        $("vLinea").textContent = linea.join(" · ") || (sel.cargando ? "Buscando información…" : (a.pais ? "Registrado en " + a.pais : "Sin información de la aerolínea"));
+
+        // ruta: origen -> destino, cuanto lleva y cuanto falta
+        let htmlRuta = "";
+        if (r && r.origen && r.destino && r.destino.lat != null) {
+            const o = [r.origen.lon, r.origen.lat], d = [r.destino.lon, r.destino.lat];
+            const hecho = distM(o, a.pos) / 1000, falta = distM(a.pos, d) / 1000;
+            const pct = Math.max(0, Math.min(1, hecho / ((hecho + falta) || 1)));
+            const vel = (a.gs || 0) * 1.852;
+            let eta = "";
+            if (a.suelo) eta = falta < 5 ? "Llegó a su destino" : "En tierra";
+            else if (vel > 150) {
+                const min = falta / vel * 60 + (falta > 40 ? 8 : 2);   // + aproximacion y aterrizaje
+                eta = `Llega hacia las <b>${hhmm(Date.now() / 1000 + min * 60)}</b> · en ${min < 60 ? Math.round(min) + " min" : Math.floor(min / 60) + " h " + Math.round(min % 60) + " min"}`;
+            }
+            const inicio = sel.traza && sel.puntos.length ? hhmm(sel.puntos[0].t) : null;
+            htmlRuta = `
+                <div class="ruta-cods">
+                    <div><div class="cod">${esc(r.origen.iata || r.origen.icao)}</div><small>${esc(r.origen.ciudad || r.origen.nombre || "")}${inicio ? " · salió " + inicio : ""}</small></div>
+                    <div class="avioncito"><i data-lucide="plane"></i></div>
+                    <div><div class="cod der">${esc(r.destino.iata || r.destino.icao)}</div><small style="text-align:right">${esc(r.destino.ciudad || r.destino.nombre || "")}</small></div>
+                </div>
+                <div class="progreso"><span style="width:${(pct * 100).toFixed(1)}%"></span><i style="left:${(pct * 100).toFixed(1)}%"></i></div>
+                <div class="ruta-pie"><span><b>${fmt(hecho)} km</b> recorridos</span><span><b>${fmt(falta)} km</b> faltan</span></div>
+                ${eta ? `<div class="eta"><i data-lucide="clock-3"></i><span>${eta}</span></div>` : ""}`;
+        } else {
+            htmlRuta = `<div class="ruta-pie"><span>${sel.cargando ? "Buscando la ruta…" : "No se conoce la ruta de este vuelo (origen y destino)."}</span></div>` +
+                (sel.traza && sel.puntos.length ? `<div class="eta"><i data-lucide="plane-takeoff"></i><span>Despegó a las <b>${hhmm(sel.puntos[0].t)}</b> · lleva ${fmt(distanciaRecorrida() / 1000)} km</span></div>` : "");
+        }
+        if ($("vRuta").dataset.html !== htmlRuta) { $("vRuta").dataset.html = htmlRuta; $("vRuta").innerHTML = htmlRuta; lucide.createIcons(); }
+
+        const m = a.alt != null ? a.alt * 0.3048 : null, vr = a.vr || 0;
+        const vrTxt = a.suelo ? "—" : Math.abs(vr) < 150 ? "Nivelado" : (vr > 0 ? "Sube " : "Baja ") + fmt(Math.abs(vr)) + " ft/min";
+        $("vDatos").innerHTML = `
+            <div><small>Altitud</small><b>${a.suelo ? "En tierra" : a.alt != null ? fmt(a.alt) + " ft" : "—"}</b><em>${m != null && !a.suelo ? fmt(m) + " m sobre el mar" : ""}</em></div>
+            <div><small>Velocidad</small><b>${a.gs != null ? fmt(a.gs * 1.852) + " km/h" : "—"}</b><em>${a.gs != null ? fmt(a.gs) + " nudos" : ""}</em></div>
+            <div><small>Rumbo</small><b><svg class="brujula" viewBox="0 0 24 24" style="transform:rotate(${a.trk || 0}deg)"><path d="M12 2 L18 20 L12 16 L6 20 Z" fill="currentColor"/></svg>${a.trk != null ? Math.round(a.trk) + "°" : "—"}</b><em>${puntoCardinal(a.trk)}</em></div>
+            <div><small>Vertical</small><b>${vrTxt}</b><em>${a.suelo ? "" : vr > 150 ? "subiendo" : vr < -150 ? "bajando" : "en crucero"}</em></div>
+            <div><small>Avión</small><b>${esc((av && av.icao_tipo) || a.t || "—")}</b><em>${esc([(av && av.fabricante), (av && av.tipo)].filter(Boolean).join(" ") || "")}</em></div>
+            <div><small>Matrícula</small><b>${esc((av && av.matricula) || a.r || "—")}</b><em>${esc((av && av.operador) || a.pais || "")}</em></div>
+            <div><small>Squawk</small><b>${esc(a.sq || "—")}</b><em>${({ "7500": "secuestro", "7600": "sin radio", "7700": "emergencia" })[a.sq] || ""}</em></div>
+            <div><small>Código ICAO</small><b>${a.hex.toUpperCase()}</b><em>señal de ${esc(a.fuente || "")}</em></div>`;
+        pintarPerfil();
+        $("vNota").textContent = sel.traza ? "Recorrido desde el despegue según OpenSky Network, más las señales que llegan en vivo."
+            : sel.cargando ? "" : "OpenSky no tiene el recorrido completo; se dibuja desde que abriste la página.";
+    }
+    function distanciaRecorrida() {
+        let s = 0;
+        for (let i = 1; i < sel.puntos.length; i++) {
+            const p = sel.puntos[i - 1], q = sel.puntos[i], d = distM([p.lon, p.lat], [q.lon, q.lat]);
+            if (d < 250000) s += d;
+        }
+        return s;
+    }
+    function puntoCardinal(g) {
+        if (g == null) return "";
+        return ["hacia el norte", "hacia el noreste", "hacia el este", "hacia el sureste", "hacia el sur", "hacia el suroeste", "hacia el oeste", "hacia el noroeste"][Math.round(g / 45) % 8];
+    }
+
+    // Perfil: altitud (area de colores) y velocidad (linea) contra la hora
+    function pintarPerfil() {
+        const svg = $("vPerfil"), W = svg.clientWidth || 348, H = 120, m = { i: 34, d: 34, a: 8, b: 18 };
+        const P = sel.puntos.filter((p) => p.ft != null);
+        if (P.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Juntando datos…</text>`; $("vPerfilTxt").textContent = ""; return; }
+        const t0 = P[0].t, t1 = P[P.length - 1].t, maxFt = Math.max(5000, ...P.map((p) => p.ft));
+        // velocidad entre puntos (suavizada con los vecinos)
+        const vel = P.map((p, i) => {
+            const a = P[Math.max(0, i - 3)], b = P[Math.min(P.length - 1, i + 3)], dt = b.t - a.t;
+            return dt > 0 ? distM([a.lon, a.lat], [b.lon, b.lat]) / dt * 3.6 : null;
+        });
+        const maxV = Math.max(400, ...vel.filter((v) => v != null && v < 1300));
+        const x = (t) => m.i + (t - t0) / ((t1 - t0) || 1) * (W - m.i - m.d);
+        const y = (ft) => H - m.b - ft / maxFt * (H - m.a - m.b);
+        const yv = (v) => H - m.b - v / maxV * (H - m.a - m.b);
+        const pts = P.map((p) => `${x(p.t).toFixed(1)},${y(p.ft).toFixed(1)}`).join(" L");
+        const stops = RAMPA_ALT.map(([ft, c]) => `<stop offset="${(1 - Math.min(1, ft / maxFt)).toFixed(3)}" stop-color="${c}"/>`).reverse().join("");
+        const lv = P.map((p, i) => vel[i] != null && vel[i] < 1300 ? `${x(p.t).toFixed(1)},${yv(vel[i]).toFixed(1)}` : null).filter(Boolean).join(" ");
+        const marcas = [];
+        for (let k = 0; k <= 3; k++) { const t = t0 + (t1 - t0) * k / 3; marcas.push(`<text x="${x(t)}" y="${H - 4}" text-anchor="middle">${hhmm(t)}</text>`); }
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.innerHTML = `
+            <defs><linearGradient id="gAlt" x1="0" y1="${m.a}" x2="0" y2="${H - m.b}" gradientUnits="userSpaceOnUse">${stops}</linearGradient></defs>
+            <path d="M${x(t0)},${H - m.b} L${pts} L${x(t1)},${H - m.b} Z" fill="url(#gAlt)" opacity=".55"/>
+            <path d="M${pts}" fill="none" stroke="url(#gAlt)" stroke-width="2"/>
+            <polyline points="${lv}" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-opacity=".75" stroke-dasharray="3 2"/>
+            <text x="2" y="${m.a + 8}">${fmt(maxFt / 1000)}k ft</text><text x="2" y="${H - m.b}">0</text>
+            <text x="${W - 2}" y="${m.a + 8}" text-anchor="end">${fmt(maxV)} km/h</text>
+            ${marcas.join("")}
+            <circle cx="${x(t1)}" cy="${y(P[P.length - 1].ft)}" r="4" fill="#fff"/>`;
+        $("vPerfilTxt").textContent = "color = altitud · punteada = velocidad";
+    }
+
+    // ---------- Seguir, 3D y compartir ----------
+    function ponerSeguir(v) {
+        siguiendo = v;
+        $("aSeguir").classList.toggle("activo", v);
+    }
+    $("aSeguir").addEventListener("click", () => {
+        ponerSeguir(!siguiendo);
+        const a = sel && aviones.get(sel.hex);
+        if (siguiendo && a) mapa.easeTo({ center: a.pos, zoom: Math.max(mapa.getZoom(), 9), duration: 900 });
+    });
+    $("aLink").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(location.href); } catch (e) { /* sin portapapeles: el enlace queda en la barra */ }
+        $("copiado").hidden = false;
+        setTimeout(() => { $("copiado").hidden = true; }, 1800);
+    });
+
+    let rumboSuave = null;
+    function seguirCamara(a) {
+        if (!vista3d) { mapa.jumpTo({ center: a.pos }); return; }
+        const objetivo = a.trk || 0;
+        if (rumboSuave == null) rumboSuave = objetivo;
+        let d = objetivo - rumboSuave;
+        while (d > 180) d -= 360;
+        while (d < -180) d += 360;
+        rumboSuave += d * 0.05;
+        const elev = elevAvion(a);
+        try { mapa.jumpTo({ center: a.pos, bearing: rumboSuave, elevation: elev }); }
+        catch (e) { mapa.jumpTo({ center: a.pos, bearing: rumboSuave }); }
+        mapa.triggerRepaint();
+    }
+
+    // Avion 3D (three.js) volando a su altura real, con la cortina del recorrido debajo
+    let THREE = null, capa3d = null;
+    function armarAvion3D() {
+        const g = new THREE.Group();
+        const mat = (c, x) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.45, metalness: 0.3, side: THREE.DoubleSide }, x || {}));
+        const blanco = mat("#f4f6fa"), azul = mat("#2f86f6"), gris = mat("#9aa3b2");
+        // fuselaje a lo largo de x (adelante), alas en y, z arriba; medidas en metros (A320 ~ 38 m)
+        const fus = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 30, 20), blanco);
+        fus.rotation.z = Math.PI / 2; g.add(fus);
+        const nariz = new THREE.Mesh(new THREE.SphereGeometry(2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), blanco);
+        nariz.rotation.z = -Math.PI / 2; nariz.position.x = 15; nariz.scale.set(1, 1.6, 1); g.add(nariz);
+        const cola = new THREE.Mesh(new THREE.ConeGeometry(2, 7, 20), blanco);
+        cola.rotation.z = Math.PI / 2; cola.position.x = -18.5; g.add(cola);
+        const ala = new THREE.Shape();
+        ala.moveTo(3, 0); ala.lineTo(-4, 17); ala.lineTo(-6.5, 17); ala.lineTo(-4, 0); ala.lineTo(-4, -0.1);
+        const geoAla = new THREE.ExtrudeGeometry(ala, { depth: 0.5, bevelEnabled: false });
+        const a1 = new THREE.Mesh(geoAla, gris); a1.position.set(0, 1.5, -0.8); g.add(a1);
+        const a2 = new THREE.Mesh(geoAla, gris); a2.scale.y = -1; a2.position.set(0, -1.5, -0.8); g.add(a2);
+        const estab = new THREE.Shape();
+        estab.moveTo(0, 0); estab.lineTo(-3, 6.5); estab.lineTo(-4.8, 6.5); estab.lineTo(-4, 0);
+        const geoE = new THREE.ExtrudeGeometry(estab, { depth: 0.3, bevelEnabled: false });
+        const e1 = new THREE.Mesh(geoE, gris); e1.position.set(-15, 1, 0.5); g.add(e1);
+        const e2 = new THREE.Mesh(geoE, gris); e2.scale.y = -1; e2.position.set(-15, -1, 0.5); g.add(e2);
+        const deriva = new THREE.Shape();
+        deriva.moveTo(0, 0); deriva.lineTo(-4, 7); deriva.lineTo(-6.5, 7); deriva.lineTo(-6.5, 0);
+        const d = new THREE.Mesh(new THREE.ExtrudeGeometry(deriva, { depth: 0.4, bevelEnabled: false }), azul);
+        d.rotation.x = Math.PI / 2; d.position.set(-13, 0.2, 1.5); g.add(d);
+        [[5.5, 1], [5.5, -1]].forEach(([y, s]) => {
+            const mot = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1, 4, 16), azul);
+            mot.rotation.z = Math.PI / 2; mot.position.set(1.5, y * s, -1.6); g.add(mot);
+        });
+        const luz = (c, x, y, z) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), mat(c, { emissive: c, emissiveIntensity: 2 })); l.position.set(x, y, z); g.add(l); };
+        luz("#ff3030", -5.5, -17.2, -0.5); luz("#30ff60", -5.5, 17.2, -0.5); luz("#ffffff", -20, 0, 0.5);
+        g.rotation.order = "ZYX";   // primero cabeceo (nariz arriba/abajo), despues el rumbo
+        return g;
+    }
+    async function crearCapa3D() {
+        if (capa3d) return;
+        THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+        capa3d = {
+            id: "avion-3d", type: "custom", renderingMode: "3d",
+            onAdd(map, gl) {
+                this.camara = new THREE.Camera();
+                this.escena = new THREE.Scene();
+                this.escena.add(new THREE.AmbientLight(0xffffff, 1.4));
+                const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+                sol.position.set(-40, -30, 90);
+                this.escena.add(sol);
+                this.avion = armarAvion3D();
+                this.escena.add(this.avion);
+                this.dibujo = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+                this.dibujo.autoClear = false;
+            },
+            render(gl, args) {
+                const a = vista3d && sel && aviones.get(sel.hex);
+                if (!a || !a.pos) return;
+                const elev = elevAvion(a);
+                const mc = maplibregl.MercatorCoordinate.fromLngLat(a.pos, elev);
+                // el avion se agranda cuando se mira de lejos, para que siempre se vea
+                const k = mc.meterInMercatorCoordinateUnits() * Math.max(1.5, Math.pow(2, 13.2 - mapa.getZoom()));
+                this.avion.rotation.z = rad(90 - (a.trk || 0));
+                this.avion.rotation.x = 0;
+                this.avion.rotation.y = -Math.max(-0.25, Math.min(0.25, (a.vr || 0) / 6000));   // nariz arriba si sube
+                const matriz = (args && args.defaultProjectionData && args.defaultProjectionData.mainMatrix) || (args && args.modelViewProjectionMatrix) || args;
+                const m = new THREE.Matrix4().fromArray(matriz);
+                const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(k, -k, k));
+                this.camara.projectionMatrix = m.multiply(l);
+                this.dibujo.resetState();
+                this.dibujo.render(this.escena, this.camara);
+            }
+        };
+        mapa.addLayer(capa3d, "sel-avion");
+    }
+    async function entrar3D() {
+        const a = sel && aviones.get(sel.hex);
+        if (!a) return;
+        try { await crearCapa3D(); } catch (e) { $("vNota").textContent = "No se pudo cargar el modelo 3D: " + e.message; return; }
+        vista3d = true;
+        rumboSuave = a.trk || 0;
+        mapa.setTerrain({ source: "dem", exaggeration: 1 });
+        mapa.once("idle", pintarTraza);   // con el relieve cargado, la cortina se mide desde el suelo
+        ["cortina"].forEach((l) => mapa.setLayoutProperty(l, "visibility", "visible"));
+        mapa.setLayoutProperty("sel-avion", "visibility", "none");
+        $("a3d").classList.add("activo");
+        $("aviso3d").hidden = false;
+        $("aviso3dTxt").textContent = `Detrás de ${nombreAvion(a)} · ${a.suelo ? "en tierra" : fmt(a.alt || 0) + " ft"}`;
+        const elev = elevAvion(a);
+        try { mapa.jumpTo({ center: a.pos, zoom: 12.6, pitch: 72, bearing: rumboSuave, elevation: elev }); }
+        catch (e) { mapa.jumpTo({ center: a.pos, zoom: 12.6, pitch: 72, bearing: rumboSuave }); }
+    }
+    function salir3D() {
+        if (!vista3d) return;
+        vista3d = false;
+        mapa.setTerrain(null);
+        mapa.setLayoutProperty("cortina", "visibility", "none");
+        mapa.setLayoutProperty("sel-avion", "visibility", "visible");
+        $("a3d").classList.remove("activo");
+        $("aviso3d").hidden = true;
+        try { mapa.easeTo({ pitch: 0, bearing: 0, zoom: 8, elevation: 0, duration: 1000 }); }
+        catch (e) { mapa.easeTo({ pitch: 0, bearing: 0, zoom: 8, duration: 1000 }); }
+    }
+    $("a3d").addEventListener("click", () => vista3d ? salir3D() : entrar3D());
+    $("salir3d").addEventListener("click", salir3D);
+    setInterval(() => {
+        const a = vista3d && sel && aviones.get(sel.hex);
+        if (a) $("aviso3dTxt").textContent = `Detrás de ${nombreAvion(a)} · ${a.suelo ? "en tierra" : fmt(a.alt || 0) + " ft"} · ${a.gs ? fmt(a.gs * 1.852) + " km/h" : ""}`;
+    }, 1000);
+
+    // ---------- Opciones ----------
+    $("chipTierra").addEventListener("click", () => { verTierra = !verTierra; $("chipTierra").classList.toggle("activo", verTierra); });
+    $("chipNombres").addEventListener("click", () => { verNombres = !verNombres; $("chipNombres").classList.toggle("activo", verNombres); });
+    $("chipSat").addEventListener("click", () => {
+        satelite = !satelite;
+        $("chipSat").classList.toggle("activo", satelite);
+        mapa.setLayoutProperty("sat", "visibility", satelite ? "visible" : "none");
+        mapa.setLayoutProperty("base", "visibility", satelite ? "none" : "visible");
+    });
+
+    lucide.createIcons();
+})();
+</script>
+<script src="../../marca/pie.js?v=3" defer></script>
+</body>
+</html>

@@ -84,6 +84,26 @@
     .top li:hover { color: var(--serie-1); }
     .top ol { margin: 4px 0 0; padding-left: 18px; }
     .top small { color: var(--tenue); }
+    /* mapa de calor de demanda (paradero x hora) */
+    .demanda-sentidos { flex-wrap: wrap; }
+    .demanda-sentidos button { flex: 1 1 45%; }
+    .calor svg { display: block; width: 100%; height: auto; }
+    .calor text { font-size: 9.5px; fill: var(--tinta-2); font-family: "Inter", sans-serif; }
+    .calor text.hh { fill: var(--tenue); }
+    .calor rect.celda { cursor: pointer; }
+    .calor rect.celda:hover { stroke: #1f2226; stroke-width: 1.2; }
+    .calor .fila-nombre { cursor: pointer; }
+    .calor .fila-nombre:hover { fill: var(--serie-1); }
+    .calor-rampa { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: 11px; color: var(--tinta-2); }
+    .calor-rampa i { flex: 1; height: 8px; border-radius: 4px; }
+    .demanda-bus { display: flex; gap: 6px; align-items: stretch; }
+    .demanda-bus select { flex: 1; min-width: 0; }
+    .demanda-bus .btn { padding: 0 8px; }
+    .demanda-bus .btn:disabled { opacity: .35; cursor: default; }
+    .demanda-bus .btn svg { width: 16px; height: 16px; }
+    .demanda-mapa { margin: 8px 0 0; padding: 7px 9px; border-radius: 8px; background: #fff8d6; font-size: 11.5px; color: var(--tinta); }
+    .como-demanda { margin-top: 10px; font-size: 11.5px; color: var(--tinta-2); line-height: 1.5; }
+    .como-demanda summary { cursor: pointer; color: var(--serie-1); font-weight: 600; }
 
     /* ---------- Pasos, guia, pestanas ---------- */
     .panel { padding-bottom: 110px; }
@@ -238,6 +258,7 @@
 <img class="logo-sinergia" src="../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA" style="height:24px;width:auto;max-width:none;max-height:none;flex:none;margin-left:12px;display:block"></span>
     <span><small>Geodata de Bogotá · Movilidad</small><strong>Rutas y buses del SITP</strong></span>
     <nav>
+        <a href="DemandaSITP.html"><i data-lucide="flame"></i> Pulso del SITP</a>
         <a href="EnVivo.html"><i data-lucide="radio"></i> En vivo</a>
         <a href="Movilidad.html"><i data-lucide="arrow-left"></i> Volver al visor</a>
         <a class="primario" href="../../Index.html"><i data-lucide="house"></i> Inicio</a>
@@ -366,6 +387,7 @@
         <div class="pestanas" role="tablist">
             <button type="button" class="activo" data-pestana="buses" id="pestanaBuses">Buses</button>
             <button type="button" data-pestana="datos">Datos del día</button>
+            <button type="button" data-pestana="demanda">Demanda por bus</button>
         </div>
         <div id="pestanaContBuses">
             <p class="nota-lista">Ordenados por la hora en que salieron. Toca uno para ver su recorrido.</p>
@@ -373,6 +395,9 @@
         </div>
         <div id="pestanaContDatos" hidden>
             <section id="resumenRuta"></section>
+        </div>
+        <div id="pestanaContDemanda" hidden>
+            <section id="demandaRuta"></section>
         </div>
     </section>
     </div>
@@ -497,7 +522,7 @@
 
     mapa.on("load", () => {
         if (mapa.getLayer("building-3d")) mapa.setLayoutProperty("building-3d", "visibility", "none");
-        ["ruta-oficial", "paraderos-ruta", "trazo", "paradas", "buses"].forEach((s) => mapa.addSource(s, { type: "geojson", data: vacio() }));
+        ["ruta-oficial", "paraderos-ruta", "demanda-linea", "demanda", "trazo", "paradas", "buses"].forEach((s) => mapa.addSource(s, { type: "geojson", data: vacio() }));
 
         // trazado oficial de la ruta por las calles (GTFS)
         mapa.addLayer({ id: "ruta-oficial-borde", type: "line", source: "ruta-oficial",
@@ -512,6 +537,21 @@
                 "circle-color": "#2a78d6", "circle-opacity": ["case", ["get", "atenuado"], 0.12, 0.4],
                 "circle-stroke-color": "#ffffff", "circle-stroke-width": 1
             } });
+        // demanda por bus: la ruta pintada como mapa de calor y los paraderos pegados a ella
+        mapa.addLayer({ id: "demanda-linea-borde", type: "line", source: "demanda-linea", layout: { visibility: "none", "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": "#1f2226", "line-width": 9, "line-opacity": 0.55 } });
+        mapa.addLayer({ id: "demanda-linea", type: "line", source: "demanda-linea", layout: { visibility: "none", "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": ["get", "c"], "line-width": 6 } });
+        mapa.addLayer({ id: "demanda", type: "circle", source: "demanda", layout: { visibility: "none" },
+            paint: {
+                "circle-radius": ["interpolate", ["linear"], ["get", "n"], 0, 3.5, 5, 6, 30, 10, 150, 15],
+                "circle-color": ["get", "c"],
+                "circle-stroke-color": "#1f2226", "circle-stroke-width": 1.2
+            } });
+        mapa.addLayer({ id: "demanda-num", type: "symbol", source: "demanda", minzoom: 13.5, layout: { visibility: "none",
+                "text-field": ["case", [">", ["get", "n"], 0], ["to-string", ["get", "n"]], ""],
+                "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 1.6] },
+            paint: { "text-color": "#1f2226", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
         // viaje elegido
         mapa.addLayer({ id: "trazo-borde", type: "line", source: "trazo", filter: ["!", ["get", "salto"]],
             layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": 7 } });
@@ -559,7 +599,14 @@
             new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
                 `<b>${escapar(p.nombre)}</b>${escapar(p.localidad)} · paradero ${escapar(p.cod)}<br>${fmt(p.n)} pasajes en el día`).addTo(mapa);
         });
-        ["buses", "paradas", "paraderos-ruta"].forEach((id) => {
+        mapa.on("click", "demanda", (e) => {
+            if (mapa.queryRenderedFeatures(e.point, { layers: ["buses", "paradas"] }).length) return;
+            const p = e.features[0].properties, cuando = $("demCuando");
+            new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
+                `<b>${p.num}. ${escapar(p.nombre)}</b>${escapar(p.localidad)} · paradero ${escapar(p.cod)}<br>
+                 ${fmt(p.n)} se subieron · ${escapar(cuando ? cuando.textContent.replace(/^En el mapa: /, "") : "")}`).addTo(mapa);
+        });
+        ["buses", "paradas", "paraderos-ruta", "demanda"].forEach((id) => {
             mapa.on("mouseenter", id, () => mapa.getCanvas().style.cursor = "pointer");
             mapa.on("mouseleave", id, () => mapa.getCanvas().style.cursor = "");
         });
@@ -917,6 +964,8 @@
 
         pintarParaderosRuta();
         pintarResumen();
+        armarDemanda();
+        pintarDemanda();
         pintarBuses();
         vista("ruta");
         const rango = $("rangoTiempo");
@@ -935,7 +984,9 @@
         cerrarBus();
         $("listaBuses").innerHTML = "";
         $("barraTiempo").hidden = true;
-        if (mapa.getSource("buses")) ["ruta-oficial", "paraderos-ruta", "trazo", "paradas", "buses"].forEach((s) => mapa.getSource(s).setData(vacio()));
+        if (mapa.getSource("buses")) ["ruta-oficial", "paraderos-ruta", "demanda-linea", "demanda", "trazo", "paradas", "buses"].forEach((s) => mapa.getSource(s).setData(vacio()));
+        demanda = null;
+        vistaDem = null;
     }
 
     function pintarParaderosRuta() {
@@ -963,6 +1014,15 @@
         document.querySelectorAll(".pestanas button").forEach((b) => b.classList.toggle("activo", b.dataset.pestana === cual));
         $("pestanaContBuses").hidden = cual !== "buses";
         $("pestanaContDatos").hidden = cual !== "datos";
+        $("pestanaContDemanda").hidden = cual !== "demanda";
+        // en Demanda por bus la ruta se pinta con la gente que se sube, y solo se ve el bus elegido
+        if (mapa.getLayer("demanda")) {
+            const ver = cual === "demanda";
+            ["demanda-linea-borde", "demanda-linea", "demanda", "demanda-num"].forEach((l) => mapa.setLayoutProperty(l, "visibility", ver ? "visible" : "none"));
+            mapa.setLayoutProperty("paraderos-ruta", "visibility", ver ? "none" : "visible");
+            colDem = -2;
+            if (ruta) fijarTiempo(tiempo);
+        }
     }
 
     // ---------- Resumen de la ruta (tiles + graficas + paraderos top) ----------
@@ -1035,6 +1095,255 @@
         if (conClic) cont.querySelectorAll("[data-h]").forEach((r) => r.addEventListener("click", () => { pausar(); fijarTiempo(Number(r.dataset.h) * 3600 + 1800); }));
     }
 
+    // ---------- Demanda por bus: cuanta gente se sube en cada paradero, viaje por viaje ----------
+    // Cada pasaje TuLlave es una persona que se sube (en el SITP zonal no se valida al bajar).
+    // Los paraderos de la ruta (todos donde alguien se subio ese dia) se pegan al trazado oficial
+    // de cada sentido y se ordenan como los recorre el bus.
+    const RAMPA_DEMANDA = ["#fff3ad", "#f5c400", "#eb6834", "#c4302b", "#5c1120"];
+    let demanda = null, sentidoDem = null, busDem = null, colDem = -2, vistaDem = null;
+
+    function colorDemanda(v, max) {
+        if (!v) return "#d9d8d0";
+        // raiz cuadrada: asi los valores pequenos tambien se distinguen
+        const x = Math.min(1, Math.sqrt(v / max)) * (RAMPA_DEMANDA.length - 1);
+        const i = Math.min(RAMPA_DEMANDA.length - 2, Math.floor(x)), f = x - i;
+        const a = RAMPA_DEMANDA[i], b = RAMPA_DEMANDA[i + 1];
+        const canal = (k) => Math.round(parseInt(a.substr(k, 2), 16) * (1 - f) + parseInt(b.substr(k, 2), 16) * f);
+        return `rgb(${canal(1)},${canal(3)},${canal(5)})`;
+    }
+    const hhmm = (s) => `${Math.floor(s / 3600) % 24}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}`;
+    const verDemanda = () => !$("pestanaContDemanda").hidden && !!demanda;
+    const unBus = () => verDemanda() && busDem && busDem !== "todos";
+
+    function armarDemanda() {
+        const regs = [], peso = {};
+        Object.keys(ruta.viajes).forEach((b) => ruta.viajes[b].forEach((v, iv) => v.paradas.forEach((p) => {
+            if (!paraderos[p.cod]) return;
+            const k = v.tr ? ruta.trazados.indexOf(v.tr) + "-" + v.parte : null;
+            regs.push({ b, iv, k, cod: p.cod, n: p.n, t: p.iniS, m: v.tr ? p.m : (p.eje == null ? null : p.eje), tr: v.tr, nombre: v.sentido });
+            if (k) { const w = peso[p.cod] || (peso[p.cod] = {}); w[k] = (w[k] || 0) + p.n; }
+        })));
+        // pasajes de viajes que no quedaron sobre el trazado: al sentido donde mas sube gente en ese paradero
+        regs.forEach((r) => {
+            if (r.k) return;
+            const ks = Object.entries(peso[r.cod] || {}).sort((a, b) => b[1] - a[1]);
+            if (ks.length) { r.k = ks[0][0]; r.m = null; } else r.k = "x";
+        });
+        const sentidos = {};
+        regs.forEach((r) => {
+            const s = sentidos[r.k] || (sentidos[r.k] = { k: r.k, nombre: "", tr: null, total: 0, ms: {} });
+            s.total += r.n;
+            if (r.tr && !s.tr) { s.tr = r.tr; s.nombre = r.nombre; }
+            const ms = s.ms[r.cod] || (s.ms[r.cod] = []);
+            if (r.m != null) ms.push(r.m);
+        });
+        const mediana = (xs) => { const o = xs.slice().sort((a, b) => a - b); return o.length ? o[o.length >> 1] : Infinity; };
+        const lista = Object.values(sentidos).sort((a, b) => b.total - a.total);
+        const usados = new Set();
+        lista.forEach((s, i) => {
+            if (s.k === "x") s.nombre = ruta.trazados.length ? "Sin sentido claro" : "Toda la ruta";
+            if (!s.nombre || usados.has(s.nombre)) s.nombre = "Sentido " + (i + 1);
+            usados.add(s.nombre);
+            // snapping: cada paradero queda sobre el trazado del sentido, en su posicion de recorrido
+            s.paraderos = Object.entries(s.ms).map(([cod, ms]) => {
+                const m = mediana(ms);
+                return { cod, m, c: s.tr && isFinite(m) ? puntoEn(s.tr, m) : paraderos[cod].c };
+            }).sort((a, b) => a.m - b.m);
+            s.fila = {};
+            s.paraderos.forEach((p, j) => { s.fila[p.cod] = j; });
+        });
+        const horas = regs.map((r) => Math.floor(r.t / 3600) % 24);
+        const buses = Object.keys(ruta.viajes).sort((a, b) => ruta.viajes[a][0].ini - ruta.viajes[b][0].ini);
+        demanda = { regs, sentidos: lista, buses, h0: Math.min(...horas), h1: Math.max(...horas) };
+        busDem = buses[0];   // siempre arranca con el primer bus del dia
+        sentidoDem = mejorSentido();
+        colDem = -2;
+    }
+
+    // sentido donde el bus elegido subio mas gente
+    function mejorSentido() {
+        const t = {};
+        demanda.regs.forEach((r) => { if (busDem === "todos" || r.b === busDem) t[r.k] = (t[r.k] || 0) + r.n; });
+        const ks = Object.entries(t).sort((a, b) => b[1] - a[1]);
+        return ks.length ? ks[0][0] : (demanda.sentidos[0] || {}).k;
+    }
+
+    // filas (paraderos) x columnas (viajes del bus, o horas si son todos los buses)
+    function calcularVista() {
+        const s = demanda.sentidos.find((x) => x.k === sentidoDem) || demanda.sentidos[0];
+        const regs = demanda.regs.filter((r) => r.k === s.k && (busDem === "todos" || r.b === busDem));
+        let cols, colDe;
+        if (busDem === "todos") {
+            cols = [];
+            for (let h = demanda.h0; h <= demanda.h1; h++)
+                cols.push({ ini: h * 3600, fin: h * 3600 + 3599, corto: h + "h", largo: `${horaTxt(h)} a ${horaTxt((h + 1) % 24)}` });
+            colDe = (r) => Math.floor(r.t / 3600) % 24 - demanda.h0;
+        } else {
+            const vs = ruta.viajes[busDem];
+            const ivs = [...new Set(regs.map((r) => r.iv))].sort((a, b) => a - b);
+            cols = ivs.map((iv) => ({ iv, ini: vs[iv].ini, fin: vs[iv].fin, corto: hhmm(vs[iv].ini),
+                                      largo: `Viaje ${iv + 1}: ${hora(vs[iv].ini)} a ${hora(vs[iv].fin)}` }));
+            colDe = (r) => ivs.indexOf(r.iv);
+        }
+        const celdas = s.paraderos.map(() => Array(cols.length).fill(0));
+        regs.forEach((r) => { const j = colDe(r); if (j >= 0 && j < cols.length) celdas[s.fila[r.cod]][j] += r.n; });
+        const porCol = cols.map((_, j) => celdas.reduce((t, f) => t + f[j], 0));
+        const porFila = celdas.map((f) => f.reduce((t, n) => t + n, 0));
+        return { s, cols, celdas, porCol, porFila, total: porFila.reduce((t, n) => t + n, 0),
+                 max: Math.max(1, ...celdas.flat()) };
+    }
+
+    function pintarDemanda() {
+        const cont = $("demandaRuta");
+        if (!demanda || !demanda.sentidos.length) {
+            cont.innerHTML = `<div class="vacio">Esta ruta no tiene pasajes en paraderos ubicados ese día.</div>`;
+            return;
+        }
+        const v = vistaDem = calcularVista();
+        const { s, cols, celdas } = v;
+        const nombre = (cod) => (paraderos[cod] || {}).nombre || cod;
+        const corto = (t) => (t.length > 21 ? t.slice(0, 20) + "…" : t);
+        const info = (b) => indice.porBus[b] || {};
+        const todos = busDem === "todos";
+        const iBus = demanda.buses.indexOf(busDem);
+
+        // tiles
+        const jPico = v.porCol.indexOf(Math.max(...v.porCol, 0));
+        const iPico = v.porFila.indexOf(Math.max(...v.porFila, 0));
+        const tiles = cols.length ? `
+            <div class="tiles">
+                <div class="tile"><b>${fmt(v.total)}</b><span>se subieron${todos ? "" : " a este bus"} en este sentido</span></div>
+                <div class="tile"><b>${fmt(cols.length)}</b><span>${todos ? "horas con pasajes" : "viajes en este sentido"}</span></div>
+                <div class="tile"><b>${escapar(cols[jPico].corto)}</b><span>${todos ? "hora" : "viaje"} con más gente (${fmt(v.porCol[jPico])})</span></div>
+                <div class="tile"><b title="${escapar(nombre(s.paraderos[iPico].cod))}">${escapar(corto(nombre(s.paraderos[iPico].cod)))}</b><span>paradero donde más se suben (${fmt(v.porFila[iPico])})</span></div>
+            </div>` : "";
+
+        // mapa de calor
+        const izq = 122, arriba = 16, alto = 13, ancho = Math.min(28, (330 - izq) / Math.max(1, cols.length));
+        const W = izq + ancho * cols.length + 2, H = arriba + s.paraderos.length * alto + 4;
+        let svg = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="Gente que se sube por paradero y ${todos ? "hora" : "viaje"}">`;
+        const salto = ancho < 15 ? 2 : 1;
+        cols.forEach((c, j) => {
+            if (j % salto === 0) svg += `<text class="hh" x="${izq + (j + 0.5) * ancho}" y="10" text-anchor="middle">${escapar(c.corto)}</text>`;
+        });
+        s.paraderos.forEach((p, i) => {
+            const y = arriba + i * alto;
+            svg += `<text class="fila-nombre" data-i="${i}" x="${izq - 4}" y="${y + alto - 3.5}" text-anchor="end">${i + 1}. ${escapar(corto(nombre(p.cod)))}` +
+                   `<title>${escapar(nombre(p.cod))} · ${fmt(v.porFila[i])} se subieron</title></text>`;
+            cols.forEach((c, j) => {
+                svg += `<rect class="celda" data-i="${i}" data-j="${j}" x="${izq + j * ancho + 0.5}" y="${y + 0.5}" width="${ancho - 1}" height="${alto - 1}" rx="1.5" fill="${celdas[i][j] ? colorDemanda(celdas[i][j], v.max) : "#efeee8"}">` +
+                       `<title>${escapar(nombre(p.cod))} · ${escapar(c.largo)} · ${fmt(celdas[i][j])} se subieron</title></rect>`;
+            });
+        });
+        svg += `<rect id="demCol" x="0" y="${arriba - 1}" width="${ancho}" height="${s.paraderos.length * alto + 2}" fill="none" stroke="#1f2226" stroke-width="1.5" rx="2" visibility="hidden"/></svg>`;
+
+        const opciones = demanda.buses.map((b) => {
+            const vs = ruta.viajes[b];
+            return `<option value="${escapar(b)}"${b === busDem ? " selected" : ""}>${escapar(info(b).placa || "Sin placa")} · ${hora(vs[0].ini)} a ${hora(vs[vs.length - 1].fin)}</option>`;
+        }).join("") + `<option value="todos"${todos ? " selected" : ""}>Todos los buses (por hora)</option>`;
+
+        cont.innerHTML = `
+            <div class="resumen">
+                <div class="campo"><span>Bus${todos ? "" : ` (${iBus + 1} de ${demanda.buses.length}, en el orden en que salieron)`}</span>
+                    <div class="demanda-bus">
+                        <button type="button" class="btn" id="busDemAnt" aria-label="Bus anterior" ${iBus <= 0 ? "disabled" : ""}><i data-lucide="chevron-left"></i></button>
+                        <select id="selBusDem">${opciones}</select>
+                        <button type="button" class="btn" id="busDemSig" aria-label="Bus siguiente" ${todos || iBus >= demanda.buses.length - 1 ? "disabled" : ""}><i data-lucide="chevron-right"></i></button>
+                    </div></div>
+                ${demanda.sentidos.length > 1 ? `<div class="segmento demanda-sentidos">${demanda.sentidos.map((x) =>
+                    `<button type="button" data-k="${x.k}" class="${x.k === s.k ? "activo" : ""}">${escapar(x.nombre)}</button>`).join("")}</div>` : ""}
+                ${tiles}
+                ${cols.length ? `
+                <div class="grafica calor">
+                    <div class="titulo">Gente que se sube, por paradero y ${todos ? "hora" : "viaje"}</div>
+                    <div class="nota">De arriba abajo, en el orden en que pasa la ruta. Toca una casilla para ver ese ${todos ? "momento" : "viaje"} en el mapa.</div>
+                    <div class="calor-rampa">0 <i style="background:linear-gradient(90deg,#efeee8,${RAMPA_DEMANDA.join(",")})"></i> ${fmt(v.max)} personas</div>
+                    ${svg}
+                </div>
+                <p class="demanda-mapa" id="demCuando"></p>` : `<div class="vacio">Este bus no hizo viajes en este sentido. Prueba el otro sentido.</div>`}
+                <details class="como-demanda">
+                    <summary>¿Cómo se lee?</summary>
+                    <p>Cada casilla es la gente que pagó con TuLlave en ese paradero${todos ? " en esa hora, en todos los buses de la ruta" : " en ese viaje del bus"}.
+                       Es gente que <b>se sube</b>: en el SITP zonal no se valida al bajar, así que no se sabe dónde se baja.</p>
+                    <p>Los paraderos son los de la capa oficial de TransMilenio donde alguien se subió a esta ruta ese día, pegados al
+                       recorrido oficial (GTFS) y en su orden. Una casilla gris claro es un paradero donde nadie se subió a ese bus.</p>
+                    <p>En el mapa, la ruta se pinta con la gente que se sube en cada paradero del viaje que marca la barra de abajo:
+                       dale play para ver al bus y su demanda viaje tras viaje.</p>
+                </details>
+            </div>`;
+        iconos();
+        const elegirBusDem = (b) => {
+            busDem = b;
+            sentidoDem = mejorSentido();
+            colDem = -2;
+            pintarDemanda();
+            const c = vistaDem.cols[0];
+            pausar();
+            if (c) fijarTiempo(busDem === "todos" ? Math.max(c.ini, Math.min(tiempo, vistaDem.cols[vistaDem.cols.length - 1].fin)) : c.ini + 60);
+            else fijarTiempo(tiempo);
+        };
+        $("selBusDem").addEventListener("change", (e) => elegirBusDem(e.target.value));
+        $("busDemAnt").addEventListener("click", () => elegirBusDem(demanda.buses[Math.max(0, iBus - 1)]));
+        $("busDemSig").addEventListener("click", () => elegirBusDem(demanda.buses[Math.min(demanda.buses.length - 1, iBus + 1)]));
+        cont.querySelectorAll(".demanda-sentidos button").forEach((b) => b.addEventListener("click", () => {
+            sentidoDem = b.dataset.k;
+            colDem = -2;
+            pintarDemanda();
+            fijarTiempo(tiempo);
+        }));
+        cont.querySelectorAll(".calor [data-i]").forEach((el) => el.addEventListener("click", () => {
+            const p = vistaDem.s.paraderos[Number(el.dataset.i)];
+            if (el.dataset.j != null) {
+                const c = vistaDem.cols[Number(el.dataset.j)];
+                pausar();
+                fijarTiempo(busDem === "todos" ? c.ini + 1800 : c.ini + 60);
+            }
+            if (p) mapa.flyTo({ center: p.c, zoom: Math.max(mapa.getZoom(), 15), duration: 900 });
+        }));
+        colDem = -2;
+        tiempoDemanda(tiempo);
+    }
+
+    // la barra de tiempo manda: que viaje (u hora) se pinta en el mapa y que columna se marca
+    function tiempoDemanda(t) {
+        if (!verDemanda() || !vistaDem) return;
+        const cols = vistaDem.cols;
+        let j = cols.findIndex((c) => t >= c.ini - 120 && t <= c.fin + 120);
+        if (j === colDem) return;
+        colDem = j;
+        pintarMapaDemanda(j);
+        const marca = $("demCol");
+        if (marca) {
+            marca.setAttribute("visibility", j >= 0 ? "visible" : "hidden");
+            if (j >= 0) marca.setAttribute("x", 122 + j * Number(marca.getAttribute("width")));
+        }
+    }
+
+    // ruta pintada como mapa de calor: cada pedazo entre paraderos toma el color de la gente que se subio al inicio
+    function pintarMapaDemanda(j) {
+        const v = vistaDem, s = v.s;
+        const vals = s.paraderos.map((_, i) => (j >= 0 ? v.celdas[i][j] : v.porFila[i]));
+        const max = j >= 0 ? v.max : Math.max(1, ...v.porFila);
+        const puntos = s.paraderos.map((p, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: p.c },
+            properties: { cod: p.cod, num: i + 1, n: vals[i], c: colorDemanda(vals[i], max),
+                          nombre: (paraderos[p.cod] || {}).nombre || p.cod, localidad: (paraderos[p.cod] || {}).localidad || "" } }));
+        const lineas = [];
+        for (let i = 0; i < s.paraderos.length - 1; i++) {
+            const a = s.paraderos[i], b = s.paraderos[i + 1];
+            let coords = null;
+            if (s.tr && isFinite(a.m) && isFinite(b.m) && b.m > a.m) coords = subTrazado(s.tr, a.m, b.m);
+            else if (!s.tr && distancia(a.c, b.c) < 3000) coords = [a.c, b.c];
+            if (coords) lineas.push({ type: "Feature", geometry: { type: "LineString", coordinates: coords },
+                                      properties: { n: vals[i], c: colorDemanda(vals[i], max) } });
+        }
+        mapa.getSource("demanda").setData({ type: "FeatureCollection", features: puntos });
+        mapa.getSource("demanda-linea").setData({ type: "FeatureCollection", features: lineas });
+        const cuando = $("demCuando");
+        if (cuando) cuando.textContent = j >= 0
+            ? `En el mapa: ${v.cols[j].largo} · ${fmt(v.porCol[j])} se subieron.`
+            : `En el mapa: ${busDem === "todos" ? "todo el día" : "todos los viajes del bus"} en este sentido (la barra de tiempo no está en ${busDem === "todos" ? "una hora con pasajes" : "un viaje de este bus"}).`;
+    }
+
     // ---------- Lista de buses ----------
     function pintarBuses() {
         const cont = $("listaBuses");
@@ -1086,6 +1395,7 @@
         const feats = [];
         Object.keys(ruta.viajes).forEach((id) => {
             if (soloBus && id !== busActual) return;
+            if (unBus() && id !== busDem) return;
             const pos = posicion(id, t);
             if (!pos) return;
             const info = indice.porBus[id] || {};
@@ -1100,6 +1410,7 @@
         const enEspera = feats.filter((f) => f.properties.espera).length;
         $("activosTxt").textContent = `${feats.length - enEspera} andando` + (enEspera ? ` · ${enEspera} en espera` : "");
         document.querySelectorAll(".grafica rect.barra").forEach((r) => r.classList.toggle("ahora", Number(r.dataset.b) === Math.floor(t / 3600)));
+        tiempoDemanda(t);
 
         // si hay un bus elegido, la ficha sigue al bus
         if (busActual) {
