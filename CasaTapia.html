@@ -439,7 +439,7 @@
                     <div class="rampa-txt"><span>reposo</span><span>máximo del ensayo</span></div>
                     <div id="leyenda-calor" hidden>
                         <div class="fila" style="margin-top:6px"><b style="color:var(--text-dark)">Mapa de calor</b>&nbsp;· aceleración RMS</div>
-                        <div class="rampa" style="background:linear-gradient(90deg,#2546be,#22c55e 30%,#facc15 60%,#f97316 82%,#dc2626)"></div>
+                        <div class="rampa" style="background:linear-gradient(90deg,#ffecbe,#fec44f 25%,#fb8030 50%,#e82c1e 72%,#be0a1e 88%,#800026)"></div>
                         <div class="rampa-txt"><span>0 g</span><span id="calor-max">—</span></div>
                     </div>
                 </div>
@@ -1073,7 +1073,8 @@
         }
         // =============================================================
         // mapa de calor sobre las caras de los muros: aceleracion RMS
-        // (ventana de 0,2 s) interpolada entre los acelerometros de cada muro
+        // (ventana de 0,6 s) interpolada entre los acelerometros de cada muro;
+        // los colores cambian suave (no saltan cuadro a cuadro)
         // =============================================================
         let calorOn = false;
         const CALOR = {
@@ -1082,7 +1083,7 @@
             WA: { eje: "z", fijo: -W / 2 - 0.01, s0: -D / 2, s1: D / 2, huecos: [[-D / 2 + 0.374 * D, -D / 2 + 0.629 * D, 0.68, 1.78]], ids: ["AW07", "AW08", "AW09", "AW10", "AW11", "AW12", "AW04", "AR01", "AR02"] },
             WB: { eje: "z", fijo: W / 2 + 0.01, s0: -D / 2, s1: D / 2, huecos: [], ids: ["AW13", "AW14", "AW15", "AW04", "AR01", "AR02"] },
         };
-        const CAL_COLS = 96, CAL_FILAS = 58;
+        const CAL_COLS = 144, CAL_FILAS = 88;
         for (const id in CALOR) {
             const c = CALOR[id];
             const nu = id === "WA" || id === "WB" ? 12 : 6, nv = 14;
@@ -1111,6 +1112,7 @@
             c.img = c.ctx.createImageData(CAL_COLS, CAL_FILAS);
             c.tex = new THREE.CanvasTexture(c.lienzo);
             c.tex.colorSpace = THREE.SRGBColorSpace;
+            c.tex.minFilter = THREE.LinearFilter; c.tex.magFilter = THREE.LinearFilter;
             const m = new THREE.MeshBasicMaterial({ map: c.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
                 polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
             c.malla = malla(g, m, id, false);
@@ -1124,7 +1126,7 @@
                 return [sid, c.eje === "x" ? q.x : q.z, q.y];
             });
         }
-        const RAMPA_CALOR = [[0, [37, 70, 190]], [0.3, [34, 197, 94]], [0.6, [250, 204, 21]], [0.82, [249, 115, 22]], [1, [220, 38, 38]]];
+        const RAMPA_CALOR = [[0, [255, 236, 190]], [0.25, [254, 196, 79]], [0.5, [251, 128, 48]], [0.72, [232, 44, 30]], [0.88, [190, 10, 30]], [1, [128, 0, 38]]];
         function colorCalor(v) {
             for (let k = 1; k < RAMPA_CALOR.length; k++) {
                 if (v <= RAMPA_CALOR[k][0]) {
@@ -1138,7 +1140,7 @@
             const rmsAc = new Map(), t = datos.t, n = t.length;
             let max = 0;
             const dtm = n > 1 ? (t[n - 1] - t[0]) / (n - 1) || 0.01 : 0.01;
-            const win = Math.max(1, Math.round(0.2 / dtm));
+            const win = Math.max(1, Math.round(0.6 / dtm));
             for (const [id, a] of datos.ch) {
                 if (POR_ID.get(id).fam !== "acel" || id === "AST01") continue;
                 const r = datos.ref.get(id), o = new Float32Array(n);
@@ -1152,17 +1154,34 @@
                 }
                 rmsAc.set(id, o);
             }
+            // escala con el percentil 99: un pico suelto no deja todo lo demas en frio
+            const muestra = [];
+            for (const o of rmsAc.values()) for (let i = 0; i < o.length; i += Math.max(1, Math.floor(o.length / 4000))) muestra.push(o[i]);
+            muestra.sort((x, y) => x - y);
+            const p99 = muestra.length ? muestra[Math.floor(0.99 * (muestra.length - 1))] : 0;
             datos.rmsAc = rmsAc;
-            datos.rmsAcMax = max;
-            $("calor-max").textContent = max > 0 ? fmt(max, 3) + " g" : "—";
+            datos.rmsAcMax = p99 > 0 ? p99 : max;
+            if (!datos.vivo) calorVis.clear();  // en vivo se conserva para que no salte
+            $("calor-max").textContent = datos.rmsAcMax > 0 ? fmtExacto(datos.rmsAcMax) + " g o más" : "—";
         }
+        // valor mostrado por sensor: se acerca al real con constante de 0,45 s
+        const calorVis = new Map();
+        let calorUltimo = 0;
         function actualizarCalor() {
+            const ahora = performance.now(), dts = (ahora - calorUltimo) / 1000;
+            calorUltimo = ahora;
+            const k = !reproduciendo || dts > 0.6 ? 1 : 1 - Math.exp(-dts / 0.45);
+            if (datos && datos.rmsAc) for (const [sid, o] of datos.rmsAc) {
+                const real = clamp(o[idxAct] / datos.rmsAcMax, 0, 1);
+                const prev = calorVis.has(sid) ? calorVis.get(sid) : real;
+                calorVis.set(sid, prev + (real - prev) * k);
+            }
             for (const id in CALOR) {
                 const c = CALOR[id];
                 const pts = datos && datos.rmsAc && datos.rmsAcMax > 0 ? c.puntos.filter((q) => datos.rmsAc.has(q[0])) : [];
                 c.malla.visible = calorOn && pts.length > 0;
                 if (!c.malla.visible) continue;
-                const val = pts.map((q) => Math.sqrt(clamp(datos.rmsAc.get(q[0])[idxAct] / datos.rmsAcMax, 0, 1)));
+                const val = pts.map((q) => Math.sqrt(calorVis.get(q[0]) || 0));
                 const px = c.img.data;
                 for (let j = 0; j < CAL_FILAS; j++) {
                     const y = H * (1 - (j + 0.5) / CAL_FILAS);
@@ -1173,12 +1192,12 @@
                         let sw = 0, sv = 0;
                         for (let q = 0; q < pts.length; q++) {
                             const ds = sc - pts[q][1], dy = y - pts[q][2];
-                            const w = 1 / Math.pow(ds * ds + dy * dy + 0.04, 1.5);
+                            const w = 1 / Math.pow(ds * ds + dy * dy + 0.09, 1.6);
                             sw += w; sv += w * val[q];
                         }
                         const v = sv / sw, col = colorCalor(v);
                         px[k] = col[0]; px[k + 1] = col[1]; px[k + 2] = col[2];
-                        px[k + 3] = Math.round(255 * (0.45 + 0.45 * v));
+                        px[k + 3] = Math.round(255 * (0.3 + 0.62 * v));
                     }
                 }
                 c.ctx.putImageData(c.img, 0, 0);
