@@ -1868,6 +1868,51 @@
                 ctx.lineTo(x, yPx(mn[c]));
             }
             ctx.stroke();
+            // minimo y maximo de lo que se ve, siempre marcados con su valor exacto
+            let imx = -1, imn = -1;
+            for (let i = i0; i <= i1; i++) {
+                if (tt[i] < vista.t0 || tt[i] > vista.t1) continue;
+                if (imx < 0 || a[i] > a[imx]) imx = i;
+                if (imn < 0 || a[i] < a[imn]) imn = i;
+            }
+            const uni = s ? FAM[s.fam].unidad : "";
+            const marcaExtremo = (i, arriba, color, txt) => {
+                const xp = MARGEN.l + (tt[i] - vista.t0) / span * pw, yp = yPx(a[i]);
+                ctx.fillStyle = color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                if (arriba) { ctx.moveTo(xp, yp - 2); ctx.lineTo(xp - 5, yp - 10); ctx.lineTo(xp + 5, yp - 10); }
+                else { ctx.moveTo(xp, yp + 2); ctx.lineTo(xp - 5, yp + 10); ctx.lineTo(xp + 5, yp + 10); }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                const l = txt + " " + fmtExacto(a[i]) + " " + uni + " · " + fmtExacto(tt[i]) + " s";
+                ctx.font = "600 10.5px Inter, sans-serif";
+                const tw = ctx.measureText(l).width;
+                let lx = clamp(xp - tw / 2, MARGEN.l + 2, w - MARGEN.r - tw - 2);
+                const ly = arriba ? Math.max(MARGEN.t + 1, yp - 24) : Math.min(h - MARGEN.b - 13, yp + 12);
+                ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(lx - 3, ly - 1, tw + 6, 13);
+                ctx.fillStyle = color; ctx.textAlign = "left"; ctx.textBaseline = "top";
+                ctx.fillText(l, lx, ly);
+            };
+            if (imx >= 0 && imn >= 0 && a[imx] > a[imn]) {
+                marcaExtremo(imx, true, "#dc2626", "Máx");
+                marcaExtremo(imn, false, "#2563eb", "Mín");
+            }
+            // tramo que se va a recortar (antes de darle Cortar)
+            const rc = tramoRecorte();
+            if (rc && !recorteBase) {
+                const xa = MARGEN.l + clamp((rc.a - vista.t0) / span, 0, 1) * pw, xb = MARGEN.l + clamp((rc.b - vista.t0) / span, 0, 1) * pw;
+                ctx.fillStyle = "rgba(15,23,42,.06)";
+                ctx.fillRect(MARGEN.l, MARGEN.t, xa - MARGEN.l, ph);
+                ctx.fillRect(xb, MARGEN.t, w - MARGEN.r - xb, ph);
+                if (xb - xa > 0.5) {
+                    ctx.fillStyle = "rgba(255,222,0,.22)";
+                    ctx.fillRect(xa, MARGEN.t, xb - xa, ph);
+                    ctx.strokeStyle = "#b89400"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+                    ctx.beginPath(); ctx.moveTo(xa, MARGEN.t); ctx.lineTo(xa, MARGEN.t + ph); ctx.moveTo(xb, MARGEN.t); ctx.lineTo(xb, MARGEN.t + ph); ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = "#7a6100"; ctx.font = "700 10.5px Inter, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+                    ctx.fillText("Se recorta este tramo", Math.min(xa + 5, w - MARGEN.r - 120), MARGEN.t + 3);
+                }
+            }
         }
         // ---------- punto en la grafica: pico exacto cerca del clic ----------
         // busca en +-8 px la lectura extrema (maximo si el clic esta arriba de la senal, minimo si esta abajo)
@@ -1912,12 +1957,28 @@
             const hay = !!datos && !datos.vivo;
             ["rc-desde", "rc-hasta", "rc-zoom", "rc-cortar", "rc-csv"].forEach((id) => { $(id).disabled = !hay; });
             $("rc-quitar").disabled = !recorteBase;
-            $("rc-estado").textContent = recorteBase ? "Recortado: " + fmtExacto(datos.t[0]) + " a " + fmtExacto(datos.t[datos.t.length - 1]) + " s" : "";
+            if (recorteBase && datos) {
+                const d = datos.t[datos.t.length - 1] - datos.t[0];
+                $("rc-estado").textContent = "Recortado: de " + fmtExacto(datos.t[0]) + " a " + fmtExacto(datos.t[datos.t.length - 1]) + " s · " + fmtExacto(d) + " s · " + datos.t.length.toLocaleString("es-CO") + " lecturas (de " + recorteBase.t.length.toLocaleString("es-CO") + ")";
+            } else {
+                const rc = hay ? tramoRecorte() : null;
+                $("rc-estado").textContent = rc ? "Se va a recortar de " + fmtExacto(rc.a) + " a " + fmtExacto(rc.b) + " s (" + fmtExacto(rc.b - rc.a) + " s), pintado en amarillo" : "";
+            }
         }
+        function tramoRecorte() {
+            if (!datos) return null;
+            let a = leerNum("rc-desde"), b = leerNum("rc-hasta");
+            if (a === null || b === null) return null;
+            if (b < a) [a, b] = [b, a];
+            return { a, b };
+        }
+        ["rc-desde", "rc-hasta"].forEach((id) => $(id).addEventListener("input", () => { actualizarRecorteUI(); redibujarGraficas(); }));
         function leerNum(id) { const v = parseFloat(String($(id).value).replace(",", ".")); return Number.isFinite(v) ? v : null; }
         $("rc-zoom").addEventListener("click", () => {
             if (!datos) return;
             $("rc-desde").value = fmtExacto(vista.t0); $("rc-hasta").value = fmtExacto(vista.t1);
+            actualizarRecorteUI();
+            redibujarGraficas();
         });
         $("rc-cortar").addEventListener("click", () => {
             if (!datos || datos.vivo) return;
@@ -1934,7 +1995,9 @@
             prepararDatos(t, Array.from(base.ch, ([id, arr]) => [id, arr.slice(ia, ib + 1)]),
                 Object.assign({}, base.meta, { nombre: base.meta.nombre + " · " + fmtExacto(t[0]) + "–" + fmtExacto(t[t.length - 1]) + " s" }));
             graficas.forEach((g) => { g.marca = null; });
+            vista = { t0: datos.t[0], t1: datos.t[datos.t.length - 1] };
             actualizarRecorteUI();
+            redibujarGraficas();
         });
         $("rc-quitar").addEventListener("click", () => {
             if (!recorteBase) return;
