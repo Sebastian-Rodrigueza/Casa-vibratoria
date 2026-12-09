@@ -1810,17 +1810,6 @@
                 const y0 = Math.round(yPx(0)) + 0.5;
                 ctx.beginPath(); ctx.moveTo(MARGEN.l, y0); ctx.lineTo(w - MARGEN.r, y0); ctx.stroke();
             }
-            if (sismo) {
-                const xa = MARGEN.l + clamp((sismo.t0 - vista.t0) / span, 0, 1) * pw, xb = MARGEN.l + clamp((sismo.t1 - vista.t0) / span, 0, 1) * pw;
-                if (xb - xa > 1) {
-                    ctx.fillStyle = "rgba(239,68,68,.07)";
-                    ctx.fillRect(xa, MARGEN.t, xb - xa, ph);
-                    ctx.fillStyle = "rgba(220,38,38,.8)";
-                    ctx.font = "600 10px Inter, sans-serif";
-                    ctx.textAlign = "left"; ctx.textBaseline = "top";
-                    ctx.fillText("Sismo", xa + 4, MARGEN.t + 2);
-                }
-            }
             ctx.strokeStyle = COLORES[g.i];
             ctx.lineWidth = 1.2;
             ctx.lineJoin = "round";
