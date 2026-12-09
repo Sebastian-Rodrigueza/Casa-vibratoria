@@ -129,6 +129,25 @@
             background: #fff9dd;
             color: #7a5e00;
         }
+
+        .menu-experimentos .menu-grupo {
+            padding: 10px 12px 4px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #7a6100;
+        }
+
+        .menu-experimentos .menu-grupo:not(:first-child) {
+            margin-top: 4px;
+            border-top: 1px solid #eef0f3;
+            padding-top: 12px;
+        }
+
+        .menu-experimentos a.menu-sub {
+            padding-left: 22px;
+        }
     </style>
 
 </head>
@@ -226,7 +245,7 @@
                                 <path d="M3 7l9 5 9-5M12 12v10"></path>
                             </svg>
 
-                            Experimentos SinergIA
+                            Experimentos
 
                             <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M6 9l6 6 6-6"></path>
@@ -234,9 +253,12 @@
                         </button>
 
                         <div class="menu-experimentos" id="menuExperimentos">
-                            <a href="casa.html">Dashboard SinergIA</a>
-                            <a href="CasaTapia.html">Casa de tapia</a>
-                            <a href="modelo3d.html">Casa Vib 3D</a>
+                            <div class="menu-grupo">Casa de 2 pisos</div>
+                            <a class="menu-sub" href="casa.html">Dashboard de sensores</a>
+                            <a class="menu-sub" href="modelo3d.html">Modelo 3D</a>
+                            <div class="menu-grupo">Casa de tapia</div>
+                            <a class="menu-sub" href="CasaTapia.html">Modelo 3D, en vivo y ensayos</a>
+                            <div class="menu-grupo">Otros visores</div>
                             <a href="Cuencas/Rio%20Sinu/Index.html">Río Sinú</a>
                             <a href="Comparador3D.html">Comparación 3D y nube de puntos</a>
                             <a href="Prueba3D-MapLibre.html">3D Bogotá</a>
