@@ -1545,9 +1545,21 @@
                 rel += perfil(est.pa, y) * Math.sin(Math.PI * tz);
             }
             if (muro === "vastago") rel = 0;
-            return (base * Math.min(amp, 20) + rel * amp) / 1000;
+            return (base * Math.min(amp, 20) + rel * amp) * escalaVis / 1000;
+        }
+        // si los hilos se mueven mucho (o saltan), la deformada se limita a DEF_MAX_M
+        // metros en pantalla para que la casa no se desarme; los valores reales no cambian
+        const DEF_MAX_M = 0.04;
+        let escalaVis = 1;
+        function calcularEscalaVis() {
+            let m = Math.max(Math.abs(est.b1), Math.abs(est.b2)) * Math.min(amp, 20);
+            let r = 0;
+            for (const l of [est.p1, est.p2, est.pa]) for (const q of l) r = Math.max(r, Math.abs(q[1]));
+            m += r * amp * 1.3;
+            escalaVis = m / 1000 > DEF_MAX_M ? DEF_MAX_M * 1000 / m : 1;
         }
         function aplicarDeformada() {
+            calcularEscalaVis();
             for (const d of deformables) {
                 const arr = d.g.attributes.position.array, o = d.orig;
                 for (let k = 0; k < arr.length; k += 3) arr[k] = o[k] + dx(o[k], o[k + 1], o[k + 2], d.muro);
