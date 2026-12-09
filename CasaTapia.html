@@ -191,11 +191,20 @@
         .graficas-cab h3 { font-family: var(--font-title); font-size: 18px; color: var(--text-dark); }
         .graficas-cab p { font-size: 12px; color: var(--text-muted); }
         .zoom-ctl { display: flex; align-items: center; gap: 6px; }
+        .analisis { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+        .analisis-tit { font-family: var(--font-title); font-size: 14px; color: var(--text-dark); }
+        .analisis .menos { font-weight: 800; color: var(--text-muted); }
+        .analisis .grafica-cab { flex-wrap: wrap; row-gap: 6px; }
+        .fft-max { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+        .fft-nota { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+        @media (max-width: 860px) { .analisis { grid-template-columns: 1fr; } }
         .recorte { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 2px 10px; font-size: 13px; color: var(--text-main); }
         .recorte b { font-family: var(--font-title); color: var(--text-dark); }
         .recorte input { width: 82px; height: 32px; padding: 0 8px; border: 1px solid var(--border-light); border-radius: 8px; font: 13px var(--font-mono); }
         .recorte .btn { height: 32px; padding: 0 11px; font-size: 13px; }
         #rc-estado { font-size: 12.5px; font-weight: 600; color: var(--accent-dark); }
+        .eligiendo-corte .lienzo canvas { cursor: crosshair; }
+        #rc-cortar.on { background: var(--danger); border-color: var(--danger); color: #fff; }
         .zoom-ctl .btn { height: 32px; padding: 0 11px; font-size: 13px; }
         .zoom-ctl #zoom-menos, .zoom-ctl #zoom-mas { width: 34px; padding: 0; font-size: 18px; font-weight: 700; }
         #zoom-txt { min-width: 62px; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--text-dark); font-variant-numeric: tabular-nums; }
@@ -473,15 +482,40 @@
         </div>
         <div class="recorte" role="group" aria-label="Recortar la señal">
             <b>Recortar</b>
-            <label>desde <input id="rc-desde" inputmode="decimal" placeholder="0" disabled></label>
-            <label>hasta <input id="rc-hasta" inputmode="decimal" placeholder="10" disabled> s</label>
-            <button class="btn" id="rc-zoom" disabled title="Usa el tramo que se ve con el zoom">Usar el zoom</button>
-            <button class="btn btn-primario" id="rc-cortar" disabled>Cortar</button>
+            <button class="btn btn-primario" id="rc-cortar" disabled title="Luego haz clic en una gráfica en el punto A (inicio) y en el punto B (final)">Cortar</button>
+            <label>A <input id="rc-desde" inputmode="decimal" placeholder="—" disabled></label>
+            <label>B <input id="rc-hasta" inputmode="decimal" placeholder="—" disabled> s</label>
             <button class="btn" id="rc-quitar" disabled>Quitar recorte</button>
-            <button class="btn" id="rc-csv" disabled title="Descarga lo que se ve (recortado o completo) para Excel">Descargar CSV</button>
+            <button class="btn" id="rc-csv" disabled title="Descarga el tramo recortado para Excel">Descargar CSV</button>
             <span id="rc-estado"></span>
         </div>
         <section class="graficas" id="graficas"></section>
+
+        <section class="analisis" id="analisis">
+            <div class="card grafica grafica-resta" id="caja-resta">
+                <div class="grafica-cab">
+                    <span class="slot-n" style="background:#a855f7">−</span>
+                    <b class="analisis-tit">Resta</b>
+                    <select id="resta-a" aria-label="Sensor A"><option value="">A</option></select>
+                    <span class="menos">−</span>
+                    <select id="resta-b" aria-label="Sensor B"><option value="">B</option></select>
+                    <span class="grafica-ubic" id="resta-ubic"></span>
+                    <strong class="grafica-valor" id="resta-valor">—</strong>
+                </div>
+                <div class="lienzo"><canvas id="resta-canvas"></canvas><div class="nada" id="resta-nada">Elige dos sensores</div></div>
+            </div>
+            <div class="card grafica grafica-fft">
+                <div class="grafica-cab">
+                    <span class="slot-n" style="background:#0f766e">f</span>
+                    <b class="analisis-tit">Fourier</b>
+                    <select id="fft-fuente" aria-label="Señal para Fourier"><option value="">Señal</option></select>
+                    <label class="fft-max">hasta <select id="fft-max" aria-label="Frecuencia máxima"><option value="5">5 Hz</option><option value="10">10 Hz</option><option value="25" selected>25 Hz</option><option value="50">50 Hz</option><option value="0">todo</option></select></label>
+                    <strong class="grafica-valor" id="fft-valor">—</strong>
+                </div>
+                <div class="lienzo"><canvas id="fft-canvas"></canvas><div class="nada" id="fft-nada">Elige una señal</div></div>
+                <p class="fft-nota" id="fft-nota">Espectro del tramo que se ve en las gráficas (con zoom o recorte cambia). Clic: marca el pico más cercano.</p>
+            </div>
+        </section>
 
         <section class="card fotos" id="fotos">
             <h3>La casa en el laboratorio</h3>
@@ -1718,6 +1752,7 @@
             pintarBarra();
             if (!relectura) { armarLista(); elegirCanalesIniciales(); }
             llenarSelectoresGraficas();
+            llenarAnalisis();
             if (datos.vivo) tAct = datos.t[datos.t.length - 1];  // la casa muestra la ultima lectura
             actualizarRecorteUI();
             if (relectura && vistaPrevia && !vistaPrevia.completa) {
@@ -1755,6 +1790,7 @@
         }
         function llenarSelectoresGraficas() {
             for (const g of graficas) {
+                if (g.resta) continue;
                 let h = '<option value="">—</option>';
                 for (const f of ["acel", "lvdt", "hilo"]) {
                     const del = SENSORES.filter((s) => s.fam === f && datos && datos.ch.has(s.id));
@@ -1769,6 +1805,7 @@
             const pref = [["AST01", "AW04"], ["AR01", "AW13", "AW01"], ["TH01", "TH03", "TH09"], ["LH02", "LH04", "LH01"]];
             const usados = new Set();
             graficas.forEach((g, k) => {
+                if (g.resta) return;
                 g.canal = null;
                 const op = pref[k].find((id) => datos.ch.has(id) && !usados.has(id)) || Array.from(datos.ch.keys()).find((id) => !usados.has(id));
                 if (op) { g.canal = op; usados.add(op); }
@@ -1800,12 +1837,12 @@
             const ctx = g.base.getContext("2d");
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, w, h);
-            const s = g.canal ? POR_ID.get(g.canal) : null;
-            g.ubic.textContent = s ? s.ubic + " · " + FAM[s.fam].unidad : "";
-            g.nada.textContent = datos ? "Elige un sensor" : "Sin ensayo";
+            const s = g.canal && !g.resta ? POR_ID.get(g.canal) : null;
+            g.ubic.textContent = g.resta ? (g.canal ? g.ubicTxt : "") : s ? s.ubic + " · " + FAM[s.fam].unidad : "";
+            g.nada.textContent = datos ? (g.resta ? "Elige dos sensores" : "Elige un sensor") : "Sin ensayo";
             g.nada.hidden = !!(datos && g.canal);
             if (!datos || !g.canal) return;
-            const a = datos.ch.get(g.canal), tt = datos.t;
+            const a = serieDe(g), tt = datos.t;
             const pw = w - MARGEN.l - MARGEN.r, ph = h - MARGEN.t - MARGEN.b;
             const i0 = buscar(vista.t0), i1 = Math.min(tt.length - 1, buscar(vista.t1) + 1);
             const cols = Math.max(1, Math.floor(pw));
@@ -1849,14 +1886,14 @@
             }
             // con mucho zoom se ve cada lectura como un punto
             if (i1 - i0 < pw / 5) {
-                ctx.fillStyle = COLORES[g.i];
+                ctx.fillStyle = colorDe(g);
                 for (let i = i0; i <= i1; i++) {
                     const xp = MARGEN.l + (tt[i] - vista.t0) / span * pw;
                     if (xp < MARGEN.l - 1 || xp > w - MARGEN.r + 1) continue;
                     ctx.beginPath(); ctx.arc(xp, yPx(a[i]), 2.2, 0, Math.PI * 2); ctx.fill();
                 }
             }
-            ctx.strokeStyle = COLORES[g.i];
+            ctx.strokeStyle = colorDe(g);
             ctx.lineWidth = 1.2;
             ctx.lineJoin = "round";
             ctx.beginPath();
@@ -1875,7 +1912,7 @@
                 if (imx < 0 || a[i] > a[imx]) imx = i;
                 if (imn < 0 || a[i] < a[imn]) imn = i;
             }
-            const uni = s ? FAM[s.fam].unidad : "";
+            const uni = unidadDe(g);
             const marcaExtremo = (i, arriba, color, txt) => {
                 const xp = MARGEN.l + (tt[i] - vista.t0) / span * pw, yp = yPx(a[i]);
                 ctx.fillStyle = color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
@@ -1898,7 +1935,7 @@
             }
             // tramo que se va a recortar (antes de darle Cortar)
             const rc = tramoRecorte();
-            if (rc && !recorteBase) {
+            if (rc && (!recorteBase || modoCorte)) {
                 const xa = MARGEN.l + clamp((rc.a - vista.t0) / span, 0, 1) * pw, xb = MARGEN.l + clamp((rc.b - vista.t0) / span, 0, 1) * pw;
                 ctx.fillStyle = "rgba(15,23,42,.06)";
                 ctx.fillRect(MARGEN.l, MARGEN.t, xa - MARGEN.l, ph);
@@ -1914,13 +1951,176 @@
                 }
             }
         }
+        // ---------- resta de dos sensores ----------
+        const serieDe = (g) => g.resta ? g.arr : datos.ch.get(g.canal);
+        const unidadDe = (g) => g.resta ? (g.unidad || "") : (POR_ID.get(g.canal) ? FAM[POR_ID.get(g.canal).fam].unidad : "");
+        const colorDe = (g) => g.color || COLORES[g.i];
+        const gResta = {
+            i: 4, resta: true, color: "#a855f7", el: $("caja-resta"), canal: null, arr: null, unidad: "", ubicTxt: "",
+            ubic: $("resta-ubic"), valor: $("resta-valor"), canvas: $("resta-canvas"), nada: $("resta-nada"),
+            base: document.createElement("canvas"), yMin: 0, yMax: 1, w: 0, h: 0,
+        };
+        gResta.ctx = gResta.canvas.getContext("2d");
+        configurarZoom(gResta);
+        graficas.push(gResta);
+        function opcionesSensores(primera) {
+            let h = '<option value="">' + primera + "</option>";
+            for (const f of ["acel", "lvdt", "hilo"]) {
+                const del = SENSORES.filter((s) => s.fam === f && datos && datos.ch.has(s.id));
+                if (del.length) h += `<optgroup label="${FAM[f].nombre}">` + del.map((s) => `<option value="${s.id}">${s.id}</option>`).join("") + "</optgroup>";
+            }
+            return h;
+        }
+        function calcularResta() {
+            const ia = $("resta-a").value, ib = $("resta-b").value;
+            gResta.marca = null;
+            if (!datos || !ia || !ib || !datos.ch.has(ia) || !datos.ch.has(ib)) { gResta.canal = null; gResta.arr = null; return; }
+            const A = datos.ch.get(ia), B = datos.ch.get(ib), r = new Float32Array(A.length);
+            for (let i = 0; i < A.length; i++) r[i] = A[i] - B[i];
+            const ua = FAM[POR_ID.get(ia).fam].unidad, ub = FAM[POR_ID.get(ib).fam].unidad;
+            gResta.canal = "RESTA"; gResta.arr = r; gResta.unidad = ua === ub ? ua : ua + " − " + ub;
+            gResta.ubicTxt = ia + " − " + ib + (ua === ub ? "" : " · ojo: unidades distintas");
+        }
+        function llenarAnalisis() {
+            const va = $("resta-a").value, vb = $("resta-b").value, vf = $("fft-fuente").value;
+            $("resta-a").innerHTML = opcionesSensores("A");
+            $("resta-b").innerHTML = opcionesSensores("B");
+            $("fft-fuente").innerHTML = opcionesSensores("Señal").replace("</option>", '</option><option value="RESTA">Resta (A − B)</option>');
+            if (datos && datos.ch.has(va)) $("resta-a").value = va;
+            if (datos && datos.ch.has(vb)) $("resta-b").value = vb;
+            if (vf === "RESTA" || (datos && datos.ch.has(vf))) $("fft-fuente").value = vf;
+            else if (datos && datos.ch.has("AST01")) $("fft-fuente").value = "AST01";
+            calcularResta();
+            fftMarca = null;
+        }
+        ["resta-a", "resta-b"].forEach((id) => $(id).addEventListener("change", () => { calcularResta(); redibujarGraficas(); }));
+
+        // ---------- Fourier del tramo que se ve ----------
+        let fftMarca = null, fftUltimo = null;
+        function fftReal(re, im) {
+            // FFT radix 2 en el lugar (n potencia de 2)
+            const n = re.length;
+            for (let i = 1, j = 0; i < n; i++) {
+                let bit = n >> 1;
+                for (; j & bit; bit >>= 1) j ^= bit;
+                j ^= bit;
+                if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+            }
+            for (let len = 2; len <= n; len <<= 1) {
+                const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+                for (let i = 0; i < n; i += len) {
+                    let cr = 1, ci = 0;
+                    for (let k = 0; k < len / 2; k++) {
+                        const a = i + k, b = a + len / 2;
+                        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+                        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+                        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+                    }
+                }
+            }
+        }
+        function calcularEspectro() {
+            const fuente = $("fft-fuente").value;
+            if (!datos || !fuente) return null;
+            const serie = fuente === "RESTA" ? gResta.arr : datos.ch.get(fuente);
+            if (!serie) return null;
+            const tt = datos.t;
+            let i0 = buscar(vista.t0), i1 = Math.min(tt.length - 1, buscar(vista.t1));
+            let n = 1;
+            while (n * 2 <= i1 - i0 + 1 && n < 65536) n *= 2;
+            if (n < 16) return null;
+            i0 = i0 + Math.floor((i1 - i0 + 1 - n) / 2);  // tramo centrado de n lecturas
+            const fs = (n - 1) / (tt[i0 + n - 1] - tt[i0]);
+            let media = 0;
+            for (let i = 0; i < n; i++) media += serie[i0 + i];
+            media /= n;
+            const re = new Float64Array(n), im = new Float64Array(n);
+            let sumaV = 0;
+            for (let i = 0; i < n; i++) {
+                const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));  // ventana de Hann
+                re[i] = (serie[i0 + i] - media) * w;
+                sumaV += w;
+            }
+            fftReal(re, im);
+            const m = n / 2, amp = new Float64Array(m + 1);
+            for (let k = 0; k <= m; k++) amp[k] = 2 * Math.hypot(re[k], im[k]) / sumaV;
+            const u = fuente === "RESTA" ? gResta.unidad : FAM[POR_ID.get(fuente).fam].unidad;
+            return { amp, df: fs / n, fs, n, unidad: u, nombre: fuente === "RESTA" ? gResta.ubicTxt : fuente, t0: tt[i0], t1: tt[i0 + n - 1] };
+        }
+        const MF = { l: 58, r: 12, t: 10, b: 22 };
+        function dibujarFFT() {
+            const c = $("fft-canvas");
+            const { w, h, dpr } = medirCanvas(c);
+            const ctx = c.getContext("2d");
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            const e = calcularEspectro();
+            fftUltimo = e;
+            $("fft-nada").hidden = !!e;
+            $("fft-nada").textContent = !datos ? "Sin ensayo" : !$("fft-fuente").value ? "Elige una señal" : "Muy pocas lecturas en el tramo";
+            if (!e) { $("fft-valor").textContent = "—"; return; }
+            const fmax = Math.min(e.fs / 2, +$("fft-max").value || e.fs / 2);
+            const kmax = Math.min(e.amp.length - 1, Math.ceil(fmax / e.df));
+            let amax = 0, kp = 1;
+            for (let k = 1; k <= kmax; k++) if (e.amp[k] > amax) { amax = e.amp[k]; kp = k; }
+            if (!amax) amax = 1;
+            const pw = w - MF.l - MF.r, ph = h - MF.t - MF.b;
+            const xF = (f) => MF.l + f / fmax * pw, yA = (v) => MF.t + (1 - v / (amax * 1.1)) * ph;
+            e.xF = xF; e.yA = yA; e.kmax = kmax; e.fmax = fmax; e.w = w;
+            ctx.font = "10px Inter, sans-serif"; ctx.fillStyle = "#64748b"; ctx.strokeStyle = "#eef2f6"; ctx.lineWidth = 1;
+            const py = pasoBonito(amax * 1.1, 4);
+            ctx.textAlign = "right"; ctx.textBaseline = "middle";
+            for (let v = 0; v <= amax * 1.1; v += py) {
+                const y = Math.round(yA(v)) + 0.5;
+                ctx.beginPath(); ctx.moveTo(MF.l, y); ctx.lineTo(w - MF.r, y); ctx.stroke();
+                ctx.fillText(fmt(v, decPaso(py)), MF.l - 6, y);
+            }
+            const px = pasoBonito(fmax, Math.max(2, Math.floor(pw / 80)));
+            ctx.textAlign = "center"; ctx.textBaseline = "top";
+            for (let f = 0; f <= fmax + 1e-9; f += px) {
+                const x = Math.round(xF(f)) + 0.5;
+                ctx.beginPath(); ctx.moveTo(x, MF.t); ctx.lineTo(x, h - MF.b); ctx.stroke();
+                ctx.fillText(fmt(f, decPaso(px)) + " Hz", x, h - MF.b + 5);
+            }
+            ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.3; ctx.beginPath();
+            for (let k = 0; k <= kmax; k++) { const x = xF(k * e.df), y = yA(e.amp[k]); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+            ctx.stroke();
+            const marcaF = (k, color, txt) => {
+                const x = xF(k * e.df), y = yA(e.amp[k]);
+                ctx.fillStyle = color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                const l = txt + fmtExacto(k * e.df) + " Hz · " + fmtExacto(e.amp[k]) + " " + e.unidad;
+                ctx.font = "600 10.5px Inter, sans-serif";
+                const tw = ctx.measureText(l).width;
+                const lx = clamp(x - tw / 2, MF.l + 2, w - MF.r - tw - 2), ly = Math.max(MF.t + 1, y - 20);
+                ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(lx - 3, ly - 1, tw + 6, 13);
+                ctx.fillStyle = color; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(l, lx, ly);
+            };
+            marcaF(kp, "#dc2626", "Pico: ");
+            if (fftMarca && fftMarca.k <= kmax && fftMarca.k !== kp) marcaF(fftMarca.k, "#0f172a", "");
+            $("fft-valor").textContent = "pico " + fmtExacto(kp * e.df) + " Hz";
+            $("fft-nota").textContent = e.nombre + " · " + e.n.toLocaleString("es-CO") + " lecturas de " + fmtExacto(e.t0) + " a " + fmtExacto(e.t1) + " s · " + fmtExacto(e.fs) + " Hz de muestreo · resolución " + fmtExacto(e.df) + " Hz";
+        }
+        $("fft-canvas").addEventListener("click", (ev) => {
+            const e = fftUltimo;
+            if (!e || !e.xF) return;
+            const r = $("fft-canvas").getBoundingClientRect(), x = ev.clientX - r.left;
+            const fc = (x - MF.l) / (e.w - MF.l - MF.r) * e.fmax, dk = Math.max(1, Math.round(6 / (e.w - MF.l - MF.r) * e.fmax / e.df));
+            const kc = Math.round(fc / e.df);
+            let kb = -1;
+            for (let k = Math.max(1, kc - dk); k <= Math.min(e.kmax, kc + dk); k++) if (kb < 0 || e.amp[k] > e.amp[kb]) kb = k;
+            fftMarca = kb > 0 ? { k: kb } : null;
+            dibujarFFT();
+        });
+        ["fft-fuente", "fft-max"].forEach((id) => $(id).addEventListener("change", () => { fftMarca = null; dibujarFFT(); }));
+
         // ---------- punto en la grafica: pico exacto cerca del clic ----------
         // busca en +-8 px la lectura extrema (maximo si el clic esta arriba de la senal, minimo si esta abajo)
         function marcarPico(g, xc, yc) {
             if (!datos || !g.canal) return;
             const pw = g.w - MARGEN.l - MARGEN.r, ph = g.h - MARGEN.t - MARGEN.b;
             const span = vista.t1 - vista.t0, tc = vista.t0 + (xc - MARGEN.l) / pw * span, dt = 8 / pw * span;
-            const tt = datos.t, a = datos.ch.get(g.canal);
+            const tt = datos.t, a = serieDe(g);
             const i0 = buscar(tc - dt), i1 = Math.min(tt.length - 1, buscar(tc + dt) + 1);
             let imx = i0, imn = i0;
             for (let i = i0; i <= i1; i++) { if (a[i] > a[imx]) imx = i; if (a[i] < a[imn]) imn = i; }
@@ -1937,7 +2137,7 @@
             const y = MARGEN.t + (1 - (m.v - g.yMin) / (g.yMax - g.yMin)) * ph;
             ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            const l1 = m.tipo + ": " + fmtExacto(m.v) + " " + FAM[s.fam].unidad, l2 = "t = " + fmtExacto(m.t) + " s";
+            const l1 = m.tipo + ": " + fmtExacto(m.v) + " " + unidadDe(g), l2 = "t = " + fmtExacto(m.t) + " s";
             ctx.font = "600 11px Inter, sans-serif";
             const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 14, bh = 34;
             let bx = x + 9, by = y - bh - 6;
@@ -1955,8 +2155,16 @@
         let recorteBase = null;  // el ensayo completo, para poder quitar el recorte
         function actualizarRecorteUI() {
             const hay = !!datos && !datos.vivo;
-            ["rc-desde", "rc-hasta", "rc-zoom", "rc-cortar", "rc-csv"].forEach((id) => { $(id).disabled = !hay; });
+            ["rc-desde", "rc-hasta", "rc-cortar"].forEach((id) => { $(id).disabled = !hay; });
             $("rc-quitar").disabled = !recorteBase;
+            $("rc-csv").disabled = !recorteBase || !datos;  // se descarga el tramo ya recortado
+            $("rc-cortar").classList.toggle("on", !!modoCorte);
+            $("rc-cortar").textContent = !modoCorte ? "Cortar" : modoCorte.fase === "A" ? "Elige el punto A… (Esc cancela)" : "Elige el punto B…";
+            document.body.classList.toggle("eligiendo-corte", !!modoCorte);
+            if (modoCorte) {
+                $("rc-estado").textContent = modoCorte.fase === "A" ? "Clic en cualquier gráfica donde EMPIEZA el recorte (punto A)" : "A = " + fmtExacto(modoCorte.a) + " s · ahora clic donde TERMINA (punto B)";
+                return;
+            }
             if (recorteBase && datos) {
                 const d = datos.t[datos.t.length - 1] - datos.t[0];
                 $("rc-estado").textContent = "Recortado: de " + fmtExacto(datos.t[0]) + " a " + fmtExacto(datos.t[datos.t.length - 1]) + " s · " + fmtExacto(d) + " s · " + datos.t.length.toLocaleString("es-CO") + " lecturas (de " + recorteBase.t.length.toLocaleString("es-CO") + ")";
@@ -1965,31 +2173,56 @@
                 $("rc-estado").textContent = rc ? "Se va a recortar de " + fmtExacto(rc.a) + " a " + fmtExacto(rc.b) + " s (" + fmtExacto(rc.b - rc.a) + " s), pintado en amarillo" : "";
             }
         }
+        let modoCorte = null, corteHover = null;  // modoCorte: { fase: "A" } o { fase: "B", a }
         function tramoRecorte() {
             if (!datos) return null;
+            if (modoCorte) {
+                if (modoCorte.fase !== "B" || corteHover === null) return null;
+                return { a: Math.min(modoCorte.a, corteHover), b: Math.max(modoCorte.a, corteHover) };
+            }
             let a = leerNum("rc-desde"), b = leerNum("rc-hasta");
             if (a === null || b === null) return null;
             if (b < a) [a, b] = [b, a];
             return { a, b };
         }
         ["rc-desde", "rc-hasta"].forEach((id) => $(id).addEventListener("input", () => { actualizarRecorteUI(); redibujarGraficas(); }));
+        // tambien se puede escribir A y B a mano y darle Enter
+        ["rc-desde", "rc-hasta"].forEach((id) => $(id).addEventListener("keydown", (e) => {
+            if (e.key !== "Enter" || !datos || datos.vivo) return;
+            const rc = tramoRecorte();
+            if (rc) { modoCorte = null; aplicarCorte(rc.a, rc.b); }
+        }));
         function leerNum(id) { const v = parseFloat(String($(id).value).replace(",", ".")); return Number.isFinite(v) ? v : null; }
-        $("rc-zoom").addEventListener("click", () => {
-            if (!datos) return;
-            $("rc-desde").value = fmtExacto(vista.t0); $("rc-hasta").value = fmtExacto(vista.t1);
+        $("rc-cortar").addEventListener("click", () => {
+            if (!datos || datos.vivo) return;
+            modoCorte = modoCorte ? null : { fase: "A" };
+            corteHover = null;
             actualizarRecorteUI();
             redibujarGraficas();
         });
-        $("rc-cortar").addEventListener("click", () => {
-            if (!datos || datos.vivo) return;
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && modoCorte) { modoCorte = null; corteHover = null; actualizarRecorteUI(); redibujarGraficas(); }
+        });
+        // clic en una grafica mientras se elige el corte
+        function clicCorte(t) {
+            if (modoCorte.fase === "A") {
+                modoCorte = { fase: "B", a: t };
+                $("rc-desde").value = fmtExacto(t); $("rc-hasta").value = "";
+                actualizarRecorteUI();
+                redibujarGraficas();
+                return;
+            }
+            const a = modoCorte.a;
+            modoCorte = null; corteHover = null;
+            $("rc-hasta").value = fmtExacto(t);
+            aplicarCorte(Math.min(a, t), Math.max(a, t));
+        }
+        function aplicarCorte(a, b) {
             const base = recorteBase || { t: datos.t, ch: datos.ch, meta: { nombre: datos.nombre, demo: datos.demo, fuente: datos.fuente } };
-            let a = leerNum("rc-desde"), b = leerNum("rc-hasta");
-            if (a === null || b === null) { estado("error", "Escribe desde y hasta en segundos"); return; }
-            if (b < a) [a, b] = [b, a];
             const tt = base.t;
             let ia = 0; while (ia < tt.length && tt[ia] < a) ia++;
             let ib = tt.length - 1; while (ib > 0 && tt[ib] > b) ib--;
-            if (ib - ia < 2) { estado("error", "Ese tramo tiene muy pocas lecturas"); return; }
+            if (ib - ia < 2) { actualizarRecorteUI(); redibujarGraficas(); estado("error", "Ese tramo tiene muy pocas lecturas: elige A y B más separados"); return; }
             recorteBase = base;
             const t = tt.slice(ia, ib + 1);
             prepararDatos(t, Array.from(base.ch, ([id, arr]) => [id, arr.slice(ia, ib + 1)]),
@@ -1998,7 +2231,7 @@
             vista = { t0: datos.t[0], t1: datos.t[datos.t.length - 1] };
             actualizarRecorteUI();
             redibujarGraficas();
-        });
+        }
         $("rc-quitar").addEventListener("click", () => {
             if (!recorteBase) return;
             const base = recorteBase;
@@ -2031,9 +2264,9 @@
             if (!datos || !g.canal) { g.valor.textContent = "—"; return; }
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             const pw = g.w - MARGEN.l - MARGEN.r, ph = g.h - MARGEN.t - MARGEN.b;
-            const v = datos.ch.get(g.canal)[idxAct];
-            const s = POR_ID.get(g.canal);
-            g.valor.textContent = fmtExacto(v) + " " + FAM[s.fam].unidad;
+            const v = serieDe(g)[idxAct];
+            const s = null;
+            g.valor.textContent = fmtExacto(v) + " " + unidadDe(g);
             dibujarMarca(g, ctx, pw, ph, s);
             if (tAct < vista.t0 || tAct > vista.t1) return;
             const x = MARGEN.l + (tAct - vista.t0) / (vista.t1 - vista.t0) * pw;
@@ -2041,7 +2274,7 @@
             ctx.strokeStyle = "rgba(122,97,0,.9)";
             ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.moveTo(x, MARGEN.t); ctx.lineTo(x, g.h - MARGEN.b); ctx.stroke();
-            ctx.fillStyle = "#fff"; ctx.strokeStyle = COLORES[g.i]; ctx.lineWidth = 2;
+            ctx.fillStyle = "#fff"; ctx.strokeStyle = colorDe(g); ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
         // se agrupan los redibujos en un solo cuadro de animacion: zoom y arrastre fluidos
@@ -2052,6 +2285,7 @@
             requestAnimationFrame(() => {
                 redibujoPendiente = false;
                 graficas.forEach((g) => { dibujarBase(g); dibujarCursor(g); });
+                dibujarFFT();
                 textoZoom();
             });
         }
@@ -2100,6 +2334,11 @@
                 g.canvas.setPointerCapture(e.pointerId);
             });
             g.canvas.addEventListener("pointermove", (e) => {
+                if (modoCorte && modoCorte.fase === "B" && !arrastre && datos) {
+                    const r = g.canvas.getBoundingClientRect();
+                    corteHover = clamp(tDeX(e.clientX - r.left), datos.t[0], datos.t[datos.t.length - 1]);
+                    redibujarGraficas();
+                }
                 if (!arrastre) return;
                 const dxp = e.clientX - arrastre.x;
                 if (Math.abs(dxp) > 3) arrastre.movio = true;
@@ -2113,7 +2352,8 @@
                 if (!arrastre) return;
                 if (!arrastre.movio) {
                     const r = g.canvas.getBoundingClientRect();
-                    marcarPico(g, e.clientX - r.left, e.clientY - r.top);
+                    if (modoCorte) clicCorte(clamp(tDeX(e.clientX - r.left), datos.t[0], datos.t[datos.t.length - 1]));
+                    else marcarPico(g, e.clientX - r.left, e.clientY - r.top);
                 }
                 arrastre = null;
             });
