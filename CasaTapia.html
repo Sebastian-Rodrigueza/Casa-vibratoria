@@ -191,6 +191,11 @@
         .graficas-cab h3 { font-family: var(--font-title); font-size: 18px; color: var(--text-dark); }
         .graficas-cab p { font-size: 12px; color: var(--text-muted); }
         .zoom-ctl { display: flex; align-items: center; gap: 6px; }
+        .recorte { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 2px 10px; font-size: 13px; color: var(--text-main); }
+        .recorte b { font-family: var(--font-title); color: var(--text-dark); }
+        .recorte input { width: 82px; height: 32px; padding: 0 8px; border: 1px solid var(--border-light); border-radius: 8px; font: 13px var(--font-mono); }
+        .recorte .btn { height: 32px; padding: 0 11px; font-size: 13px; }
+        #rc-estado { font-size: 12.5px; font-weight: 600; color: var(--accent-dark); }
         .zoom-ctl .btn { height: 32px; padding: 0 11px; font-size: 13px; }
         .zoom-ctl #zoom-menos, .zoom-ctl #zoom-mas { width: 34px; padding: 0; font-size: 18px; font-weight: 700; }
         #zoom-txt { min-width: 62px; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--text-dark); font-variant-numeric: tabular-nums; }
@@ -457,7 +462,7 @@
         <div class="graficas-cab">
             <div>
                 <h3>Señales</h3>
-                <p>Clic en una gráfica para elegirla y luego clic en un sensor · rueda: zoom · arrastrar: mover · doble clic: todo el ensayo · clic: ir a ese instante</p>
+                <p>Clic en una gráfica para elegirla y luego clic en un sensor · rueda o +/−: zoom · arrastrar: mover · doble clic: todo el ensayo · clic: marca el pico más cercano con su valor exacto</p>
             </div>
             <div class="zoom-ctl" role="group" aria-label="Zoom de las gráficas">
                 <button class="btn" id="zoom-menos" title="Alejar (ver más tiempo)" aria-label="Alejar">−</button>
@@ -465,6 +470,16 @@
                 <button class="btn" id="zoom-mas" title="Acercar (ver menos tiempo)" aria-label="Acercar">+</button>
                 <button class="btn" id="zoom-todo" title="Ver todo el ensayo">Todo</button>
             </div>
+        </div>
+        <div class="recorte" role="group" aria-label="Recortar la señal">
+            <b>Recortar</b>
+            <label>desde <input id="rc-desde" inputmode="decimal" placeholder="0" disabled></label>
+            <label>hasta <input id="rc-hasta" inputmode="decimal" placeholder="10" disabled> s</label>
+            <button class="btn" id="rc-zoom" disabled title="Usa el tramo que se ve con el zoom">Usar el zoom</button>
+            <button class="btn btn-primario" id="rc-cortar" disabled>Cortar</button>
+            <button class="btn" id="rc-quitar" disabled>Quitar recorte</button>
+            <button class="btn" id="rc-csv" disabled title="Descarga lo que se ve (recortado o completo) para Excel">Descargar CSV</button>
+            <span id="rc-estado"></span>
         </div>
         <section class="graficas" id="graficas"></section>
 
@@ -527,6 +542,13 @@
             if (!Number.isFinite(v)) return "—";
             return v.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
         }
+        // valor con 6 cifras significativas (decimales exactos, sin redondear a 2 o 3)
+        function fmtExacto(v) {
+            if (!Number.isFinite(v)) return "—";
+            return Number(v.toPrecision(6)).toLocaleString("es-CO", { maximumFractionDigits: 12 });
+        }
+        // decimales necesarios para que las marcas de un eje con paso p se lean bien
+        const decPaso = (p) => Math.max(0, Math.min(8, -Math.floor(Math.log10(p) + 1e-9)));
         const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
         // =============================================================
@@ -1176,6 +1198,8 @@
                 pico.set(id, mx);
             }
             datos = Object.assign({ t, ch, ref, pico, otros, ajenos }, meta);
+            if (!/ · [\d.,]+–[\d.,]+ s$/.test(meta.nombre || "")) recorteBase = null;
+            if (!meta.vivo) graficas.forEach((g) => { g.marca = null; });
             vista = { t0: t[0], t1: t[t.length - 1] };
             tAct = t[0];
             idxAct = 0;
@@ -1695,6 +1719,7 @@
             if (!relectura) { armarLista(); elegirCanalesIniciales(); }
             llenarSelectoresGraficas();
             if (datos.vivo) tAct = datos.t[datos.t.length - 1];  // la casa muestra la ultima lectura
+            actualizarRecorteUI();
             if (relectura && vistaPrevia && !vistaPrevia.completa) {
                 const fin = datos.t[datos.t.length - 1];
                 vista = vistaPrevia.alFinal ? { t0: fin - vistaPrevia.span, t1: fin } : vistaPrevia.v;
@@ -1719,7 +1744,7 @@
             const g = { i, el, canal: null, sel: el.querySelector("select"), ubic: el.querySelector(".grafica-ubic"), valor: el.querySelector(".grafica-valor"),
                 canvas: el.querySelector("canvas"), nada: el.querySelector(".nada"), base: document.createElement("canvas"), yMin: 0, yMax: 1, w: 0, h: 0 };
             g.ctx = g.canvas.getContext("2d");
-            g.sel.addEventListener("change", () => { g.canal = g.sel.value || null; dibujarBase(g); dibujarCursor(g); });
+            g.sel.addEventListener("change", () => { g.canal = g.sel.value || null; g.marca = null; dibujarBase(g); dibujarCursor(g); });
             el.addEventListener("pointerdown", () => activarSlot(i), true);
             configurarZoom(g);
             graficas.push(g);
@@ -1808,19 +1833,28 @@
             for (let v = Math.ceil(g.yMin / py) * py; v <= g.yMax; v += py) {
                 const y = Math.round(yPx(v)) + 0.5;
                 ctx.beginPath(); ctx.moveTo(MARGEN.l, y); ctx.lineTo(w - MARGEN.r, y); ctx.stroke();
-                ctx.fillText(fmt(v, py < 0.01 ? 3 : py < 0.1 ? 2 : py < 1 ? 1 : 0), MARGEN.l - 6, y);
+                ctx.fillText(fmt(v, decPaso(py)), MARGEN.l - 6, y);
             }
             const px = pasoBonito(span, Math.max(2, Math.floor(pw / 90)));
             ctx.textAlign = "center"; ctx.textBaseline = "top";
             for (let v = Math.ceil(vista.t0 / px) * px; v <= vista.t1; v += px) {
                 const x = Math.round(MARGEN.l + (v - vista.t0) / span * pw) + 0.5;
                 ctx.beginPath(); ctx.moveTo(x, MARGEN.t); ctx.lineTo(x, h - MARGEN.b); ctx.stroke();
-                ctx.fillText(fmt(v, px < 1 ? 1 : 0) + " s", x, h - MARGEN.b + 5);
+                ctx.fillText(fmt(v, decPaso(px)) + " s", x, h - MARGEN.b + 5);
             }
             if (g.yMin < 0 && g.yMax > 0) {
                 ctx.strokeStyle = "#cbd5e1";
                 const y0 = Math.round(yPx(0)) + 0.5;
                 ctx.beginPath(); ctx.moveTo(MARGEN.l, y0); ctx.lineTo(w - MARGEN.r, y0); ctx.stroke();
+            }
+            // con mucho zoom se ve cada lectura como un punto
+            if (i1 - i0 < pw / 5) {
+                ctx.fillStyle = COLORES[g.i];
+                for (let i = i0; i <= i1; i++) {
+                    const xp = MARGEN.l + (tt[i] - vista.t0) / span * pw;
+                    if (xp < MARGEN.l - 1 || xp > w - MARGEN.r + 1) continue;
+                    ctx.beginPath(); ctx.arc(xp, yPx(a[i]), 2.2, 0, Math.PI * 2); ctx.fill();
+                }
             }
             ctx.strokeStyle = COLORES[g.i];
             ctx.lineWidth = 1.2;
@@ -1835,6 +1869,96 @@
             }
             ctx.stroke();
         }
+        // ---------- punto en la grafica: pico exacto cerca del clic ----------
+        // busca en +-8 px la lectura extrema (maximo si el clic esta arriba de la senal, minimo si esta abajo)
+        function marcarPico(g, xc, yc) {
+            if (!datos || !g.canal) return;
+            const pw = g.w - MARGEN.l - MARGEN.r, ph = g.h - MARGEN.t - MARGEN.b;
+            const span = vista.t1 - vista.t0, tc = vista.t0 + (xc - MARGEN.l) / pw * span, dt = 8 / pw * span;
+            const tt = datos.t, a = datos.ch.get(g.canal);
+            const i0 = buscar(tc - dt), i1 = Math.min(tt.length - 1, buscar(tc + dt) + 1);
+            let imx = i0, imn = i0;
+            for (let i = i0; i <= i1; i++) { if (a[i] > a[imx]) imx = i; if (a[i] < a[imn]) imn = i; }
+            const yDe = (v) => MARGEN.t + (1 - (v - g.yMin) / (g.yMax - g.yMin)) * ph;
+            const medio = (yDe(a[imx]) + yDe(a[imn])) / 2;
+            const i = yc <= medio ? imx : imn;
+            g.marca = { t: tt[i], v: a[i], tipo: i === imx ? "Máximo" : "Mínimo" };
+            irA(tt[i]);
+        }
+        function dibujarMarca(g, ctx, pw, ph, s) {
+            const m = g.marca;
+            if (!m || m.t < vista.t0 || m.t > vista.t1) return;
+            const x = MARGEN.l + (m.t - vista.t0) / (vista.t1 - vista.t0) * pw;
+            const y = MARGEN.t + (1 - (m.v - g.yMin) / (g.yMax - g.yMin)) * ph;
+            ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            const l1 = m.tipo + ": " + fmtExacto(m.v) + " " + FAM[s.fam].unidad, l2 = "t = " + fmtExacto(m.t) + " s";
+            ctx.font = "600 11px Inter, sans-serif";
+            const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 14, bh = 34;
+            let bx = x + 9, by = y - bh - 6;
+            if (bx + bw > g.w - MARGEN.r) bx = x - bw - 9;
+            if (by < MARGEN.t) by = y + 8;
+            ctx.fillStyle = "rgba(15,23,42,.9)";
+            ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill();
+            ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+            ctx.fillText(l1, bx + 7, by + 4);
+            ctx.font = "11px Inter, sans-serif"; ctx.fillStyle = "#cbd5e1";
+            ctx.fillText(l2, bx + 7, by + 19);
+        }
+
+        // ---------- recorte de la senal: se queda solo el tramo [desde, hasta] ----------
+        let recorteBase = null;  // el ensayo completo, para poder quitar el recorte
+        function actualizarRecorteUI() {
+            const hay = !!datos && !datos.vivo;
+            ["rc-desde", "rc-hasta", "rc-zoom", "rc-cortar", "rc-csv"].forEach((id) => { $(id).disabled = !hay; });
+            $("rc-quitar").disabled = !recorteBase;
+            $("rc-estado").textContent = recorteBase ? "Recortado: " + fmtExacto(datos.t[0]) + " a " + fmtExacto(datos.t[datos.t.length - 1]) + " s" : "";
+        }
+        function leerNum(id) { const v = parseFloat(String($(id).value).replace(",", ".")); return Number.isFinite(v) ? v : null; }
+        $("rc-zoom").addEventListener("click", () => {
+            if (!datos) return;
+            $("rc-desde").value = fmtExacto(vista.t0); $("rc-hasta").value = fmtExacto(vista.t1);
+        });
+        $("rc-cortar").addEventListener("click", () => {
+            if (!datos || datos.vivo) return;
+            const base = recorteBase || { t: datos.t, ch: datos.ch, meta: { nombre: datos.nombre, demo: datos.demo, fuente: datos.fuente } };
+            let a = leerNum("rc-desde"), b = leerNum("rc-hasta");
+            if (a === null || b === null) { estado("error", "Escribe desde y hasta en segundos"); return; }
+            if (b < a) [a, b] = [b, a];
+            const tt = base.t;
+            let ia = 0; while (ia < tt.length && tt[ia] < a) ia++;
+            let ib = tt.length - 1; while (ib > 0 && tt[ib] > b) ib--;
+            if (ib - ia < 2) { estado("error", "Ese tramo tiene muy pocas lecturas"); return; }
+            recorteBase = base;
+            const t = tt.slice(ia, ib + 1);
+            prepararDatos(t, Array.from(base.ch, ([id, arr]) => [id, arr.slice(ia, ib + 1)]),
+                Object.assign({}, base.meta, { nombre: base.meta.nombre + " · " + fmtExacto(t[0]) + "–" + fmtExacto(t[t.length - 1]) + " s" }));
+            graficas.forEach((g) => { g.marca = null; });
+            actualizarRecorteUI();
+        });
+        $("rc-quitar").addEventListener("click", () => {
+            if (!recorteBase) return;
+            const base = recorteBase;
+            recorteBase = null;
+            prepararDatos(base.t, Array.from(base.ch), base.meta);
+            graficas.forEach((g) => { g.marca = null; });
+            actualizarRecorteUI();
+        });
+        // descarga lo que se ve (recortado o completo) en CSV para Excel en espanol
+        $("rc-csv").addEventListener("click", () => {
+            if (!datos) return;
+            const ids = SENSORES.map((s) => s.id).filter((id) => datos.ch.has(id));
+            const num = (v) => Number.isFinite(v) ? String(v).replace(".", ",") : "";
+            const lineas = ["X_Value (s);" + ids.join(";")];
+            for (let i = 0; i < datos.t.length; i++) lineas.push(num(datos.t[i]) + ";" + ids.map((id) => num(datos.ch.get(id)[i])).join(";"));
+            const blob = new Blob(["\ufeff" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+            const enlace = document.createElement("a");
+            enlace.href = URL.createObjectURL(blob);
+            enlace.download = String(datos.nombre).replace(/\.lvm$/i, "").replace(/[^\w.\-–]+/g, "_") + ".csv";
+            document.body.appendChild(enlace); enlace.click(); enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+        });
+
         function dibujarCursor(g) {
             const { dpr } = medirCanvas(g.canvas);
             const ctx = g.ctx;
@@ -1846,7 +1970,8 @@
             const pw = g.w - MARGEN.l - MARGEN.r, ph = g.h - MARGEN.t - MARGEN.b;
             const v = datos.ch.get(g.canal)[idxAct];
             const s = POR_ID.get(g.canal);
-            g.valor.textContent = fmt(v, FAM[s.fam].dec) + " " + FAM[s.fam].unidad;
+            g.valor.textContent = fmtExacto(v) + " " + FAM[s.fam].unidad;
+            dibujarMarca(g, ctx, pw, ph, s);
             if (tAct < vista.t0 || tAct > vista.t1) return;
             const x = MARGEN.l + (tAct - vista.t0) / (vista.t1 - vista.t0) * pw;
             const y = MARGEN.t + (1 - (v - g.yMin) / (g.yMax - g.yMin)) * ph;
@@ -1925,7 +2050,7 @@
                 if (!arrastre) return;
                 if (!arrastre.movio) {
                     const r = g.canvas.getBoundingClientRect();
-                    irA(clamp(tDeX(e.clientX - r.left), datos.t[0], datos.t[datos.t.length - 1]));
+                    marcarPico(g, e.clientX - r.left, e.clientY - r.top);
                 }
                 arrastre = null;
             });
