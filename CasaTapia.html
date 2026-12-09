@@ -356,7 +356,7 @@
             <button class="btn" id="btn-reset" disabled title="Volver al inicio">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             </button>
-            <button class="btn" id="btn-sismo" disabled title="Salta a 2 s antes de que empiece el movimiento de la mesa y reproduce">
+            <button class="btn" id="btn-sismo" hidden disabled title="Salta a 2 s antes de que empiece el movimiento de la mesa y reproduce">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-6 3 12 3-9 2 6 2-3h5"/></svg>
                 Ir al sismo
             </button>
@@ -1690,7 +1690,7 @@
             $("lista-sub").textContent = n + " de 42 con datos · clic para ubicarlo y graficarlo";
             $("btn-sismo").disabled = !sismo;
             $("ayuda-visor").hidden = true;
-            $("r-mesa-sub").textContent = sismo ? sismo.canal + " · el sismo dura " + fmt(sismo.t1 - sismo.t0, 1) + " s" : "Acelerómetro AST01 · sin movimiento claro";
+            $("r-mesa-sub").textContent = "Acelerómetro AST01 · pico del ensayo";
             pintarBarra();
             if (!relectura) { armarLista(); elegirCanalesIniciales(); }
             llenarSelectoresGraficas();
@@ -2018,8 +2018,11 @@
         // (RMS movil de 0,3 s sobre AST01) y maneja los efectos
         // =============================================================
         let sismo = null, faseSismo = "nada", efectos = true;
+        const AVISAR_SISMO = false;
         function detectarSismo() {
             sismo = null;
+            // la deteccion solo sirve para mostrar el mini sismografo cuando hay cambios bruscos;
+            // con AVISAR_SISMO en false no hay letreros, destellos, temblor ni franjas
             let canal = datos.ch.has("AST01") ? "AST01" : null;
             if (!canal) {
                 let mejor = 0;
@@ -2054,12 +2057,13 @@
             sismo = { canal, unidad: FAM[fam].unidad, dec: FAM[fam].dec, t0: t[Math.max(0, i0 - win)], t1: t[i1], tPico: t[iPico], pico, rms, rmsMax };
         }
         function intensidadSismo() {
+            if (!AVISAR_SISMO) return 0;
             if (!sismo || !datos || tAct < sismo.t0 || tAct > sismo.t1) return 0;
             return clamp(sismo.rms[idxAct] / sismo.rmsMax, 0, 1);
         }
         function pintarBarra() {
             const b = $("barra");
-            if (!sismo) { b.style.background = ""; return; }
+            if (!sismo || !AVISAR_SISMO) { b.style.background = ""; return; }
             const t0 = datos.t[0], span = (datos.t[datos.t.length - 1] - t0) || 1;
             const a = ((sismo.t0 - t0) / span * 100).toFixed(2), z = ((sismo.t1 - t0) / span * 100).toFixed(2);
             b.style.background = `linear-gradient(90deg, var(--border-light) ${a}%, rgba(239,68,68,.55) ${a}%, rgba(239,68,68,.55) ${z}%, var(--border-light) ${z}%)`;
@@ -2067,13 +2071,13 @@
         function actualizarSismoUI() {
             const fase = !sismo || !datos ? "nada" : tAct < sismo.t0 ? "antes" : tAct <= sismo.t1 ? "durante" : "despues";
             const al = $("alerta"), inten = intensidadSismo();
-            if (fase === "durante" && faseSismo === "antes" && efectos && reproduciendo) {
+            if (AVISAR_SISMO && fase === "durante" && faseSismo === "antes" && efectos && reproduciendo) {
                 visor.classList.remove("flash");
                 void visor.offsetWidth;
                 visor.classList.add("flash");
             }
             faseSismo = fase;
-            al.hidden = fase === "nada" || fase === "antes";
+            al.hidden = !AVISAR_SISMO || fase === "nada" || fase === "antes";
             al.classList.toggle("fin", fase === "despues");
             if (fase === "durante") {
                 const v = Math.abs(datos.ch.get(sismo.canal)[idxAct] - datos.ref.get(sismo.canal));
@@ -2083,9 +2087,9 @@
                 $("as-titulo").textContent = "Fin del sismo";
                 $("as-sub").textContent = "pico " + fmt(sismo.pico, sismo.dec) + " " + sismo.unidad + " a los " + fmt(sismo.tPico - datos.t[0], 1) + " s · duró " + fmt(sismo.t1 - sismo.t0, 1) + " s";
             }
-            visor.classList.toggle("temblando", fase === "durante" && efectos);
+            visor.classList.toggle("temblando", AVISAR_SISMO && fase === "durante" && efectos);
             visor.style.setProperty("--int", inten.toFixed(3));
-            $("medidor").hidden = !sismo;
+            $("medidor").hidden = !sismo || !AVISAR_SISMO;
             $("medidor-nivel").style.height = (inten * 100).toFixed(1) + "%";
             $("medidor-txt").textContent = fase === "durante" ? Math.round(inten * 100) + "%" : "—";
             if (efectos) matMesa.emissive.setRGB(0.85 * inten, 0.08 * inten, 0.04 * inten);
@@ -2094,7 +2098,7 @@
         }
         function dibujarSismografo(fase) {
             const c = $("sismografo");
-            if (!sismo || !datos) { c.hidden = true; return; }
+            if (!sismo || !datos || (!AVISAR_SISMO && fase !== "durante")) { c.hidden = true; return; }
             c.hidden = false;
             const { w, h, dpr } = medirCanvas(c);
             const ctx = c.getContext("2d");
@@ -2126,7 +2130,6 @@
             ctx.font = "600 10px Inter, sans-serif"; ctx.textBaseline = "top";
             ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.textAlign = "left";
             ctx.fillText(sismo.canal + " · últimos 6 s", 8, 6);
-            if (fase === "durante") { ctx.fillStyle = "#f87171"; ctx.textAlign = "right"; ctx.fillText("REGISTRANDO", w - 8, 6); }
         }
         // ondas que salen de la mesa por el piso mientras dura el sismo
         const ondas = [];
