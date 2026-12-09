@@ -24,6 +24,9 @@ En local, si existe .env.local en la raiz del repo (no se sube a git), se leen d
 las variables que no esten ya definidas.
 """
 
+import hmac
+import json
+import math
 import os
 import re
 import time
@@ -174,6 +177,220 @@ def labview_archivos():
             fila["ultima_lectura"] = fila["ultima_lectura"].isoformat()
 
     return jsonify(resultados)
+
+
+# =====================================================================
+# LABVIEW - SUBIDA DESDE LA PC DEL LABORATORIO
+# =====================================================================
+# La PC del laboratorio corre backend/subir_ensayos_lab.py: cuando termina
+# un ensayo, lee el .lvm, lo reduce y lo manda aqui por partes (Vercel
+# no acepta cuerpos de mas de ~4.5 MB). Cada parte trae la clave en la
+# cabecera X-Clave-Lab, que debe coincidir con la variable de entorno
+# LAB_SUBIDA_CLAVE (en Vercel y en .env.local). Sin esa variable la
+# subida queda apagada.
+
+MAX_FILAS_POR_PARTE = 5000
+MAX_COLUMNAS = 200
+NOMBRE_ARCHIVO_OK = re.compile(r"^[A-Za-z0-9 _.,()+\-]{1,200}$")
+
+
+def _numero_o_nada(v):
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)) and math.isfinite(v):
+        return v
+    raise ValueError("valor no numerico")
+
+
+@app.route("/api/labview/subir", methods=["POST"])
+def labview_subir():
+    """
+    Recibe una parte de un ensayo y la guarda en lecturas_labview.
+    Cuerpo JSON:
+      archivo:  nombre con que queda en la base (ej: "tapia_2026-12-10_M1.lvm")
+      columnas: lista de nombres; debe incluir "X_Value"
+      filas:    lista de filas numericas (mismo largo que columnas)
+      parte:    0, 1, 2... La parte 0 borra lo que hubiera de ese archivo,
+                para que reintentar una subida no duplique filas.
+    """
+    clave = os.environ.get("LAB_SUBIDA_CLAVE", "")
+    if not clave:
+        return jsonify({"ok": False, "error": "La subida esta desactivada (falta LAB_SUBIDA_CLAVE en el servidor)"}), 503
+    enviada = request.headers.get("X-Clave-Lab", "")
+    if not hmac.compare_digest(enviada.encode("utf-8"), clave.encode("utf-8")):
+        return jsonify({"ok": False, "error": "Clave invalida"}), 401
+
+    cuerpo = request.get_json(silent=True)
+    if not isinstance(cuerpo, dict):
+        return jsonify({"ok": False, "error": "Se esperaba un JSON"}), 400
+
+    archivo = cuerpo.get("archivo")
+    columnas = cuerpo.get("columnas")
+    filas = cuerpo.get("filas")
+    parte = cuerpo.get("parte", 0)
+
+    if not isinstance(archivo, str) or not NOMBRE_ARCHIVO_OK.match(archivo):
+        return jsonify({"ok": False, "error": "Nombre de archivo invalido"}), 400
+    if (not isinstance(columnas, list) or not columnas or len(columnas) > MAX_COLUMNAS
+            or not all(isinstance(c, str) and 0 < len(c) <= 80 for c in columnas)
+            or len(set(columnas)) != len(columnas)):
+        return jsonify({"ok": False, "error": "Columnas invalidas"}), 400
+    if "X_Value" not in columnas:
+        return jsonify({"ok": False, "error": "Falta la columna X_Value"}), 400
+    if not isinstance(filas, list) or len(filas) > MAX_FILAS_POR_PARTE:
+        return jsonify({"ok": False, "error": f"Se esperaban hasta {MAX_FILAS_POR_PARTE} filas por parte"}), 400
+    if not isinstance(parte, int) or isinstance(parte, bool) or parte < 0:
+        return jsonify({"ok": False, "error": "Parte invalida"}), 400
+
+    idx_x = columnas.index("X_Value")
+    registros = []
+    try:
+        for fila in filas:
+            if not isinstance(fila, list) or len(fila) != len(columnas):
+                raise ValueError("fila con largo distinto al de las columnas")
+            valores = [_numero_o_nada(v) for v in fila]
+            registros.append((archivo, valores[idx_x], json.dumps(dict(zip(columnas, valores)))))
+    except ValueError as e:
+        return jsonify({"ok": False, "error": f"Datos invalidos: {e}"}), 400
+
+    conn = conectar()
+    try:
+        cur = conn.cursor()
+        if parte == 0:
+            cur.execute("DELETE FROM lecturas_labview WHERE archivo = %s", (archivo,))
+        if registros:
+            psycopg2.extras.execute_values(
+                cur,
+                "INSERT INTO lecturas_labview (archivo, x_value, datos) VALUES %s",
+                registros,
+                page_size=1000,
+            )
+        conn.commit()
+        cur.close()
+    finally:
+        conn.close()
+
+    return jsonify({"ok": True, "archivo": archivo, "parte": parte, "filas": len(registros)})
+
+
+# =====================================================================
+# LABVIEW - EN VIVO (via el puente backend/puente_lab.py)
+# =====================================================================
+# El puente corre en un PC de la red de la universidad: lee la PC del
+# laboratorio y escribe la ultima lectura en vivo_labview (solo guarda los
+# ultimos minutos). Estas rutas solo leen esa tabla, por eso funcionan
+# igual en Vercel. El boton Guardar deja un pedido en pedidos_guardado y
+# el puente trae ese tramo completo del .lvm a lecturas_labview.
+
+VIVO_MAX_FILAS = 600
+VIVO_SEGUNDOS_SIN_DATOS = 15
+
+
+def _tabla_existe(cur, nombre):
+    cur.execute("SELECT to_regclass(%s) IS NOT NULL AS hay", ("public." + nombre,))
+    return cur.fetchone()["hay"]
+
+
+@app.route("/api/labview/vivo")
+def labview_vivo():
+    """
+    Lecturas en vivo. ?desde_id=N trae solo las mas nuevas que ese id;
+    sin el, las ultimas VIVO_MAX_FILAS. 'transmitiendo' es falso si el
+    puente no ha escrito nada en los ultimos segundos.
+    """
+    try:
+        desde_id = max(0, int(request.args.get("desde_id", "0")))
+    except ValueError:
+        desde_id = 0
+    conn = conectar()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        if not _tabla_existe(cur, "vivo_labview"):
+            return jsonify({"transmitiendo": False, "filas": []})
+        cur.execute(
+            "SELECT EXTRACT(EPOCH FROM (now() - MAX(recibido))) AS hace FROM vivo_labview"
+        )
+        hace = cur.fetchone()["hace"]
+        if desde_id:
+            cur.execute(
+                """SELECT id, archivo, x_value, datos FROM vivo_labview
+                   WHERE id > %s ORDER BY id ASC LIMIT %s""",
+                (desde_id, VIVO_MAX_FILAS),
+            )
+            filas = cur.fetchall()
+        else:
+            cur.execute(
+                """SELECT id, archivo, x_value, datos FROM vivo_labview
+                   ORDER BY id DESC LIMIT %s""",
+                (VIVO_MAX_FILAS,),
+            )
+            filas = list(reversed(cur.fetchall()))
+        cur.close()
+    finally:
+        conn.close()
+    transmitiendo = hace is not None and float(hace) < VIVO_SEGUNDOS_SIN_DATOS
+    resp = jsonify({
+        "transmitiendo": transmitiendo,
+        "hace_s": None if hace is None else round(float(hace), 1),
+        "filas": filas,
+    })
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/api/labview/guardar_pedido", methods=["POST"])
+def labview_guardar_pedido():
+    """
+    Pide guardar el tramo [x0, x1] del ensayo en curso. Requiere la clave
+    LAB_GUARDAR_CLAVE en la cabecera X-Clave-Guardar.
+    Cuerpo JSON: { archivo: "<nombre>.lvm", x0: segundos, x1: segundos }
+    """
+    clave = os.environ.get("LAB_GUARDAR_CLAVE", "")
+    if not clave:
+        return jsonify({"ok": False, "error": "Guardar esta desactivado (falta LAB_GUARDAR_CLAVE en el servidor)"}), 503
+    if not hmac.compare_digest(request.headers.get("X-Clave-Guardar", "").encode("utf-8"), clave.encode("utf-8")):
+        return jsonify({"ok": False, "error": "Clave invalida"}), 401
+    cuerpo = request.get_json(silent=True) or {}
+    archivo, x0, x1 = cuerpo.get("archivo"), cuerpo.get("x0"), cuerpo.get("x1")
+    if (not isinstance(archivo, str) or not NOMBRE_ARCHIVO_OK.match(archivo)
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in (x0, x1))
+            or x1 <= x0 or x1 - x0 > 6 * 3600):
+        return jsonify({"ok": False, "error": "Datos invalidos"}), 400
+    conn = conectar()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        if not _tabla_existe(cur, "pedidos_guardado"):
+            return jsonify({"ok": False, "error": "El puente del laboratorio nunca se ha iniciado"}), 503
+        cur.execute(
+            "INSERT INTO pedidos_guardado (archivo, x0, x1) VALUES (%s, %s, %s) RETURNING id",
+            (archivo, float(x0), float(x1)),
+        )
+        pid = cur.fetchone()["id"]
+        conn.commit()
+        cur.close()
+    finally:
+        conn.close()
+    return jsonify({"ok": True, "id": pid})
+
+
+@app.route("/api/labview/guardar_pedido/<int:pid>")
+def labview_guardar_estado(pid):
+    """Estado de un pedido: pendiente, procesando, listo o error."""
+    conn = conectar()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        if not _tabla_existe(cur, "pedidos_guardado"):
+            return jsonify({"ok": False, "error": "No existe"}), 404
+        cur.execute("SELECT id, estado, resultado FROM pedidos_guardado WHERE id = %s", (pid,))
+        fila = cur.fetchone()
+        cur.close()
+    finally:
+        conn.close()
+    if not fila:
+        return jsonify({"ok": False, "error": "No existe"}), 404
+    resp = jsonify({"ok": True, "id": fila["id"], "estado": fila["estado"], "resultado": fila["resultado"]})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 # =====================================================================

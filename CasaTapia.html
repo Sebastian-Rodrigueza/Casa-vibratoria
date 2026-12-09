@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Casa de tapia · Instrumentación | Universidad de los Andes</title>
+    <link rel="icon" type="image/png" href="marca/uniandes-escudo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Sans+3:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-element: #f8fafc;
+            --accent-main: #ffde00;
+            --accent-dark: #7a6100;
+            --accent-light: #fef9c3;
+            --text-dark: #0f172a;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --border-medium: #cbd5e1;
+            --danger: #dc2626;
+            --ok: #0ca30c;
+            --shadow-card: 0 4px 6px -1px rgba(0,0,0,.05), 0 2px 4px -2px rgba(0,0,0,.025);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --font-main: "Inter", system-ui, sans-serif;
+            --font-title: "Source Sans 3", "Inter", sans-serif;
+            --font-mono: "JetBrains Mono", "Fira Code", monospace;
+            --series-1: #2a78d6;
+            --series-2: #eb6834;
+            --series-3: #1baf7a;
+            --series-4: #8b5cf6;
+            --fam-acel: #16a34a;
+            --fam-lvdt: #0284c7;
+            --fam-hilo: #d97706;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        [hidden] { display: none !important; }
+        html, body { background: var(--bg-body); color: var(--text-main); font-family: var(--font-main); -webkit-font-smoothing: antialiased; }
+        body { min-height: 100vh; }
+        button, select, input { font: inherit; color: inherit; }
+        button { cursor: pointer; border: none; background: none; }
+        ::selection { background: var(--accent-light); color: var(--text-dark); }
+
+        /* ---------- barra superior (igual que casa.html) ---------- */
+        .topbar {
+            position: sticky; top: 14px; z-index: 50; margin: 14px 20px 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            min-height: 64px; padding: 10px 14px 10px 18px;
+            background: rgba(255,255,255,.82); backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%);
+            border: 1px solid rgba(226,232,240,.9); border-radius: 18px; box-shadow: 0 12px 35px rgba(15,23,42,.08);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+        .topbar-left .logo-uniandes { height: 38px; width: auto; display: block; flex: none; }
+        .topbar-left .logo-sinergia { height: 26px; width: auto; display: block; flex: none; }
+        .top-title { min-width: 0; border-left: 1px solid var(--border-light); padding-left: 16px; }
+        .top-title small { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .top-title h1 { font-family: var(--font-title); font-size: 20px; color: var(--text-dark); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .topbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+        .btn-top { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 11px;
+            border: 1px solid var(--border-light); background: #fff; color: var(--text-dark); font-size: 13.5px; font-weight: 600; text-decoration: none; transition: .15s; }
+        .btn-top:hover { border-color: var(--accent-main); background: var(--accent-light); }
+        .btn-top svg { width: 16px; height: 16px; }
+        .status-badge { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 11px; background: var(--bg-element);
+            border: 1px solid var(--border-light); font-size: 13px; font-weight: 600; color: var(--text-main); max-width: 320px; }
+        .status-badge span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .status-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-medium); flex: none; }
+        .status-badge.ok i { background: var(--ok); box-shadow: 0 0 0 4px rgba(12,163,12,.15); }
+        .status-badge.demo i { background: var(--accent-main); box-shadow: 0 0 0 4px rgba(255,222,0,.2); }
+        .status-badge.error i { background: var(--danger); }
+        .status-badge.cargando i { background: var(--series-1); animation: pulso 1s infinite; }
+        @keyframes pulso { 50% { opacity: .3; } }
+        .status-badge.vivo i { background: var(--danger); animation: pulso 1s infinite; }
+        .btn-vivo i { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; display: inline-block; }
+        .btn-vivo.on { border-color: var(--danger); color: var(--danger); }
+        .btn-vivo.on i { background: var(--danger); animation: pulso 1s infinite; }
+        .btn-guardar.on { border-color: var(--danger); background: var(--danger); color: #fff; }
+
+        .pagina { padding: 18px 20px 40px; display: flex; flex-direction: column; gap: 16px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+
+        /* ---------- encabezado del proyecto ---------- */
+        .hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 16px 20px; }
+        .hero-txt small { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-dark); }
+        .hero-txt h2 { font-family: var(--font-title); font-size: 22px; color: var(--text-dark); line-height: 1.2; margin-top: 2px; }
+        .hero-txt p { font-size: 13.5px; color: var(--text-muted); margin-top: 4px; }
+        .hero-cifras { display: flex; gap: 10px; flex-wrap: wrap; }
+        .cifra { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border-radius: 12px; background: var(--bg-element); border: 1px solid var(--border-light); }
+        .cifra b { font-family: var(--font-mono); font-size: 20px; color: var(--text-dark); }
+        .cifra span { font-size: 12px; color: var(--text-muted); line-height: 1.2; }
+        .cifra i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+        /* ---------- controles ---------- */
+        .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; }
+        .campo { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+        .campo select { height: 36px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-element); padding: 0 10px; color: var(--text-dark); font-weight: 500; font-size: 13px; }
+        .campo select#sel-fuente { min-width: 260px; max-width: 420px; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-light);
+            background: #fff; color: var(--text-dark); font-size: 13px; font-weight: 600; transition: .15s; white-space: nowrap; }
+        .btn:hover:not(:disabled) { border-color: var(--accent-main); background: var(--accent-light); }
+        .btn:disabled { opacity: .45; cursor: default; }
+        .btn svg { width: 15px; height: 15px; }
+        .btn-primario { background: var(--accent-main); border-color: var(--accent-main); }
+        .btn-primario:hover:not(:disabled) { background: #f2d200; }
+        .progreso { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 200px; }
+        .progreso output { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dark); min-width: 118px; text-align: right; }
+        input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 99px; background: var(--border-light); accent-color: var(--accent-main); }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-main); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer; }
+        input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--accent-main); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer; }
+        .campo-amp { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+        .campo-amp input { width: 110px; }
+        .campo-amp output { font-family: var(--font-mono); color: var(--text-dark); min-width: 44px; }
+        .check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+        .check input { accent-color: var(--accent-dark); }
+
+        /* ---------- resumen ---------- */
+        .resumen { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+        .res { padding: 12px 16px; }
+        .res span { display: block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+        .res b { display: block; font-family: var(--font-mono); font-size: 22px; color: var(--text-dark); margin: 3px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .res small { font-size: 12px; color: var(--text-muted); }
+
+        /* ---------- visor 3D + lista ---------- */
+        .principal { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; }
+        .visor { position: relative; height: min(78vh, 880px); min-height: 460px; overflow: hidden;
+            background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #eef2f7 55%, #e2e8f0 100%); }
+        /* dos escudos de la Universidad a los lados de la casa, de marca de agua (sin deformarse) */
+        .visor { isolation: isolate; }
+        .visor::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .13;
+            background: url("Imagenes/escudoandes.png") left 4% center / auto 46% no-repeat, url("Imagenes/escudoandes.png") right 4% center / auto 46% no-repeat; }
+        @media (max-width: 860px) { .visor::before { background-size: auto 24%, auto 24%; background-position: left 3% top 22%, right 3% top 22%; } }
+        .visor canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+        .capa-etiquetas { position: absolute; inset: 0; pointer-events: none; }
+        .etq { font: 600 10px/1 var(--font-mono); color: var(--text-dark); background: rgba(255,255,255,.92); border: 1px solid rgba(15,23,42,.25);
+            padding: 2px 4px; border-radius: 4px; white-space: nowrap; transform: translateY(-14px); }
+        .etq.sel { background: var(--accent-main); border-color: var(--accent-dark); }
+        .sin-etiquetas .capa-etiquetas { display: none; }
+        .barra-visor { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; flex-wrap: wrap; }
+        .grupo-botones { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.86); border: 1px solid var(--border-light);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: auto; flex-wrap: wrap; box-shadow: var(--shadow-card); }
+        .grupo-botones button { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-main); display: inline-flex; align-items: center; gap: 6px; }
+        .grupo-botones button:hover { background: var(--bg-element); }
+        .grupo-botones button.on { background: var(--text-dark); color: #fff; }
+        .grupo-botones button i { width: 9px; height: 9px; border-radius: 3px; }
+        .leyenda { position: absolute; left: 12px; bottom: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.88); border: 1px solid var(--border-light);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11.5px; color: var(--text-main); display: grid; gap: 5px; box-shadow: var(--shadow-card); max-width: 260px; }
+        .leyenda .fila { display: flex; align-items: center; gap: 7px; }
+        .leyenda .fila i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+        .leyenda .rampa { height: 6px; border-radius: 99px; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); margin-top: 2px; }
+        .leyenda .rampa-txt { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 10.5px; }
+        .chip-amp { position: absolute; right: 12px; bottom: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(15,23,42,.82); color: #fff; font: 600 11.5px/1.3 var(--font-mono); }
+        .chip-demo { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; background: var(--accent-main); color: var(--text-dark);
+            font-size: 12px; font-weight: 700; box-shadow: 0 6px 18px rgba(122,97,0,.3); white-space: nowrap; }
+        .vacio { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px;
+            background: rgba(255,255,255,.95); border: 1px solid var(--border-light); border-radius: 14px; box-shadow: 0 12px 30px rgba(15,23,42,.12); flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); }
+        .vacio p { font-size: 13px; color: var(--text-main); }
+        .vacio p b { color: var(--text-dark); }
+        .tip { position: absolute; z-index: 5; pointer-events: none; min-width: 180px; max-width: 260px; padding: 10px 12px; border-radius: 12px; background: rgba(15,23,42,.94); color: #e2e8f0;
+            font-size: 12px; line-height: 1.45; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+        .tip b { color: #fff; font-family: var(--font-mono); font-size: 13px; }
+        .tip .v { font-family: var(--font-mono); color: var(--accent-main); font-size: 13px; }
+        .ayuda-visor { position: absolute; right: 12px; bottom: 46px; font-size: 11px; color: var(--text-muted); text-align: right; pointer-events: none; }
+
+        .lista { display: flex; flex-direction: column; height: min(78vh, 880px); min-height: 460px; overflow: hidden; }
+        .lista-cab { padding: 14px 14px 10px; border-bottom: 1px solid var(--border-light); }
+        .lista-cab h3 { font-family: var(--font-title); font-size: 17px; color: var(--text-dark); }
+        .lista-cab p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .pestanas { display: flex; gap: 4px; margin-top: 10px; background: var(--bg-element); border: 1px solid var(--border-light); padding: 3px; border-radius: 10px; }
+        .pestanas button { flex: 1; height: 28px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+        .pestanas button.on { background: #fff; color: var(--text-dark); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .lista-cuerpo { overflow-y: auto; flex: 1; padding: 4px 6px 10px; }
+        .lista-grupo { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); padding: 12px 8px 6px; display: flex; justify-content: space-between; }
+        .sensor { position: relative; display: grid; grid-template-columns: 10px 62px minmax(0,1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 9px; text-align: left; overflow: hidden; }
+        .sensor:hover { background: var(--bg-element); }
+        .sensor.sel { background: var(--accent-light); box-shadow: inset 0 0 0 1px var(--accent-main); }
+        .sensor .barra { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(239,68,68,.0), rgba(239,68,68,.13)); pointer-events: none; }
+        .sensor i { width: 10px; height: 10px; border-radius: 3px; position: relative; }
+        .sensor b { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dark); position: relative; }
+        .sensor span { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+        .sensor em { font-style: normal; font-family: var(--font-mono); font-size: 12px; color: var(--text-dark); position: relative; min-width: 64px; text-align: right; }
+        .sensor.sin em { color: var(--border-medium); }
+
+        /* ---------- graficas ---------- */
+        .graficas-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 2px; }
+        .graficas-cab h3 { font-family: var(--font-title); font-size: 18px; color: var(--text-dark); }
+        .graficas-cab p { font-size: 12px; color: var(--text-muted); }
+        .zoom-ctl { display: flex; align-items: center; gap: 6px; }
+        .zoom-ctl .btn { height: 32px; padding: 0 11px; font-size: 13px; }
+        .zoom-ctl #zoom-menos, .zoom-ctl #zoom-mas { width: 34px; padding: 0; font-size: 18px; font-weight: 700; }
+        #zoom-txt { min-width: 62px; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--text-dark); font-variant-numeric: tabular-nums; }
+        .graficas { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+        .grafica { padding: 10px 12px 8px; cursor: default; transition: box-shadow .15s, border-color .15s; }
+        .grafica.activa { border-color: var(--accent-main); box-shadow: 0 0 0 3px rgba(255,222,0,.25); }
+        .grafica-cab { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .slot-n { width: 22px; height: 22px; border-radius: 7px; color: #fff; font: 700 12px/22px var(--font-mono); text-align: center; flex: none; }
+        .grafica-cab select { height: 30px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--bg-element); padding: 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-dark); max-width: 150px; }
+        .grafica-ubic { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+        .grafica-valor { font-family: var(--font-mono); font-size: 13px; color: var(--text-dark); white-space: nowrap; }
+        .lienzo { position: relative; height: 210px; margin-top: 6px; }
+        .lienzo canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+        .lienzo .nada { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; color: var(--text-muted); pointer-events: none; }
+
+        .inferior { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+        .bloque { padding: 14px 16px; }
+        .bloque h3 { font-family: var(--font-title); font-size: 17px; color: var(--text-dark); }
+        .bloque > p { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+        .perfil-lienzo { position: relative; height: 330px; margin-top: 8px; }
+        .perfil-lienzo canvas { width: 100%; height: 100%; display: block; }
+        .notas { margin-top: 8px; display: grid; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--text-main); }
+        .notas li { margin-left: 18px; }
+        .notas b { color: var(--text-dark); }
+        .nomen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .nomen span { font-size: 12px; padding: 4px 9px; border-radius: 8px; background: var(--bg-element); border: 1px solid var(--border-light); }
+        .nomen span b { font-family: var(--font-mono); color: var(--text-dark); margin-right: 4px; }
+
+        /* ---------- modo sismo ---------- */
+        .alerta-sismo { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 9px 18px 9px 10px;
+            border-radius: 14px; background: rgba(185,28,28,.94); color: #fff; box-shadow: 0 12px 30px rgba(185,28,28,.35); z-index: 3; white-space: nowrap; }
+        .alerta-sismo .as-icono { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.18); display: grid; place-items: center; animation: latido .7s ease-in-out infinite; }
+        .alerta-sismo .as-icono svg { width: 22px; height: 22px; }
+        .alerta-sismo b { display: block; font-size: 13.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+        .alerta-sismo span { font: 600 12.5px/1.3 var(--font-mono); opacity: .95; }
+        .alerta-sismo.fin { background: rgba(15,23,42,.9); box-shadow: 0 12px 30px rgba(15,23,42,.25); }
+        .alerta-sismo.fin .as-icono { animation: none; }
+        @keyframes latido { 50% { transform: scale(1.12); background: rgba(255,255,255,.32); } }
+        .visor::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; transition: box-shadow .2s; }
+        .visor.temblando::after { box-shadow: inset 0 0 0 3px rgba(239,68,68,.8), inset 0 0 calc(30px + 90px * var(--int, 0)) rgba(239,68,68, calc(.15 + .4 * var(--int, 0))); }
+        .visor.flash::after { animation: destello .9s ease-out; }
+        @keyframes destello { 0% { box-shadow: inset 0 0 0 6px rgba(239,68,68,1), inset 0 0 220px rgba(239,68,68,.6); } 100% { box-shadow: inset 0 0 0 3px rgba(239,68,68,.8), inset 0 0 40px rgba(239,68,68,.2); } }
+        .medidor { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px;
+            border-radius: 12px; background: rgba(255,255,255,.86); border: 1px solid var(--border-light); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow-card); }
+        .medidor-barra { position: relative; width: 12px; height: 150px; border-radius: 99px; background: var(--border-light); overflow: hidden; }
+        .medidor-barra i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #22c55e, #facc15 50%, #ef4444); background-size: 100% 150px; background-position: bottom; }
+        .medidor span { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; writing-mode: vertical-rl; transform: rotate(180deg); }
+        .medidor b { font: 600 11px var(--font-mono); color: var(--text-dark); min-width: 32px; text-align: center; }
+        .visor canvas.sismografo { position: absolute; right: 12px; bottom: 46px; width: 300px; height: 78px; border-radius: 12px; background: rgba(15,23,42,.88); box-shadow: 0 8px 22px rgba(15,23,42,.25); }
+        .visor:fullscreen { height: 100vh; max-height: none; border-radius: 0; }
+        @media (max-width: 640px) {
+            .visor canvas.sismografo { width: 190px; height: 58px; }
+            .medidor { display: none; }
+            .alerta-sismo { top: 100px; }
+        }
+
+        /* ---------- fotos de la casa real ---------- */
+        .fotos { padding: 14px 16px 16px; }
+        .fotos h3 { font-family: var(--font-title); font-size: 17px; color: var(--text-dark); }
+        .fotos > p { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+        .fotos-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+        .foto { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 3 / 4; background: #e2e8f0; display: block; }
+        .foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+        .foto:hover img { transform: scale(1.04); }
+        .foto span { position: absolute; left: 8px; bottom: 8px; padding: 4px 9px; border-radius: 8px; background: rgba(15,23,42,.82); color: #fff; font-size: 12px; font-weight: 600; }
+        .foto-real { position: absolute; left: 12px; top: 58px; width: 220px; border-radius: 12px; overflow: hidden; background: #0f172a; box-shadow: 0 10px 28px rgba(15,23,42,.3); z-index: 2; }
+        .foto-real img { display: block; width: 100%; max-height: 300px; object-fit: contain; background: #0f172a; }
+        .foto-real figcaption { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 10px; font-size: 11.5px; font-weight: 600; color: #e2e8f0; }
+        .foto-real button { width: 22px; height: 22px; border-radius: 6px; color: #fff; font-size: 15px; line-height: 1; }
+        .foto-real button:hover { background: rgba(255,255,255,.15); }
+        @media (max-width: 860px) { .fotos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foto-real { width: 150px; } }
+
+        .soltar { position: fixed; inset: 0; z-index: 100; display: none; place-items: center; background: rgba(15,23,42,.55); color: #fff; font-size: 20px; font-weight: 700; }
+        .soltar.on { display: grid; }
+        .soltar div { padding: 30px 40px; border: 2px dashed #fff; border-radius: 20px; }
+
+        @media (max-width: 1180px) {
+            .principal { grid-template-columns: 1fr; }
+            .lista { height: 420px; min-height: 0; }
+            .inferior { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 860px) {
+            .resumen { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .graficas { grid-template-columns: 1fr; }
+            .top-title small, .btn-top .txt { display: none; }
+            .topbar-left .logo-sinergia { display: none; }
+        }
+        @media (max-width: 640px) {
+            .topbar { margin: 10px 10px 0; padding: 8px 10px; }
+            .topbar-left .logo-uniandes { height: 30px; }
+            .top-title h1 { font-size: 16px; }
+            .status-badge { display: none; }
+            .pagina { padding: 14px 10px 30px; }
+            .visor { height: 62vh; min-height: 380px; }
+            .campo select#sel-fuente { min-width: 0; width: 100%; }
+            .campo { flex: 1 1 100%; }
+            .leyenda { display: none; }
+            .ayuda-visor { display: none; }
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-left">
+            <img class="logo-uniandes" src="marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes">
+            <img class="logo-sinergia" src="marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA">
+            <div class="top-title">
+                <small>Universidad de los Andes · Lab SinergIA · Mesa vibratoria</small>
+                <h1>Casa de tapia · Instrumentación</h1>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <a class="btn-top" href="Index.html" aria-label="Ir al inicio">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+                <span class="txt">Inicio</span>
+            </a>
+            <a class="btn-top" href="casa.html" aria-label="Dashboard de la casa vibratoria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 4 5-8"/></svg>
+                <span class="txt">Casa vibratoria</span>
+            </a>
+            <div class="status-badge" id="estado"><i></i><span id="estado-txt">Sin ensayo cargado</span></div>
+        </div>
+    </header>
+
+    <main class="pagina">
+        <section class="card hero">
+            <div class="hero-txt">
+                <small>Proyecto</small>
+                <h2>Earthquake-resistant construction of one-story rammed-earth dwellings</h2>
+                <p>Vivienda de tapia de un piso sobre la mesa vibratoria: muros W1, W2, WA y WB, cimentación, solera y cubierta en teja.</p>
+            </div>
+            <div class="hero-cifras">
+                <div class="cifra"><i style="background:var(--fam-acel)"></i><b>18</b><span>Acelerómetros</span></div>
+                <div class="cifra"><i style="background:var(--fam-lvdt)"></i><b>10</b><span>LVDT<br>horizontales</span></div>
+                <div class="cifra"><i style="background:var(--fam-hilo)"></i><b>14</b><span>Hilos</span></div>
+            </div>
+        </section>
+
+        <section class="card controles">
+            <label class="campo">Ensayo
+                <select id="sel-fuente">
+                    <option value="">— Elige un ensayo —</option>
+                    <option value="demo">Demostración (señal sintética)</option>
+                    <option value="archivo">Abrir archivo .lvm / .csv…</option>
+                    <optgroup label="Ensayos guardados en el laboratorio" id="grupo-api">
+                        <option value="" disabled>Cargando…</option>
+                    </optgroup>
+                </select>
+            </label>
+            <input type="file" id="archivo" accept=".lvm,.txt,.csv,.tsv" hidden>
+            <button class="btn btn-primario" id="btn-play" disabled>
+                <svg viewBox="0 0 24 24" fill="currentColor" id="ico-play"><path d="M6 4l14 8-14 8V4z"/></svg>
+                <span id="txt-play">Reproducir</span>
+            </button>
+            <button class="btn" id="btn-reset" disabled title="Volver al inicio">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <button class="btn" id="btn-sismo" disabled title="Salta a 2 s antes de que empiece el movimiento de la mesa y reproduce">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-6 3 12 3-9 2 6 2-3h5"/></svg>
+                Ir al sismo
+            </button>
+            <button class="btn btn-vivo" id="btn-vivo" title="Muestra lo que está midiendo el laboratorio ahora (no guarda nada). Necesita el puente del laboratorio corriendo"><i></i><span id="txt-vivo">En vivo</span></button>
+            <button class="btn btn-guardar" id="btn-guardar" disabled title="Guarda en la base el tramo entre que lo prendes y lo detienes, completo (~200 Hz)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span id="txt-guardar">Guardar</span></button>
+            <div class="progreso">
+                <input type="range" id="barra" min="0" max="1000" step="1" value="0" disabled>
+                <output id="tiempo">0,00 / 0,00 s</output>
+            </div>
+            <label class="campo">Velocidad
+                <select id="sel-vel">
+                    <option value="0.25">0,25x</option>
+                    <option value="0.5">0,5x</option>
+                    <option value="1" selected>1x</option>
+                    <option value="2">2x</option>
+                    <option value="4">4x</option>
+                </select>
+            </label>
+            <label class="campo-amp" title="Cuántas veces se agranda la deformada en el modelo 3D">Deformada
+                <input type="range" id="amp" min="1" max="200" step="1" value="40">
+                <output id="amp-txt">×40</output>
+            </label>
+            <label class="check" title="Alerta, temblor de cámara, ondas en el piso y brillo cuando la mesa se mueve"><input type="checkbox" id="efectos" checked> Efectos de sismo</label>
+            <label class="check" title="Si los hilos están montados al revés, invierte su signo para la deformada y el perfil"><input type="checkbox" id="invertir"> Invertir hilos</label>
+        </section>
+
+        <section class="resumen">
+            <div class="card res"><span>Tiempo del ensayo</span><b id="r-tiempo">—</b><small id="r-tiempo-sub">Sin ensayo</small></div>
+            <div class="card res"><span>Canales reconocidos</span><b id="r-canales">0 / 42</b><small id="r-canales-sub">Sensores del plano con datos</small></div>
+            <div class="card res"><span>Pico en la mesa</span><b id="r-mesa">—</b><small id="r-mesa-sub">Acelerómetro AST01</small></div>
+            <div class="card res"><span>Desplazamiento en la corona</span><b id="r-corona">—</b><small>Máximo relativo a la cimentación (TH03 / TH09)</small></div>
+        </section>
+
+        <section class="principal">
+            <div class="card visor sin-etiquetas" id="visor">
+                <div class="barra-visor">
+                    <div class="grupo-botones" id="vistas">
+                        <button data-vista="iso">3D</button>
+                        <button data-vista="W1" class="on">W1</button>
+                        <button data-vista="W2">W2</button>
+                        <button data-vista="WA">WA</button>
+                        <button data-vista="WB">WB</button>
+                        <button data-vista="planta">Planta</button>
+                    </div>
+                    <div class="grupo-botones" id="capas">
+                        <button data-capa="acel" class="on"><i style="background:var(--fam-acel)"></i>Acel.</button>
+                        <button data-capa="lvdt" class="on"><i style="background:var(--fam-lvdt)"></i>LVDT</button>
+                        <button data-capa="hilo" class="on"><i style="background:var(--fam-hilo)"></i>Hilos</button>
+                        <button data-capa="etiquetas">Etiquetas</button>
+                        <button data-capa="muros">Color por muro</button>
+                        <button data-capa="calor">Mapa de calor</button>
+                        <button data-capa="transparente">Muros transparentes</button>
+                        <button data-capa="techo" class="on">Techo</button>
+                        <button data-capa="pantalla" title="Ver el modelo en pantalla completa">Pantalla completa</button>
+                    </div>
+                </div>
+                <div class="chip-demo" id="chip-demo" hidden>Demostración · señal sintética, no es un ensayo</div>
+                <div class="alerta-sismo" id="alerta" hidden><div class="as-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-6 3 12 3-9 2 6 2-3h5"/></svg></div><div><b id="as-titulo">Sismo en curso</b><span id="as-sub">—</span></div></div>
+                <div class="medidor" id="medidor" hidden><b id="medidor-txt">—</b><div class="medidor-barra"><i id="medidor-nivel"></i></div><span>Intensidad</span></div>
+                <canvas class="sismografo" id="sismografo" hidden></canvas>
+                <div class="leyenda">
+                    <div class="fila"><i style="background:var(--fam-acel)"></i>Acelerómetro (A)</div>
+                    <div class="fila"><i style="background:var(--fam-lvdt)"></i>LVDT horizontal (LH)</div>
+                    <div class="fila"><i style="background:var(--fam-hilo)"></i>Hilo al marco fijo (TH)</div>
+                    <div class="rampa"></div>
+                    <div class="rampa-txt"><span>reposo</span><span>máximo del ensayo</span></div>
+                    <div id="leyenda-calor" hidden>
+                        <div class="fila" style="margin-top:6px"><b style="color:var(--text-dark)">Mapa de calor</b>&nbsp;· aceleración RMS</div>
+                        <div class="rampa" style="background:linear-gradient(90deg,#2546be,#22c55e 30%,#facc15 60%,#f97316 82%,#dc2626)"></div>
+                        <div class="rampa-txt"><span>0 g</span><span id="calor-max">—</span></div>
+                    </div>
+                </div>
+                <div class="ayuda-visor" id="ayuda-visor">Arrastra para girar · rueda para acercar · clic en un sensor para graficarlo</div>
+                <div class="chip-amp" id="chip-amp">Deformada ×40</div>
+                <div class="vacio" id="vacio">
+                    <p><b>Sin ensayo cargado.</b> Abre el .lvm del ensayo o mira cómo se vería.</p>
+                    <button class="btn" id="vacio-archivo">Abrir .lvm</button>
+                    <button class="btn btn-primario" id="vacio-demo">Ver demostración</button>
+                </div>
+                <div class="tip" id="tip" hidden></div>
+                <figure class="foto-real" id="foto-real" hidden><img id="foto-real-img" alt=""><figcaption><span id="foto-real-txt">Foto real</span><button id="foto-real-cerrar" type="button" aria-label="Cerrar la foto">×</button></figcaption></figure>
+            </div>
+            <aside class="card lista">
+                <div class="lista-cab">
+                    <h3>Sensores</h3>
+                    <p id="lista-sub">42 en el plano · clic para ubicarlo y graficarlo</p>
+                    <div class="pestanas" id="pestanas">
+                        <button data-f="todos" class="on">Todos</button>
+                        <button data-f="acel">Acel.</button>
+                        <button data-f="lvdt">LVDT</button>
+                        <button data-f="hilo">Hilos</button>
+                    </div>
+                </div>
+                <div class="lista-cuerpo" id="lista"></div>
+            </aside>
+        </section>
+
+        <div class="graficas-cab">
+            <div>
+                <h3>Señales</h3>
+                <p>Clic en una gráfica para elegirla y luego clic en un sensor · rueda: zoom · arrastrar: mover · doble clic: todo el ensayo · clic: ir a ese instante</p>
+            </div>
+            <div class="zoom-ctl" role="group" aria-label="Zoom de las gráficas">
+                <button class="btn" id="zoom-menos" title="Alejar (ver más tiempo)" aria-label="Alejar">−</button>
+                <span id="zoom-txt">Todo</span>
+                <button class="btn" id="zoom-mas" title="Acercar (ver menos tiempo)" aria-label="Acercar">+</button>
+                <button class="btn" id="zoom-todo" title="Ver todo el ensayo">Todo</button>
+            </div>
+        </div>
+        <section class="graficas" id="graficas"></section>
+
+        <section class="card fotos" id="fotos">
+            <h3>La casa en el laboratorio</h3>
+            <p>Fotos reales de cada muro con sus sensores marcados. Clic en una para ver ese muro en el modelo.</p>
+            <div class="fotos-grid">
+                <button class="foto" data-muro="W1"><img src="tapia_fotos/W1.jpg" alt="Muro W1 de la casa de tapia, con la puerta y los sensores AW01 a AW04" loading="lazy"><span>W1 · puerta</span></button>
+                <button class="foto" data-muro="WA"><img src="tapia_fotos/WA.jpg" alt="Muro WA de la casa de tapia, con la ventana y los acelerómetros AW07 a AW12" loading="lazy"><span>WA · ventana</span></button>
+                <button class="foto" data-muro="WB"><img src="tapia_fotos/WB.jpg" alt="Muro WB de la casa de tapia, con los acelerómetros AW13 a AW15 y los hilos" loading="lazy"><span>WB · lateral</span></button>
+                <button class="foto" data-muro="W2"><img src="tapia_fotos/W2.jpg" alt="Muro W2 de la casa de tapia, con AW05, AW06 y los LVDT LH07 y LH09" loading="lazy"><span>W2 · posterior</span></button>
+            </div>
+        </section>
+
+        <section class="inferior">
+            <div class="card bloque">
+                <h3>Perfil de desplazamientos</h3>
+                <p>Desplazamiento horizontal de cada nivel respecto a la cimentación, medido con los hilos. Franja: lo máximo que llegó en todo el ensayo.</p>
+                <div class="perfil-lienzo"><canvas id="perfil"></canvas></div>
+            </div>
+            <div class="card bloque">
+                <h3>Sobre el modelo</h3>
+                <ul class="notas">
+                    <li>La casa y la posición de cada sensor salen del listado de instrumentación (elevaciones de W1, W2, WA y WB). Las <b>proporciones son aproximadas</b>: el plano no trae cotas.</li>
+                    <li>En la elevación de W1 los acelerómetros del muro dicen AR02, AR03 y AR04. Aquí se usan los nombres de la tabla: <b>AW02, AW03 y AW04</b>. TH013 y TH014 son TH13 y TH14.</li>
+                    <li>La <b>deformada</b> sale de los hilos (TH01 a TH14), que miden contra un marco fijo en la dirección del movimiento de la mesa. La flexión de WA fuera de su plano sale de TH13 y TH14.</li>
+                    <li>Se asume que LabVIEW entrega las aceleraciones en <b>g</b> y los desplazamientos en <b>mm</b>. La carrera de cada LVDT e hilo es la del listado.</li>
+                    <li>Los canales se reconocen por su nombre (AR, AST, AW, LH, TH), aunque traigan texto extra como «AW01 (Mean)».</li>
+                </ul>
+                <div class="nomen">
+                    <span><b>R</b>Techo</span><span><b>W</b>Muros</span><span><b>F</b>Cimentación</span><span><b>UF</b>Cimentación superior</span><span><b>ST</b>Mesa vibratoria</span>
+                </div>
+            </div>
+        </section>
+    </main>
+    <div class="soltar" id="soltar"><div>Suelta el archivo .lvm o .csv</div></div>
+
+    <script type="module">
+        import * as THREE from "three";
+        import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+        import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+        // =============================================================
+        // utilidades
+        // =============================================================
+        const $ = (id) => document.getElementById(id);
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const esLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+        const API = esLocal ? "http://localhost:5000" : "";
+        function rng(semilla) {
+            return function () {
+                semilla |= 0; semilla = (semilla + 0x6D2B79F5) | 0;
+                let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+        function fmt(v, d) {
+            if (!Number.isFinite(v)) return "—";
+            return v.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+        }
+        const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+        // =============================================================
+        // geometria de la casa (unidades del modelo ~ metros, sacadas
+        // de las elevaciones del listado: 100 px del plano = 1 unidad)
+        // x: direccion de la mesa (WA en -x, WB en +x con el actuador)
+        // z: W1 al frente (+z), W2 atras (-z)
+        // =============================================================
+        const W = 4.73, D = 4.30, H = 2.84, T = 0.35;
+        const FILAS = [0, 0.68, 1.78, H];
+        const X_MARCO = 4.3;
+        const Z_E1 = D / 2 - 0.28, Z_E2 = -D / 2 + 0.28;
+
+        const FAM = {
+            acel: { nombre: "Acelerómetros", unidad: "g", color: 0x22c55e, css: "var(--fam-acel)", dec: 3 },
+            lvdt: { nombre: "LVDT horizontales", unidad: "mm", color: 0x0ea5e9, css: "var(--fam-lvdt)", dec: 2 },
+            hilo: { nombre: "Hilos", unidad: "mm", color: 0xf59e0b, css: "var(--fam-hilo)", dec: 2 },
+        };
+        const zW1 = D / 2 + 0.06, zW2 = -D / 2 - 0.06, xWA = -W / 2 - 0.06, xWB = W / 2 + 0.06;
+        const S = (id, fam, ubic, muro, x, y, z, carrera) => ({ id, fam, ubic, muro, p: new THREE.Vector3(x, y, z), carrera: carrera || null });
+        const SENSORES = [
+            S("AR01", "acel", "Solera W1 (pendolón)", "techo", 0, 4.02, D / 2 - T / 2 + 0.12),
+            S("AR02", "acel", "Solera W2 (pendolón)", "techo", 0, 3.99, -D / 2 + T / 2 - 0.12),
+            S("AST01", "acel", "Mesa vibratoria", "mesa", -W / 2 - 0.06, -1.45, 0),
+            S("AW01", "acel", "W1 arriba izquierda", "W1", -0.70, 2.70, zW1),
+            S("AW02", "acel", "W1 medio izquierda", "W1", -0.70, 1.60, zW1),
+            S("AW03", "acel", "W1 abajo izquierda", "W1", -0.70, 0.47, zW1),
+            S("AW04", "acel", "Cimentación (W1)", "cim", -0.69, -0.57, zW1),
+            S("AW05", "acel", "W2 arriba", "W2", -0.13, 2.63, zW2),
+            S("AW06", "acel", "W2 medio", "W2", -0.13, 1.61, zW2),
+            S("AW07", "acel", "WA arriba izquierda", "WA", xWA, 2.62, -0.70),
+            S("AW08", "acel", "WA medio izquierda", "WA", xWA, 1.69, -0.70),
+            S("AW09", "acel", "WA abajo izquierda", "WA", xWA, 0.55, -0.70),
+            S("AW10", "acel", "WA arriba derecha", "WA", xWA, 2.62, 0.70),
+            S("AW11", "acel", "WA medio derecha", "WA", xWA, 1.69, 0.70),
+            S("AW12", "acel", "WA abajo derecha", "WA", xWA, 0.55, 0.70),
+            S("AW13", "acel", "WB arriba", "WB", xWB, 2.73, -0.14),
+            S("AW14", "acel", "WB medio", "WB", xWB, 1.68, -0.14),
+            S("AW15", "acel", "WB abajo", "WB", xWB, 0.54, -0.14),
+            S("LH01", "lvdt", "Solera 1 (W1)", "techo", -0.36, 2.93, D / 2 - 0.04, 300),
+            S("LH02", "lvdt", "W1 base izquierda", "W1", -1.48, 0.09, zW1, 100),
+            S("LH03", "lvdt", "W1 cimiento izquierda", "cim", -1.48, -0.57, zW1, 50),
+            S("LH04", "lvdt", "W1 base derecha", "W1", 1.32, 0.09, zW1, 100),
+            S("LH05", "lvdt", "W1 cimiento derecha", "cim", 1.32, -0.57, zW1, 50),
+            S("LH06", "lvdt", "Solera 3 (W2)", "techo", -0.14, 2.93, -D / 2 + 0.04, 300),
+            S("LH07", "lvdt", "W2 base", "W2", 1.14, 0.16, zW2, 100),
+            S("LH08", "lvdt", "W2 cimiento", "cim", 1.14, -0.55, zW2, 50),
+            S("LH09", "lvdt", "W2 base", "W2", -1.22, 0.16, zW2, 100),
+            S("LH10", "lvdt", "W2 cimiento", "cim", -1.22, -0.55, zW2, 50),
+            S("TH01", "hilo", "Cumbrera (lado W1)", "techo", 0, 4.20, D / 2 + 0.15, 1000),
+            S("TH02", "hilo", "Solera (lado W1)", "techo", 2.10, 3.14, D / 2 + 0.15, 1000),
+            S("TH03", "hilo", "W1 arriba", "WB", xWB, 2.54, Z_E1, 750),
+            S("TH04", "hilo", "W1 medio", "WB", xWB, 1.20, Z_E1, 750),
+            S("TH05", "hilo", "W1 abajo", "WB", xWB, 0.10, Z_E1, 500),
+            S("TH06", "hilo", "W1 cimentación", "cim", xWB, -0.55, Z_E1, 600),
+            S("TH07", "hilo", "Cumbrera (lado W2)", "techo", 0, 4.20, -D / 2 - 0.15, 1000),
+            S("TH08", "hilo", "Solera (lado W2)", "techo", 2.10, 3.14, -D / 2 - 0.15, 1000),
+            S("TH09", "hilo", "W2 arriba", "WB", xWB, 2.52, Z_E2, 800),
+            S("TH10", "hilo", "W2 medio", "WB", xWB, 1.20, Z_E2, 750),
+            S("TH11", "hilo", "W2 abajo", "WB", xWB, 0.10, Z_E2, 250),
+            S("TH12", "hilo", "W2 cimentación", "cim", xWB, -0.53, Z_E2, 250),
+            S("TH13", "hilo", "WA arriba (centro)", "WA", xWA, 2.66, 0, 750),
+            S("TH14", "hilo", "WA abajo (centro)", "WA", xWA, 0.55, 0, 500),
+        ];
+        const POR_ID = new Map(SENSORES.map((s) => [s.id, s]));
+
+        // niveles de los hilos para la deformada [id, altura]
+        const NIV1 = [["TH06", -0.55], ["TH05", 0.10], ["TH04", 1.20], ["TH03", 2.54], ["TH02", 3.14], ["TH01", 4.20]];
+        const NIV2 = [["TH12", -0.53], ["TH11", 0.10], ["TH10", 1.20], ["TH09", 2.52], ["TH08", 3.14], ["TH07", 4.20]];
+        const NIVA = [["TH14", 0.55], ["TH13", 2.66]];
+        const NOMBRE_NIVEL = ["Cimentación", "Base del muro", "Medio", "Corona", "Solera", "Cumbrera"];
+
+        // =============================================================
+        // escena
+        // =============================================================
+        const visor = $("visor");
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        visor.prepend(renderer.domElement);
+        const capaEtq = new CSS2DRenderer();
+        capaEtq.domElement.className = "capa-etiquetas";
+        visor.insertBefore(capaEtq.domElement, renderer.domElement.nextSibling);
+
+        const escena = new THREE.Scene();
+        const camara = new THREE.PerspectiveCamera(36, 1, 0.1, 300);
+        camara.position.set(0, 3.2, 19.5);
+        const controles = new OrbitControls(camara, renderer.domElement);
+        controles.target.set(0, 1.3, 0);
+        controles.enableDamping = true;
+        controles.dampingFactor = 0.08;
+        controles.minDistance = 3;
+        controles.maxDistance = 45;
+        controles.maxPolarAngle = Math.PI * 0.495;
+
+        escena.add(new THREE.HemisphereLight(0xffffff, 0xb6c0cc, 1.15));
+        const sol = new THREE.DirectionalLight(0xffffff, 2.3);
+        sol.position.set(7, 14, 9);
+        sol.castShadow = true;
+        sol.shadow.mapSize.set(2048, 2048);
+        Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+        sol.shadow.camera.updateProjectionMatrix();
+        sol.shadow.bias = -0.0004;
+        sol.shadow.normalBias = 0.02;
+        escena.add(sol);
+        const relleno = new THREE.DirectionalLight(0xdbe7ff, 0.6);
+        relleno.position.set(-8, 5, -7);
+        escena.add(relleno);
+
+        // ---------- texturas dibujadas en canvas ----------
+        function textura(w, h, dibujar) {
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            dibujar(c.getContext("2d"), w, h);
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            t.colorSpace = THREE.SRGBColorSpace;
+            t.anisotropy = 8;
+            return t;
+        }
+        function motas(g, w, h, r, n, oscuro, claro) {
+            for (let i = 0; i < n; i++) {
+                g.fillStyle = r() < 0.5 ? `rgba(${oscuro},${0.06 + r() * 0.14})` : `rgba(${claro},${0.05 + r() * 0.12})`;
+                const s = 1 + r() * 2.4;
+                g.fillRect(r() * w, r() * h, s, s);
+            }
+        }
+        // tapia: estratos horizontales de tierra apisonada
+        const texTapia = textura(512, 512, (g, w, h) => {
+            const r = rng(11);
+            let y = 0;
+            while (y < h) {
+                const alto = 4 + r() * 12;
+                g.fillStyle = `hsl(${16 + r() * 7}, ${50 + r() * 12}%, ${43 + r() * 9}%)`;
+                g.fillRect(0, y, w, alto + 1);
+                g.fillStyle = "rgba(80,30,10,.16)";
+                g.fillRect(0, y, w, 1);
+                y += alto;
+            }
+            motas(g, w, h, r, 7000, "70,25,5", "255,215,180");
+        });
+        // cimiento de bloques de piedra arenisca clara (dos hiladas, como en las fotos)
+        const texPiedra = textura(512, 256, (g, w, h) => {
+            const r = rng(5);
+            g.fillStyle = "#6b5a44"; g.fillRect(0, 0, w, h);
+            for (let f = 0; f < 2; f++) {
+                let x = -r() * 120;
+                while (x < w) {
+                    const bw = 130 + r() * 110;
+                    g.fillStyle = `hsl(${38 + r() * 8}, ${38 + r() * 14}%, ${64 + r() * 12}%)`;
+                    g.fillRect(x + 4, f * 128 + 5, bw - 8, 118);
+                    if (x + bw > w) { g.fillRect(x + 4 - w, f * 128 + 5, bw - 8, 118); }
+                    x += bw;
+                }
+            }
+            motas(g, w, h, r, 4000, "90,70,40", "255,250,230");
+        });
+        const texConcreto = textura(256, 256, (g, w, h) => {
+            const r = rng(3);
+            g.fillStyle = "#a3a8ae"; g.fillRect(0, 0, w, h);
+            motas(g, w, h, r, 5000, "40,40,45", "255,255,255");
+        });
+        const texMadera = textura(256, 256, (g, w, h) => {
+            const r = rng(9);
+            g.fillStyle = "#7a4a26"; g.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 2) {
+                g.fillStyle = `rgba(${r() < 0.5 ? "40,20,5" : "200,140,90"},${r() * 0.18})`;
+                g.fillRect(0, y, w, 1 + r() * 2);
+            }
+        });
+        const texLadrillo = textura(256, 256, (g, w, h) => {
+            const r = rng(4);
+            g.fillStyle = "#cdb98a"; g.fillRect(0, 0, w, h);
+            const bh = 32, bw = 64;
+            for (let f = 0; f < h / bh; f++) {
+                for (let c = -1; c < w / bw + 1; c++) {
+                    const x = c * bw + (f % 2 ? bw / 2 : 0);
+                    g.fillStyle = `hsl(${40 + r() * 8}, ${45 + r() * 15}%, ${58 + r() * 12}%)`;
+                    g.fillRect(x + 2, f * bh + 2, bw - 4, bh - 4);
+                }
+            }
+        });
+        // teja de barro: canales que bajan por la pendiente
+        const texTeja = textura(256, 256, (g, w, h) => {
+            const r = rng(21);
+            const cols = 2, filas = 2;
+            for (let f = 0; f < filas; f++) {
+                for (let c = 0; c < cols; c++) {
+                    const x0 = c * w / cols, y0 = f * h / filas, cw = w / cols, ch = h / filas;
+                    const gr = g.createLinearGradient(x0, 0, x0 + cw, 0);
+                    const l = 44 + r() * 6;
+                    gr.addColorStop(0, `hsl(18, 62%, ${l - 18}%)`);
+                    gr.addColorStop(0.45, `hsl(22, 72%, ${l + 6}%)`);
+                    gr.addColorStop(0.6, `hsl(21, 70%, ${l + 2}%)`);
+                    gr.addColorStop(1, `hsl(16, 60%, ${l - 20}%)`);
+                    g.fillStyle = gr;
+                    g.fillRect(x0, y0, cw, ch);
+                    const sombra = g.createLinearGradient(0, y0 + ch - 18, 0, y0 + ch);
+                    sombra.addColorStop(0, "rgba(60,20,5,0)");
+                    sombra.addColorStop(1, "rgba(60,20,5,.55)");
+                    g.fillStyle = sombra;
+                    g.fillRect(x0, y0 + ch - 18, cw, 18);
+                }
+            }
+            motas(g, w, h, r, 1500, "80,30,10", "255,220,190");
+        });
+
+        const mat = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0 }, o));
+        const matMuro = {};
+        for (const id of ["W1", "W2", "WA", "WB"]) matMuro[id] = mat({ map: texTapia, roughness: 0.97 });
+        const TINTE = { W1: 0x8fa8ff, W2: 0xff9a8f, WA: 0x9be39b, WB: 0xd3a6f0 };
+        const matPiedra = mat({ map: texPiedra });
+        const matConcreto = mat({ map: texConcreto });
+        const matMadera = mat({ map: texMadera, roughness: 0.8 });
+        const matLadrillo = mat({ map: texLadrillo });
+        const matTeja = mat({ map: texTeja, roughness: 0.7, side: THREE.DoubleSide });
+        const matTejaLisa = mat({ color: 0xc2581f, roughness: 0.7 });
+        // cielo de cañabrava bajo la teja
+        const texCana = textura(256, 64, (g, w, h) => {
+            const r = rng(13);
+            for (let x = 0; x < w; x += 4) {
+                g.fillStyle = `hsl(${24 + r() * 10}, ${30 + r() * 15}%, ${16 + r() * 14}%)`;
+                g.fillRect(x, 0, 4, h);
+                g.fillStyle = "rgba(0,0,0,.35)";
+                g.fillRect(x + 3, 0, 1, h);
+            }
+        });
+        const matTablas = mat({ map: texCana, roughness: 0.95, side: THREE.DoubleSide });
+        const matPlaca = mat({ color: 0xd4d8de, roughness: 0.45, metalness: 0.35 });
+        const matMesa = mat({ color: 0x1f2d55, roughness: 0.5, metalness: 0.2 });
+        const matAcero = mat({ color: 0x8a96a8, roughness: 0.45, metalness: 0.55 });
+        const matCromo = mat({ color: 0xe8ebef, roughness: 0.2, metalness: 0.9 });
+        const matActuador = mat({ color: 0xf1f3f5, roughness: 0.5, metalness: 0.2 });
+        const matInterior = mat({ color: 0x6b5240, roughness: 1 });
+
+        // ---------- piezas deformables ----------
+        const deformables = [];
+        function malla(geom, material, muro, sombra) {
+            const m = new THREE.Mesh(geom, material);
+            m.castShadow = sombra !== false;
+            m.receiveShadow = true;
+            escena.add(m);
+            if (muro) {
+                m.frustumCulled = false;
+                deformables.push({ g: geom, orig: Float32Array.from(geom.attributes.position.array), muro });
+            }
+            return m;
+        }
+        function caja(sx, sy, sz, cx, cy, cz) {
+            const g = new THREE.BoxGeometry(sx, sy, sz);
+            g.translate(cx, cy, cz);
+            return g;
+        }
+        function cilindro(r, largo, eje, cx, cy, cz, seg) {
+            const g = new THREE.CylinderGeometry(r, r, largo, seg || 16);
+            if (eje === "x") g.rotateZ(Math.PI / 2);
+            else if (eje === "z") g.rotateX(Math.PI / 2);
+            g.translate(cx, cy, cz);
+            return g;
+        }
+        // UV en coordenadas del mundo para que los estratos sigan horizontales
+        function uvMundo(g, k) {
+            const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+            for (let i = 0; i < p.count; i++) {
+                const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i));
+                let u, v;
+                if (ny > 0.5) { u = p.getX(i) * k; v = p.getZ(i) * k; }
+                else if (nx > 0.5) { u = p.getZ(i) * k; v = p.getY(i) * k; }
+                else { u = p.getX(i) * k; v = p.getY(i) * k; }
+                uv.setXY(i, u, v);
+            }
+            uv.needsUpdate = true;
+            return g;
+        }
+
+        // ---------- muros de tapia (bloques con sus juntas del plano) ----------
+        const MUROS = {
+            W1: { eje: "x", c: D / 2 - T / 2, juntas: [[0.112, 0.387, 0.609], [0.387, 0.609, 0.91], [0.112, 0.556]], huecos: [[0, 0.387, 0.609], [1, 0.387, 0.609]] },
+            W2: { eje: "x", c: -D / 2 + T / 2, juntas: [[0.442, 0.887], [0.109, 0.556], [0.442, 0.887]], huecos: [] },
+            WA: { eje: "z", c: -W / 2 + T / 2, juntas: [[0.502], [0.374, 0.629, 0.874], [0.124]], huecos: [[1, 0.374, 0.629]] },
+            WB: { eje: "z", c: W / 2 - T / 2, juntas: [[0.501, 0.876], [0.124, 0.627], [0.501, 0.876]], huecos: [] },
+        };
+        const JUNTA = 0.014;
+        for (const id of Object.keys(MUROS)) {
+            const m = MUROS[id];
+            const L = m.eje === "x" ? W : D;
+            const lim0 = m.eje === "x" ? -W / 2 : -D / 2 + T, lim1 = m.eje === "x" ? W / 2 : D / 2 - T;
+            for (let f = 0; f < 3; f++) {
+                const y0 = FILAS[f], y1 = FILAS[f + 1];
+                const fr = [0].concat(m.juntas[f], [1]);
+                for (let k = 0; k < fr.length - 1; k++) {
+                    const s0 = fr[k], s1 = fr[k + 1];
+                    if (m.huecos.some((h) => h[0] === f && Math.abs(h[1] - s0) < 0.01 && Math.abs(h[2] - s1) < 0.01)) continue;
+                    const a = clamp(-L / 2 + s0 * L, lim0, lim1), b = clamp(-L / 2 + s1 * L, lim0, lim1);
+                    if (b - a < 0.05) continue;
+                    const largo = b - a - JUNTA, alto = y1 - y0 - JUNTA, mid = (a + b) / 2, ym = (y0 + y1) / 2;
+                    const g = m.eje === "x" ? caja(largo, alto, T, mid, ym, m.c) : caja(T, alto, largo, m.c, ym, mid);
+                    malla(uvMundo(g, 0.42), matMuro[id], id);
+                }
+            }
+        }
+        // dinteles de la puerta (W1) y la ventana (WA)
+        malla(uvMundo(caja(0.36 * W, 0.15, T + 0.06, -W / 2 + 0.5 * W, 1.78 + 0.075, D / 2 - T / 2), 0.8), matMadera, "W1");
+        malla(uvMundo(caja(T + 0.06, 0.15, 0.40 * D, -W / 2 + T / 2, 1.81 + 0.075, -D / 2 + 0.5 * D), 0.8), matMadera, "WA");
+        // piso interior
+        malla(caja(W - 2 * T, 0.02, D - 2 * T, 0, 0.01, 0), matInterior, "cim", false);
+
+        // ---------- cimentacion, mesa y actuador ----------
+        // letrero de la Universidad en la cimentacion de W1 (como en la casa real)
+        {
+            const c = document.createElement("canvas");
+            c.width = 640; c.height = 104;
+            const g = c.getContext("2d");
+            g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+            g.strokeStyle = "#cbd5e1"; g.lineWidth = 4; g.strokeRect(2, 2, c.width - 4, c.height - 4);
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 8;
+            const logo = new Image();
+            logo.onload = () => {
+                const alto = 76, ancho = alto * 105 / 35;
+                g.drawImage(logo, (c.width - ancho) / 2, (c.height - alto) / 2, ancho, alto);
+                tex.needsUpdate = true;
+            };
+            logo.src = "marca/uniandes-logo.svg";
+            const geo = new THREE.PlaneGeometry(1.1, 0.19);
+            geo.translate(0.22, -0.575, D / 2 + 0.025);
+            malla(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), "cim", false);
+        }
+        malla(uvMundo(caja(W, 0.45, D, 0, -0.225, 0), 2), matPiedra, "cim");
+        malla(uvMundo(caja(W + 0.02, 0.25, D + 0.02, 0, -0.575, 0), 0.6), matConcreto, "cim");
+        malla(caja(W, 0.21, D + 0.56, 0, -0.805, 0), matPlaca, "mesa");
+        {
+            const forma = new THREE.Shape();
+            forma.moveTo(-(D / 2 + 0.28), -0.91);
+            forma.lineTo(D / 2 + 0.28, -0.91);
+            forma.lineTo(D / 2, -1.69);
+            forma.lineTo(-D / 2, -1.69);
+            forma.closePath();
+            const g = new THREE.ExtrudeGeometry(forma, { depth: W, bevelEnabled: false });
+            g.rotateY(Math.PI / 2);
+            g.translate(-W / 2, 0, 0);
+            malla(g, matMesa, "mesa");
+        }
+        // vastago (se mueve con la mesa) y cuerpo del actuador (fijo)
+        malla(cilindro(0.085, 1.5, "x", W / 2 + 0.75, -1.28, 0), matCromo, "vastago");
+        malla(caja(0.16, 0.36, 0.36, W / 2 + 0.08, -1.28, 0), matAcero, "vastago");
+        malla(cilindro(0.24, 1.25, "x", W / 2 + 1.75, -1.28, 0, 24), matActuador);
+        malla(caja(0.3, 0.6, 0.6, W / 2 + 1.1, -1.28, 0), matActuador);
+        malla(caja(0.3, 0.6, 0.6, W / 2 + 2.4, -1.28, 0), matActuador);
+        malla(caja(1.7, 0.22, 0.9, W / 2 + 1.75, -1.58, 0), matAcero);
+
+        // ---------- solera, correas, pendolones y cubierta ----------
+        for (const z of [D / 2 - T / 2, -D / 2 + T / 2]) {
+            malla(uvMundo(caja(W + 0.3, 0.18, 0.24, 0, H + 0.09, z), 0.8), matMadera, "techo");
+            malla(caja(0.16, 1.13, 0.16, 0, 3.02 + 0.565, z), matMadera, "techo");
+            for (const sx of [-1, 1]) malla(uvMundo(caja(0.53, 0.38, T * 0.9, sx * (W / 2 - 0.27), 3.02 + 0.19, z), 1.4), matLadrillo, "techo");
+        }
+        for (const x of [-W / 2 + T / 2, W / 2 - T / 2]) malla(uvMundo(caja(0.24, 0.18, D, x, H + 0.09, 0), 0.8), matMadera, "techo");
+        const LZ = D + 1.26;
+        const cubierta = [];
+        const enCubierta = (m) => { cubierta.push(m); return m; };
+        for (const x of [-2.1, 2.1]) enCubierta(malla(cilindro(0.11, LZ, "z", x, 3.14, 0), matMadera, "techo"));
+        enCubierta(malla(cilindro(0.13, LZ, "z", 0, 4.25, 0), matMadera, "techo"));
+        for (let i = 0; i <= 8; i++) {
+            const z = -D / 2 + 0.12 + i * (D - 0.24) / 8;
+            enCubierta(malla(cilindro(0.065, W + 0.5, "x", 0, 3.05, z, 10), matMadera, "techo"));
+        }
+        function losa(x0, y0, x1, y1, z0, z1, n, uRep, vRep) {
+            const pos = [], uv = [], idx = [];
+            for (let i = 0; i <= n; i++) {
+                const s = i / n, x = lerp(x0, x1, s), y = lerp(y0, y1, s);
+                pos.push(x, y, z0, x, y, z1);
+                uv.push(0, s * vRep, uRep, s * vRep);
+            }
+            for (let i = 0; i < n; i++) {
+                const a = 2 * i;
+                idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+            g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+            g.setIndex(idx);
+            g.computeVertexNormals();
+            if (g.attributes.normal.getY(0) < 0) {
+                const inv = [];
+                for (let i = 0; i < idx.length; i += 3) inv.push(idx[i], idx[i + 2], idx[i + 1]);
+                g.setIndex(inv);
+                g.computeVertexNormals();
+            }
+            return g;
+        }
+        const X_ALERO = 3.48, Y_ALERO = 2.92, Y_CUMBRE = 4.57;
+        const largoFaldon = Math.hypot(X_ALERO, Y_CUMBRE - Y_ALERO);
+        for (const sx of [-1, 1]) {
+            enCubierta(malla(losa(sx * X_ALERO, Y_ALERO, 0, Y_CUMBRE, -LZ / 2, LZ / 2, 18, LZ / 0.62, largoFaldon / 0.9), matTeja, "techo"));
+            enCubierta(malla(losa(sx * X_ALERO, Y_ALERO - 0.1, 0, Y_CUMBRE - 0.1, -LZ / 2, LZ / 2, 18, LZ / 1.6, 1), matTablas, "techo", false));
+            enCubierta(malla(caja(0.07, 0.15, LZ, sx * (X_ALERO - 0.02), Y_ALERO - 0.06, 0), matMadera, "techo"));
+        }
+        enCubierta(malla(cilindro(0.13, LZ + 0.04, "z", 0, Y_CUMBRE, 0), matTejaLisa, "techo"));
+
+        // ---------- piso del laboratorio y marcos fijos de los hilos ----------
+        const Y_PISO = -1.69;
+        {
+            const piso = new THREE.Mesh(new THREE.CircleGeometry(30, 64), mat({ color: 0xe5e9ee, roughness: 1 }));
+            piso.rotation.x = -Math.PI / 2;
+            piso.position.y = Y_PISO;
+            piso.receiveShadow = true;
+            escena.add(piso);
+            const rejilla = new THREE.GridHelper(40, 40, 0xc7ced8, 0xd6dce4);
+            rejilla.position.y = Y_PISO + 0.002;
+            rejilla.material.transparent = true;
+            rejilla.material.opacity = 0.6;
+            escena.add(rejilla);
+        }
+        for (const zz of [D / 2 - 0.06, -D / 2 + 0.06]) {
+            malla(caja(0.12, 4.6 - Y_PISO, 0.12, X_MARCO + 0.14, (4.6 + Y_PISO) / 2, zz), matAcero);
+            malla(caja(0.5, 0.06, 0.5, X_MARCO + 0.14, Y_PISO + 0.03, zz), matAcero);
+            malla(caja(0.06, 4.6 - Y_PISO, 0.7, X_MARCO + 0.2, (4.6 + Y_PISO) / 2, zz), mat({ color: 0x9aa5b4, transparent: true, opacity: 0.35, metalness: 0.4 }), null, false);
+        }
+        malla(caja(0.12, 0.12, D, X_MARCO + 0.14, 4.6, 0), matAcero);
+        malla(caja(0.12, 3.1 - Y_PISO, 0.12, -X_MARCO - 0.14, (3.1 + Y_PISO) / 2, 0), matAcero);
+        malla(caja(0.5, 0.06, 0.5, -X_MARCO - 0.14, Y_PISO + 0.03, 0), matAcero);
+
+        // ---------- marcadores de sensores ----------
+        const capas = { acel: new THREE.Group(), lvdt: new THREE.Group(), hilo: new THREE.Group() };
+        Object.values(capas).forEach((g) => escena.add(g));
+        const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+        const colorFam = {};
+        for (const f in FAM) colorFam[f] = new THREE.Color(FAM[f].color);
+        const ROJO = new THREE.Color(0xef4444), AMARILLO = new THREE.Color(0xfacc15);
+        const objetivosClic = [];
+        for (const s of SENSORES) {
+            const grupo = new THREE.Group();
+            grupo.position.copy(s.p);
+            const m = new THREE.MeshStandardMaterial({ color: FAM[s.fam].color, emissive: FAM[s.fam].color, emissiveIntensity: 0.25, roughness: 0.4 });
+            s.mat = m;
+            if (s.fam === "acel") {
+                const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), m);
+                cubo.castShadow = true;
+                grupo.add(cubo);
+            } else if (s.fam === "lvdt") {
+                const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.28, 12), m);
+                cuerpo.rotation.z = Math.PI / 2;
+                const vastago = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.22, 8), matCromo);
+                vastago.rotation.z = Math.PI / 2;
+                vastago.position.x = 0.24;
+                grupo.add(cuerpo, vastago);
+            } else {
+                grupo.add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 12), m));
+                const xm = s.id === "TH13" || s.id === "TH14" ? -X_MARCO : X_MARCO;
+                s.fin = new THREE.Vector3(xm, s.p.y, s.p.z);
+                const carrete = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), matAcero);
+                carrete.position.copy(s.fin);
+                capas.hilo.add(carrete);
+                const gl = new THREE.BufferGeometry().setFromPoints([s.p.clone(), s.fin.clone()]);
+                s.linea = new THREE.Line(gl, new THREE.LineBasicMaterial({ color: 0xb45309 }));
+                s.linea.frustumCulled = false;
+                capas.hilo.add(s.linea);
+            }
+            const hit = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), hitMat);
+            hit.userData.sensor = s;
+            grupo.add(hit);
+            objetivosClic.push(hit);
+            const div = document.createElement("div");
+            div.className = "etq";
+            div.textContent = s.id;
+            const etq = new CSS2DObject(div);
+            etq.position.set(0, 0.12, 0);
+            grupo.add(etq);
+            s.etq = etq;
+            s.div = div;
+            s.obj = grupo;
+            capas[s.fam].add(grupo);
+        }
+        function ponerTransparencia(on) {
+            for (const id in matMuro) {
+                const m = matMuro[id];
+                m.transparent = on;
+                m.opacity = on ? 0.28 : 1;
+                m.depthWrite = !on;
+                m.needsUpdate = true;
+            }
+        }
+        // =============================================================
+        // mapa de calor sobre las caras de los muros: aceleracion RMS
+        // (ventana de 0,2 s) interpolada entre los acelerometros de cada muro
+        // =============================================================
+        let calorOn = false;
+        const CALOR = {
+            W1: { eje: "x", fijo: D / 2 + 0.01, s0: -W / 2, s1: W / 2, huecos: [[-W / 2 + 0.387 * W, -W / 2 + 0.609 * W, -1, 1.78]], ids: ["AW01", "AW02", "AW03", "AW04", "AR01"] },
+            W2: { eje: "x", fijo: -D / 2 - 0.01, s0: -W / 2, s1: W / 2, huecos: [], ids: ["AW05", "AW06", "AW04", "AR02"] },
+            WA: { eje: "z", fijo: -W / 2 - 0.01, s0: -D / 2, s1: D / 2, huecos: [[-D / 2 + 0.374 * D, -D / 2 + 0.629 * D, 0.68, 1.78]], ids: ["AW07", "AW08", "AW09", "AW10", "AW11", "AW12", "AW04", "AR01", "AR02"] },
+            WB: { eje: "z", fijo: W / 2 + 0.01, s0: -D / 2, s1: D / 2, huecos: [], ids: ["AW13", "AW14", "AW15", "AW04", "AR01", "AR02"] },
+        };
+        const CAL_COLS = 96, CAL_FILAS = 58;
+        for (const id in CALOR) {
+            const c = CALOR[id];
+            const nu = id === "WA" || id === "WB" ? 12 : 6, nv = 14;
+            const pos = [], uv = [], idx = [];
+            for (let iv = 0; iv <= nv; iv++) {
+                for (let iu = 0; iu <= nu; iu++) {
+                    const sc = lerp(c.s0, c.s1, iu / nu), y = H * iv / nv;
+                    if (c.eje === "x") pos.push(sc, y, c.fijo); else pos.push(c.fijo, y, sc);
+                    uv.push(iu / nu, iv / nv);
+                }
+            }
+            for (let iv = 0; iv < nv; iv++) {
+                for (let iu = 0; iu < nu; iu++) {
+                    const a = iv * (nu + 1) + iu, b = a + 1, d = a + nu + 1, e = d + 1;
+                    idx.push(a, b, d, b, e, d);
+                }
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+            g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+            g.setIndex(idx);
+            c.lienzo = document.createElement("canvas");
+            c.lienzo.width = CAL_COLS;
+            c.lienzo.height = CAL_FILAS;
+            c.ctx = c.lienzo.getContext("2d");
+            c.img = c.ctx.createImageData(CAL_COLS, CAL_FILAS);
+            c.tex = new THREE.CanvasTexture(c.lienzo);
+            c.tex.colorSpace = THREE.SRGBColorSpace;
+            const m = new THREE.MeshBasicMaterial({ map: c.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+            c.malla = malla(g, m, id, false);
+            c.malla.receiveShadow = false;
+            c.malla.renderOrder = 2;
+            c.malla.visible = false;
+            // posicion de cada sensor sobre la cara: [s a lo largo del muro, altura]
+            c.puntos = c.ids.map((sid) => {
+                const q = POR_ID.get(sid).p;
+                if (sid === "AW04" && id !== "W1") return [sid, (c.s0 + c.s1) / 2, -0.57];
+                return [sid, c.eje === "x" ? q.x : q.z, q.y];
+            });
+        }
+        const RAMPA_CALOR = [[0, [37, 70, 190]], [0.3, [34, 197, 94]], [0.6, [250, 204, 21]], [0.82, [249, 115, 22]], [1, [220, 38, 38]]];
+        function colorCalor(v) {
+            for (let k = 1; k < RAMPA_CALOR.length; k++) {
+                if (v <= RAMPA_CALOR[k][0]) {
+                    const a = RAMPA_CALOR[k - 1], b = RAMPA_CALOR[k], t = (v - a[0]) / (b[0] - a[0]);
+                    return [lerp(a[1][0], b[1][0], t), lerp(a[1][1], b[1][1], t), lerp(a[1][2], b[1][2], t)];
+                }
+            }
+            return RAMPA_CALOR[RAMPA_CALOR.length - 1][1];
+        }
+        function calcularRmsAcel() {
+            const rmsAc = new Map(), t = datos.t, n = t.length;
+            let max = 0;
+            const dtm = n > 1 ? (t[n - 1] - t[0]) / (n - 1) || 0.01 : 0.01;
+            const win = Math.max(1, Math.round(0.2 / dtm));
+            for (const [id, a] of datos.ch) {
+                if (POR_ID.get(id).fam !== "acel" || id === "AST01") continue;
+                const r = datos.ref.get(id), o = new Float32Array(n);
+                let acc = 0;
+                for (let i = 0; i < n; i++) {
+                    const v = a[i] - r;
+                    acc += v * v;
+                    if (i >= win) { const q = a[i - win] - r; acc -= q * q; }
+                    o[i] = Math.sqrt(Math.max(0, acc) / Math.min(i + 1, win));
+                    if (o[i] > max) max = o[i];
+                }
+                rmsAc.set(id, o);
+            }
+            datos.rmsAc = rmsAc;
+            datos.rmsAcMax = max;
+            $("calor-max").textContent = max > 0 ? fmt(max, 3) + " g" : "—";
+        }
+        function actualizarCalor() {
+            for (const id in CALOR) {
+                const c = CALOR[id];
+                const pts = datos && datos.rmsAc && datos.rmsAcMax > 0 ? c.puntos.filter((q) => datos.rmsAc.has(q[0])) : [];
+                c.malla.visible = calorOn && pts.length > 0;
+                if (!c.malla.visible) continue;
+                const val = pts.map((q) => Math.sqrt(clamp(datos.rmsAc.get(q[0])[idxAct] / datos.rmsAcMax, 0, 1)));
+                const px = c.img.data;
+                for (let j = 0; j < CAL_FILAS; j++) {
+                    const y = H * (1 - (j + 0.5) / CAL_FILAS);
+                    for (let i = 0; i < CAL_COLS; i++) {
+                        const sc = c.s0 + (i + 0.5) / CAL_COLS * (c.s1 - c.s0);
+                        const k = (j * CAL_COLS + i) * 4;
+                        if (c.huecos.some((h) => sc > h[0] && sc < h[1] && y > h[2] && y < h[3])) { px[k + 3] = 0; continue; }
+                        let sw = 0, sv = 0;
+                        for (let q = 0; q < pts.length; q++) {
+                            const ds = sc - pts[q][1], dy = y - pts[q][2];
+                            const w = 1 / Math.pow(ds * ds + dy * dy + 0.04, 1.5);
+                            sw += w; sv += w * val[q];
+                        }
+                        const v = sv / sw, col = colorCalor(v);
+                        px[k] = col[0]; px[k + 1] = col[1]; px[k + 2] = col[2];
+                        px[k + 3] = Math.round(255 * (0.45 + 0.45 * v));
+                    }
+                }
+                c.ctx.putImageData(c.img, 0, 0);
+                c.tex.needsUpdate = true;
+            }
+        }
+        const anillo = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 40), new THREE.MeshBasicMaterial({ color: 0xffde00, depthTest: false, transparent: true }));
+        anillo.renderOrder = 999;
+        anillo.visible = false;
+        escena.add(anillo);
+
+        // =============================================================
+        // datos del ensayo
+        // =============================================================
+        // datos = { t: Float64Array, ch: Map(id -> Float32Array), ref, pico, nombre, demo, extra }
+        let datos = null;
+        let tAct = 0, idxAct = 0, reproduciendo = false, velocidad = 1;
+        let amp = 40, signoHilos = 1;
+        let vista = { t0: 0, t1: 1 };
+        let seleccionado = null;
+
+        function normalizarCanal(nombre) {
+            const m = /^\s*(AST|AR|AW|LH|TH)\s*[-_ ]?0*(\d{1,3})(?!\d)/i.exec(String(nombre));
+            if (!m) return null;
+            const id = m[1].toUpperCase() + String(+m[2]).padStart(2, "0");
+            return POR_ID.has(id) ? id : null;
+        }
+
+        function prepararDatos(t, canalesCrudos, meta) {
+            const ch = new Map(), ref = new Map(), pico = new Map();
+            const otros = [];
+            let ajenos = 0;
+            for (const [nombre, arr] of canalesCrudos) {
+                const id = normalizarCanal(nombre);
+                if (!id) {
+                    otros.push(nombre);
+                    if (/^\s*(AA|AS\d|LD|LV)/i.test(nombre)) ajenos++;
+                    continue;
+                }
+                if (ch.has(id) && !/mean/i.test(nombre)) continue;
+                ch.set(id, arr);
+            }
+            const k = Math.max(1, Math.min(50, Math.floor(t.length / 20)));
+            for (const [id, a] of ch) {
+                let s = 0;
+                for (let i = 0; i < k; i++) s += a[i];
+                const r = s / k;
+                let mx = 0;
+                for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - r); if (d > mx) mx = d; }
+                ref.set(id, r);
+                pico.set(id, mx);
+            }
+            datos = Object.assign({ t, ch, ref, pico, otros, ajenos }, meta);
+            vista = { t0: t[0], t1: t[t.length - 1] };
+            tAct = t[0];
+            idxAct = 0;
+            calcularEnvolventes();
+            detectarSismo();
+            calcularRmsAcel();
+            faseSismo = "nada";
+            alCargar();
+        }
+
+        // ---------- lector de .lvm / .csv ----------
+        function parsearTexto(txt) {
+            const lineas = txt.split(/\r?\n/);
+            let dec = ".", cabeza = -1, sep = "\t";
+            let finCabecera = false;
+            const esNum = (s) => s !== "" && !isNaN(+s);
+            for (let i = 0; i < lineas.length; i++) {
+                const l = lineas[i];
+                if (/^Decimal_Separator/i.test(l)) { const p = l.split(/\t|;|,(?=\S)/); if (p[1]) dec = p[1].trim() || "."; }
+                if (l.indexOf("***End_of_Header***") === 0) { finCabecera = true; continue; }
+                if (!l.trim()) continue;
+                const s = l.indexOf("\t") >= 0 ? "\t" : (l.split(";").length > l.split(",").length ? ";" : ",");
+                const partes = l.split(s).map((x) => x.trim().replace(/^"|"$/g, ""));
+                if (partes.length < 2) continue;
+                const conLetras = partes.filter((x) => /[a-z]/i.test(x)).length;
+                if (conLetras >= 2 && (finCabecera || /x_?value|time|tiempo/i.test(l) || partes.some((x) => normalizarCanal(x)))) {
+                    if (partes.some((x) => normalizarCanal(x)) || /x_?value/i.test(l)) { cabeza = i; sep = s; }
+                }
+                if (cabeza >= 0 && i > cabeza) break;
+            }
+            if (cabeza < 0) throw new Error("No encontré la fila con los nombres de los canales.");
+            const nombres = lineas[cabeza].split(sep).map((x) => x.trim().replace(/^"|"$/g, ""));
+            const filas = [];
+            const comaDecimal = dec === "," || sep !== ",";
+            for (let i = cabeza + 1; i < lineas.length; i++) {
+                const l = lineas[i];
+                if (!l.trim()) continue;
+                const p = l.split(sep);
+                let v0 = p[0].trim();
+                if (comaDecimal) v0 = v0.replace(",", ".");
+                if (!esNum(v0)) continue;
+                filas.push(p);
+            }
+            if (!filas.length) throw new Error("El archivo no tiene filas de datos.");
+            const n = filas.length;
+            let colT = nombres.findIndex((x) => /^(x_?value|time|tiempo|t)$/i.test(x));
+            const cols = [];
+            nombres.forEach((nm, j) => { if (j !== colT && nm && !/^comment$/i.test(nm)) cols.push([nm, j, new Float32Array(n)]); });
+            const t = new Float64Array(n);
+            for (let i = 0; i < n; i++) {
+                const p = filas[i];
+                const leer = (j) => { let s = (p[j] || "").trim(); if (comaDecimal) s = s.replace(",", "."); const v = parseFloat(s); return Number.isFinite(v) ? v : NaN; };
+                t[i] = colT >= 0 ? leer(colT) : i / 100;
+                for (const c of cols) c[2][i] = leer(c[1]);
+            }
+            for (const c of cols) { const a = c[2]; let ult = 0; for (let i = 0; i < n; i++) { if (Number.isNaN(a[i])) a[i] = ult; else ult = a[i]; } }
+            ordenarTiempo(t);
+            return { t, canales: cols.map((c) => [c[0], c[2]]) };
+        }
+        function ordenarTiempo(t) {
+            // si el tiempo se reinicia (varios segmentos) se vuelve continuo
+            let suma = 0;
+            for (let i = 1; i < t.length; i++) {
+                const tt = t[i] + suma;
+                if (!Number.isFinite(t[i])) { t[i] = t[i - 1] + 0.01; continue; }
+                if (tt <= t[i - 1]) { const dt = i > 1 ? Math.max(1e-4, t[i - 1] - t[i - 2]) : 0.01; suma = t[i - 1] - t[i] + dt; }
+                t[i] = t[i] + suma;
+            }
+        }
+        async function abrirArchivo(f) {
+            if (!f) return;
+            estado("cargando", "Leyendo " + f.name + "…");
+            try {
+                const txt = await f.text();
+                const r = parsearTexto(txt);
+                prepararDatos(r.t, r.canales, { nombre: f.name, demo: false, fuente: "archivo" });
+            } catch (e) {
+                console.error(e);
+                estado("error", "No se pudo leer " + f.name + ": " + e.message);
+            }
+        }
+
+        // ---------- ensayos guardados (misma API que casa.html) ----------
+        async function listarEnsayos() {
+            const grupo = $("grupo-api");
+            try {
+                const r = await fetch(API + "/api/labview/archivos");
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                const lista = await r.json();
+                grupo.innerHTML = "";
+                if (!Array.isArray(lista) || !lista.length) {
+                    grupo.innerHTML = '<option value="" disabled>No hay ensayos guardados</option>';
+                    return;
+                }
+                for (const e of lista) {
+                    const o = document.createElement("option");
+                    o.value = "api:" + e.archivo;
+                    o.textContent = e.archivo + " · " + Number(e.filas).toLocaleString("es-CO") + " lecturas";
+                    grupo.appendChild(o);
+                }
+                if (fuenteActual) $("sel-fuente").value = fuenteActual;  // al relistar no se pierde la eleccion
+            } catch (e) {
+                grupo.innerHTML = '<option value="" disabled>No se pudo consultar (la base no responde)</option>';
+            }
+        }
+        async function cargarEnsayoApi(archivo) {
+            estado("cargando", "Cargando " + archivo + "…");
+            try {
+                const r = await fetch(API + "/api/labview/historico?archivo=" + encodeURIComponent(archivo) + "&limite=100000", { cache: "no-store" });
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                const filas = await r.json();
+                if (!Array.isArray(filas) || !filas.length) throw new Error("ese ensayo no tiene lecturas");
+                cargarFilas(filas.map((f) => Object.assign({ X_Value: f.x_value }, f.datos || {})), { nombre: archivo, demo: false, fuente: "api" });
+            } catch (e) {
+                console.error(e);
+                estado("error", "No se pudo cargar " + archivo + ": " + e.message);
+            }
+        }
+        // filas: objetos { X_Value, "AW01 (Mean)": ..., ... }
+        function cargarFilas(filas, meta) {
+            const n = filas.length;
+            const t = new Float64Array(n);
+            const nombres = Object.keys(filas[n - 1]).filter((k) => k !== "X_Value" && k !== "Comment");
+            const arrs = nombres.map(() => new Float32Array(n));
+            for (let i = 0; i < n; i++) {
+                const f = filas[i];
+                const xv = Number(f.X_Value);
+                t[i] = Number.isFinite(xv) ? xv : i / 100;
+                for (let j = 0; j < nombres.length; j++) { const v = Number(f[nombres[j]]); arrs[j][i] = Number.isFinite(v) ? v : (i ? arrs[j][i - 1] : 0); }
+            }
+            ordenarTiempo(t);
+            prepararDatos(t, nombres.map((nm, j) => [nm, arrs[j]]), meta);
+        }
+
+        // ---------- en vivo: lo que transmite el puente del laboratorio (backend/puente_lab.py) ----------
+        // funciona igual en local y en Vercel: la pagina solo lee /api/labview/vivo
+        const VIVO_MAX = 3000;  // lecturas que se guardan en memoria para las graficas
+        let vivoTimer = null, vivoOcupado = false, vivoNombre = null, vivoBuf = null, vistaPrevia = null, vivoUltimoId = 0;
+        let avisoHasta = 0;  // el aviso de guardado se deja visible unos segundos
+        let grabando = null;  // { archivo, x0, inicio } mientras el boton Guardar esta activo
+        async function tickVivo() {
+            if (vivoOcupado) return;
+            vivoOcupado = true;
+            try {
+                const r = await fetch(API + "/api/labview/vivo?desde_id=" + vivoUltimoId, { cache: "no-store" });
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                const d = await r.json();
+                if (!d.transmitiendo) {
+                    if (Date.now() > avisoHasta) estado("error", "En vivo: el laboratorio no está transmitiendo" + (d.hace_s ? " (último dato hace " + Math.round(d.hace_s) + " s)" : ""));
+                    return;
+                }
+                const filas = d.filas || [];
+                if (!filas.length) return;
+                vivoUltimoId = filas[filas.length - 1].id;
+                let cambio = false;
+                for (const f of filas) {
+                    if (!vivoBuf || vivoBuf.archivo !== f.archivo) {
+                        if (grabando && vivoBuf) detenerGuardado();  // empezo otro ensayo: se guarda lo que habia
+                        vivoBuf = { archivo: f.archivo, filas: [] };
+                    }
+                    vivoBuf.filas.push(Object.assign({}, f.datos || {}, { X_Value: f.x_value }));
+                    cambio = true;
+                }
+                if (vivoBuf.filas.length > VIVO_MAX) vivoBuf.filas.splice(0, vivoBuf.filas.length - VIVO_MAX);
+                if (cambio && vivoBuf.filas.length >= 3) {
+                    vistaPrevia = datos && datos.vivo ? { v: vista, span: vista.t1 - vista.t0, completa: vistaCompleta(), alFinal: vista.t1 >= datos.t[datos.t.length - 1] - 1e-6 } : null;
+                    cargarFilas(vivoBuf.filas, { nombre: vivoBuf.archivo, demo: false, fuente: "vivo", vivo: true });
+                } else if (vivoBuf.filas.length < 3) estado("vivo", "En vivo · " + vivoBuf.archivo + " · esperando lecturas…");
+                textoGuardar();
+            } catch (e) {
+                if (Date.now() > avisoHasta) estado("error", "En vivo: no responde la API (" + e.message + ")");
+            } finally {
+                vivoOcupado = false;
+                textoGuardar();
+            }
+        }
+        function ponerVivo(on) {
+            clearInterval(vivoTimer);
+            vivoTimer = null;
+            if (!on && grabando) detenerGuardado();
+            $("btn-vivo").classList.toggle("on", on);
+            $("txt-vivo").textContent = on ? "En vivo · detener" : "En vivo";
+            $("btn-guardar").disabled = !on;
+            if (on) {
+                vivoNombre = null; vivoBuf = null; vivoUltimoId = 0;
+                fuenteActual = ""; $("sel-fuente").value = "";
+                estado("cargando", "Conectando con el laboratorio…");
+                tickVivo();
+                vivoTimer = setInterval(tickVivo, 1000);
+            } else if (datos) { datos.vivo = false; estado("ok", datos.nombre); }
+        }
+
+        // ---------- guardar: el puente trae ese tramo completo (~200 Hz) a la base ----------
+        function ultimaX() { return vivoBuf && vivoBuf.filas.length ? vivoBuf.filas[vivoBuf.filas.length - 1].X_Value : null; }
+        function textoGuardar() {
+            const b = $("btn-guardar");
+            if (b.dataset.ocupado) return;
+            b.classList.toggle("on", !!grabando);
+            if (grabando) {
+                const s = Math.max(0, Math.round((Date.now() - grabando.inicio) / 1000));
+                $("txt-guardar").textContent = "Guardando " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " · detener";
+            } else $("txt-guardar").textContent = "Guardar";
+        }
+        function leerClave() { try { return localStorage.getItem("tapia-clave-guardar") || ""; } catch (e) { return ""; } }
+        function ponerClave(v) { try { if (v) localStorage.setItem("tapia-clave-guardar", v); else localStorage.removeItem("tapia-clave-guardar"); } catch (e) { /* sin almacenamiento */ } }
+        function avisar(clase, txt) { avisoHasta = Date.now() + 12000; estado(clase, txt); }
+        function empezarGuardado() {
+            const x = ultimaX();
+            if (x === null) { avisar("error", "Todavía no hay lecturas del laboratorio para guardar"); return; }
+            let clave = leerClave();
+            if (!clave) {
+                clave = (window.prompt("Clave para guardar ensayos en la base:") || "").trim();
+                if (!clave) return;
+                ponerClave(clave);
+            }
+            grabando = { archivo: vivoBuf.archivo, x0: x, inicio: Date.now() };
+            textoGuardar();
+        }
+        async function detenerGuardado() {
+            const g = grabando;
+            grabando = null;
+            textoGuardar();
+            const x1 = ultimaX();
+            if (!g || x1 === null || x1 <= g.x0) { avisar("error", "No se guardó: el ensayo no avanzó"); return; }
+            const b = $("btn-guardar");
+            b.dataset.ocupado = "1";
+            b.disabled = true;
+            $("txt-guardar").textContent = "Pidiendo al laboratorio…";
+            try {
+                const r = await fetch(API + "/api/labview/guardar_pedido", {
+                    method: "POST", headers: { "Content-Type": "application/json", "X-Clave-Guardar": leerClave() },
+                    body: JSON.stringify({ archivo: g.archivo, x0: g.x0, x1 }),
+                });
+                const j = await r.json().catch(() => ({}));
+                if (r.status === 401) ponerClave("");
+                if (!r.ok || !j.ok) throw new Error(r.status === 401 ? "clave incorrecta, vuelve a intentarlo" : (j.error || "HTTP " + r.status));
+                // el puente procesa el pedido: se pregunta cada 2 s, hasta 10 minutos
+                for (let k = 0; k < 300; k++) {
+                    await new Promise((res) => setTimeout(res, 2000));
+                    const e = await fetch(API + "/api/labview/guardar_pedido/" + j.id, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+                    if (!e || !e.ok) continue;
+                    if (e.estado === "pendiente") $("txt-guardar").textContent = "En cola…";
+                    else if (e.estado === "procesando") $("txt-guardar").textContent = "Guardando en la base…";
+                    else if (e.estado === "listo") {
+                        const res = e.resultado || {};
+                        avisar("ok", "Guardado: " + res.archivo + " · " + Number(res.filas).toLocaleString("es-CO") + " lecturas a " + res.hz + " Hz");
+                        listarEnsayos();
+                        return;
+                    } else if (e.estado === "error") throw new Error((e.resultado && e.resultado.error) || "falló en el puente");
+                }
+                throw new Error("el puente no respondió a tiempo (¿está corriendo?)");
+            } catch (e) {
+                console.error(e);
+                avisar("error", "No se pudo guardar el tramo: " + e.message);
+            } finally {
+                delete b.dataset.ocupado;
+                b.disabled = !vivoTimer;
+                textoGuardar();
+            }
+        }
+
+        // ---------- demostracion (senal sintetica) ----------
+        function generarDemo() {
+            const fs = 100, dur = 36, n = fs * dur, dt = 1 / fs, r = rng(7);
+            const gauss = () => { let s = 0; for (let k = 0; k < 6; k++) s += r(); return s - 3; };
+            const t = new Float64Array(n);
+            const comp = [[1.15, 17, 0.3], [2.05, 7.5, 1.7], [3.4, 3, 4.1], [5.2, 1.1, 2.2]];
+            const env = (x) => x < 2 ? 0 : x < 5 ? ((x - 2) / 3) ** 2 : x < 16 ? 1 : Math.exp(-(x - 16) / 4.5);
+            const dg = new Float64Array(n);
+            for (let i = 0; i < n; i++) {
+                t[i] = i * dt;
+                let s = 0;
+                for (const c of comp) s += c[1] * Math.sin(2 * Math.PI * c[0] * t[i] + c[2]);
+                dg[i] = env(t[i]) * s;
+            }
+            const seg = (a) => { const o = new Float64Array(n); for (let i = 1; i < n - 1; i++) o[i] = (a[i + 1] - 2 * a[i] + a[i - 1]) / (dt * dt); o[0] = o[1]; o[n - 1] = o[n - 2]; return o; };
+            const ag = seg(dg);
+            const sdof = (f, z, k) => {
+                const w = 2 * Math.PI * f, h = dt / 10, u = new Float64Array(n);
+                let x = 0, v = 0;
+                for (let i = 0; i < n; i++) {
+                    for (let j = 0; j < 10; j++) { const a = -ag[i] - 2 * z * w * v - w * w * x; v += a * h; x += v * h; }
+                    u[i] = x * k;
+                }
+                return u;
+            };
+            const u1 = sdof(5.6, 0.05, 1), u2 = sdof(6.3, 0.055, 0.9), ua = sdof(4.1, 0.06, 0.8), ub = sdof(4.4, 0.06, 0.6);
+            const forma = (y) => y <= 0 ? 0.03 * Math.max(0, 1 + y / 0.6) : y <= H ? 0.04 + 0.96 * Math.sin(Math.PI / 2 * y / H) : 1 + 0.12 * (y - H) / 1.4;
+            const formaFuera = (y) => clamp(Math.sin(Math.PI * clamp(y / H, 0, 1) * 0.85), 0, 1);
+            function desp(x, y, z, muro) {
+                const tz = clamp((z - Z_E2) / (Z_E1 - Z_E2), 0, 1), out = new Float64Array(n);
+                const sz = Math.sin(Math.PI * clamp((z + D / 2 - T) / (D - 2 * T), 0, 1));
+                for (let i = 0; i < n; i++) {
+                    let d = dg[i] + lerp(u2[i], u1[i], tz) * forma(y);
+                    if (muro === "WA") d += ua[i] * formaFuera(y) * sz;
+                    if (muro === "WB") d += ub[i] * formaFuera(y) * sz;
+                    out[i] = d;
+                }
+                return out;
+            }
+            const canales = [];
+            let deslizamiento = 0;
+            const slip = new Float64Array(n);
+            for (let i = 0; i < n; i++) { if (Math.abs(u1[i]) > 9) deslizamiento += 0.002 * Math.sign(u1[i]); slip[i] = deslizamiento; }
+            for (const s of SENSORES) {
+                const a = new Float32Array(n);
+                if (s.fam === "hilo") {
+                    const d = desp(s.p.x, s.p.y, s.p.z, s.muro === "WA" ? "WA" : "");
+                    const base = 0.3 * (s.carrera || 500);
+                    for (let i = 0; i < n; i++) a[i] = base + d[i] + gauss() * 0.04;
+                } else if (s.fam === "lvdt") {
+                    const u = s.p.z > 0 ? u1 : u2;
+                    const k = s.p.y > 2 ? 0.07 : s.p.y > 0 ? 0.05 : 0.015;
+                    for (let i = 0; i < n; i++) a[i] = k * u[i] + (s.p.y > 0 && s.p.y < 2 ? 0.3 * Math.tanh(u[i] / 4) + slip[i] : 0) + gauss() * 0.01;
+                } else {
+                    const ac = seg(desp(s.p.x, s.p.y, s.p.z, s.muro));
+                    for (let i = 0; i < n; i++) a[i] = ac[i] / 9810 + gauss() * 0.004;
+                }
+                canales.push([s.id, a]);
+            }
+            prepararDatos(t, canales, { nombre: "Demostración", demo: true, fuente: "demo" });
+        }
+
+        // =============================================================
+        // deformada a partir de los hilos
+        // =============================================================
+        const est = { b1: 0, b2: 0, p1: [], p2: [], pa: [] };
+        function valorRel(id, i) {
+            const a = datos.ch.get(id);
+            if (!a) return null;
+            return (a[i] - datos.ref.get(id)) * signoHilos;
+        }
+        function perfil(p, y) {
+            if (!p.length) return 0;
+            if (y <= p[0][0]) return p[0][1];
+            for (let k = 1; k < p.length; k++) {
+                if (y <= p[k][0]) { const a = p[k - 1], b = p[k]; return lerp(a[1], b[1], (y - a[0]) / (b[0] - a[0])); }
+            }
+            return p[p.length - 1][1];
+        }
+        function calcularEstado(i, o) {
+            o = o || est;
+            o.b1 = 0; o.b2 = 0; o.p1 = []; o.p2 = []; o.pa = [];
+            if (!datos) return o;
+            let b1 = valorRel("TH06", i), b2 = valorRel("TH12", i);
+            if (b1 === null) b1 = b2 === null ? 0 : b2;
+            if (b2 === null) b2 = b1;
+            o.b1 = b1; o.b2 = b2;
+            for (const [id, y] of NIV1) { const v = valorRel(id, i); if (v !== null) o.p1.push([y, v - b1]); }
+            for (const [id, y] of NIV2) { const v = valorRel(id, i); if (v !== null) o.p2.push([y, v - b2]); }
+            const pa = [];
+            for (const [id, y] of NIVA) {
+                const v = valorRel(id, i);
+                if (v === null) continue;
+                const medio = (perfil(o.p1, y) + perfil(o.p2, y)) / 2;
+                pa.push([y, v - (b1 + b2) / 2 - medio]);
+            }
+            if (pa.length) o.pa = [[0, 0]].concat(pa);
+            return o;
+        }
+        function dx(x, y, z, muro) {
+            const t = clamp((z - Z_E2) / (Z_E1 - Z_E2), 0, 1);
+            const base = lerp(est.b2, est.b1, t);
+            let rel = lerp(perfil(est.p2, y), perfil(est.p1, y), t);
+            if (muro === "WA" && est.pa.length) {
+                const tz = clamp((z + D / 2 - T) / (D - 2 * T), 0, 1);
+                rel += perfil(est.pa, y) * Math.sin(Math.PI * tz);
+            }
+            if (muro === "vastago") rel = 0;
+            return (base * Math.min(amp, 20) + rel * amp) / 1000;
+        }
+        function aplicarDeformada() {
+            for (const d of deformables) {
+                const arr = d.g.attributes.position.array, o = d.orig;
+                for (let k = 0; k < arr.length; k += 3) arr[k] = o[k] + dx(o[k], o[k + 1], o[k + 2], d.muro);
+                d.g.attributes.position.needsUpdate = true;
+            }
+            for (const s of SENSORES) {
+                const m = s.muro === "WA" ? "WA" : "";
+                s.obj.position.set(s.p.x + dx(s.p.x, s.p.y, s.p.z, m), s.p.y, s.p.z);
+                if (s.linea) {
+                    const pa = s.linea.geometry.attributes.position;
+                    pa.setXYZ(0, s.obj.position.x, s.p.y, s.p.z);
+                    pa.needsUpdate = true;
+                }
+            }
+        }
+
+        // envolventes por nivel para el perfil y el resumen
+        let envolvente = null;
+        function calcularEnvolventes() {
+            const n = datos.t.length, paso = Math.max(1, Math.floor(n / 20000));
+            const e = { p1: NIV1.map(() => [Infinity, -Infinity]), p2: NIV2.map(() => [Infinity, -Infinity]), corona: 0 };
+            const o = { b1: 0, b2: 0, p1: [], p2: [], pa: [] };
+            for (let i = 0; i < n; i += paso) {
+                calcularEstado(i, o);
+                for (const [lista, env, niv] of [[o.p1, e.p1, NIV1], [o.p2, e.p2, NIV2]]) {
+                    for (const [y, v] of lista) {
+                        const k = niv.findIndex((q) => q[1] === y);
+                        if (v < env[k][0]) env[k][0] = v;
+                        if (v > env[k][1]) env[k][1] = v;
+                    }
+                }
+            }
+            const c1 = e.p1[3], c2 = e.p2[3];
+            e.corona = Math.max(Math.abs(c1[0]), Math.abs(c1[1]), Math.abs(c2[0]), Math.abs(c2[1]));
+            if (!Number.isFinite(e.corona)) e.corona = null;
+            envolvente = e;
+        }
+
+        // =============================================================
+        // estado, resumen y lista
+        // =============================================================
+        function estado(clase, txt) {
+            const b = $("estado");
+            b.className = "status-badge " + clase;
+            $("estado-txt").textContent = txt;
+            b.title = txt;
+        }
+        let filtro = "todos";
+        function armarLista() {
+            const cont = $("lista");
+            cont.innerHTML = "";
+            for (const f of ["acel", "lvdt", "hilo"]) {
+                if (filtro !== "todos" && filtro !== f) continue;
+                const del = SENSORES.filter((s) => s.fam === f);
+                const con = datos ? del.filter((s) => datos.ch.has(s.id)).length : 0;
+                const cab = document.createElement("div");
+                cab.className = "lista-grupo";
+                cab.innerHTML = `<span>${FAM[f].nombre}</span><span>${datos ? con + " / " : ""}${del.length}</span>`;
+                cont.appendChild(cab);
+                for (const s of del) {
+                    const b = document.createElement("button");
+                    b.className = "sensor" + (datos && !datos.ch.has(s.id) ? " sin" : "") + (seleccionado === s ? " sel" : "");
+                    b.innerHTML = `<div class="barra"></div><i style="background:${FAM[f].css}"></i><b>${s.id}</b><span>${esc(s.ubic)}${s.carrera ? " · " + s.carrera + " mm" : ""}</span><em>—</em>`;
+                    b.addEventListener("click", () => seleccionar(s, true));
+                    s.fila = b;
+                    s.filaVal = b.querySelector("em");
+                    s.filaBarra = b.querySelector(".barra");
+                    cont.appendChild(b);
+                }
+            }
+            actualizarLista(true);
+        }
+        let ultimaLista = 0;
+        function actualizarLista(forzar) {
+            const ahora = performance.now();
+            if (!forzar && ahora - ultimaLista < 90) return;
+            ultimaLista = ahora;
+            for (const s of SENSORES) {
+                if (!s.filaVal || !s.fila.isConnected) continue;
+                if (!datos || !datos.ch.has(s.id)) { s.filaVal.textContent = datos ? "sin dato" : "—"; s.filaBarra.style.width = "0"; continue; }
+                const v = datos.ch.get(s.id)[idxAct];
+                s.filaVal.textContent = fmt(v, FAM[s.fam].dec);
+                s.filaBarra.style.width = (calor(s) * 100).toFixed(0) + "%";
+            }
+        }
+        function calor(s) {
+            if (!datos || !datos.ch.has(s.id)) return 0;
+            const p = datos.pico.get(s.id);
+            if (!(p > 0)) return 0;
+            return clamp(Math.abs(datos.ch.get(s.id)[idxAct] - datos.ref.get(s.id)) / p, 0, 1);
+        }
+        const tmpColor = new THREE.Color();
+        function colorearSensores() {
+            for (const s of SENSORES) {
+                const h = calor(s);
+                if (h < 0.5) tmpColor.copy(colorFam[s.fam]).lerp(AMARILLO, h * 2 * (datos ? 1 : 0));
+                else tmpColor.copy(AMARILLO).lerp(ROJO, (h - 0.5) * 2);
+                s.mat.color.copy(tmpColor);
+                s.mat.emissive.copy(tmpColor);
+                s.mat.emissiveIntensity = 0.25 + 0.8 * h;
+                const esc3 = 1 + 0.6 * h;
+                s.obj.children[0].scale.setScalar(esc3);
+            }
+        }
+
+        function alCargar() {
+            reproduciendo = false;
+            actualizarBotonPlay();
+            const n = datos.ch.size;
+            const nombreCorto = datos.nombre.length > 46 ? datos.nombre.slice(0, 44) + "…" : datos.nombre;
+            // en vivo: la primera relectura arma todo; las siguientes conservan las graficas elegidas
+            const relectura = datos.vivo && vivoNombre === datos.nombre;
+            if (datos.vivo) vivoNombre = datos.nombre;
+            if (datos.demo) estado("demo", "Demostración · señal sintética");
+            else if (datos.vivo) { if (Date.now() > avisoHasta) estado("vivo", "En vivo · " + nombreCorto + " · " + new Date().toLocaleTimeString("es-CO")); }
+            else estado(n ? "ok" : "error", (n ? "" : "Sin canales de la casa de tapia · ") + nombreCorto);
+            $("chip-demo").hidden = !datos.demo;
+            $("vacio").hidden = true;
+            ["btn-play", "btn-reset", "barra"].forEach((id) => { $(id).disabled = false; });
+            $("r-canales").textContent = n + " / 42";
+            let sub = "Sensores del plano con datos";
+            if (datos.ajenos && datos.ch.size < 10) sub ="Ojo: trae canales de la casa vibratoria (AA, AS, LD, LV)";
+            else if (datos.otros.length) sub = datos.otros.length + " canales más no son de este plano";
+            $("r-canales-sub").textContent = sub;
+            const pm = datos.pico.get("AST01");
+            $("r-mesa").textContent = pm !== undefined ? fmt(pm, 3) + " g" : "—";
+            $("r-corona").textContent = envolvente && envolvente.corona !== null ? fmt(envolvente.corona, 1) + " mm" : "—";
+            $("lista-sub").textContent = n + " de 42 con datos · clic para ubicarlo y graficarlo";
+            $("btn-sismo").disabled = !sismo;
+            $("ayuda-visor").hidden = true;
+            $("r-mesa-sub").textContent = sismo ? sismo.canal + " · el sismo dura " + fmt(sismo.t1 - sismo.t0, 1) + " s" : "Acelerómetro AST01 · sin movimiento claro";
+            pintarBarra();
+            if (!relectura) { armarLista(); elegirCanalesIniciales(); }
+            llenarSelectoresGraficas();
+            if (datos.vivo) tAct = datos.t[datos.t.length - 1];  // la casa muestra la ultima lectura
+            if (relectura && vistaPrevia && !vistaPrevia.completa) {
+                const fin = datos.t[datos.t.length - 1];
+                vista = vistaPrevia.alFinal ? { t0: fin - vistaPrevia.span, t1: fin } : vistaPrevia.v;
+                limitarVista();
+            }
+            vistaPrevia = null;
+            redibujarGraficas();
+            actualizar(true);
+        }
+
+        // =============================================================
+        // graficas
+        // =============================================================
+        const COLORES = ["--series-1", "--series-2", "--series-3", "--series-4"].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+        const graficas = [];
+        let slotActivo = 0;
+        for (let i = 0; i < 4; i++) {
+            const el = document.createElement("div");
+            el.className = "card grafica" + (i === 0 ? " activa" : "");
+            el.innerHTML = `<div class="grafica-cab"><span class="slot-n" style="background:${COLORES[i]}">${i + 1}</span><select aria-label="Canal de la gráfica ${i + 1}"><option value="">—</option></select><span class="grafica-ubic"></span><strong class="grafica-valor">—</strong></div><div class="lienzo"><canvas></canvas><div class="nada">Sin ensayo</div></div>`;
+            $("graficas").appendChild(el);
+            const g = { i, el, canal: null, sel: el.querySelector("select"), ubic: el.querySelector(".grafica-ubic"), valor: el.querySelector(".grafica-valor"),
+                canvas: el.querySelector("canvas"), nada: el.querySelector(".nada"), base: document.createElement("canvas"), yMin: 0, yMax: 1, w: 0, h: 0 };
+            g.ctx = g.canvas.getContext("2d");
+            g.sel.addEventListener("change", () => { g.canal = g.sel.value || null; dibujarBase(g); dibujarCursor(g); });
+            el.addEventListener("pointerdown", () => activarSlot(i), true);
+            configurarZoom(g);
+            graficas.push(g);
+        }
+        function activarSlot(i) {
+            slotActivo = i;
+            graficas.forEach((g) => g.el.classList.toggle("activa", g.i === i));
+        }
+        function llenarSelectoresGraficas() {
+            for (const g of graficas) {
+                let h = '<option value="">—</option>';
+                for (const f of ["acel", "lvdt", "hilo"]) {
+                    const del = SENSORES.filter((s) => s.fam === f && datos && datos.ch.has(s.id));
+                    if (!del.length) continue;
+                    h += `<optgroup label="${FAM[f].nombre}">` + del.map((s) => `<option value="${s.id}">${s.id}</option>`).join("") + "</optgroup>";
+                }
+                g.sel.innerHTML = h;
+                g.sel.value = g.canal || "";
+            }
+        }
+        function elegirCanalesIniciales() {
+            const pref = [["AST01", "AW04"], ["AR01", "AW13", "AW01"], ["TH01", "TH03", "TH09"], ["LH02", "LH04", "LH01"]];
+            const usados = new Set();
+            graficas.forEach((g, k) => {
+                g.canal = null;
+                const op = pref[k].find((id) => datos.ch.has(id) && !usados.has(id)) || Array.from(datos.ch.keys()).find((id) => !usados.has(id));
+                if (op) { g.canal = op; usados.add(op); }
+            });
+        }
+        function medirCanvas(c) {
+            const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+            if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+            return { w, h, dpr };
+        }
+        const MARGEN = { l: 52, r: 10, t: 8, b: 20 };
+        function pasoBonito(rango, n) {
+            const bruto = rango / n, p = Math.pow(10, Math.floor(Math.log10(bruto))), q = bruto / p;
+            return (q < 1.5 ? 1 : q < 3 ? 2 : q < 7 ? 5 : 10) * p;
+        }
+        function buscar(t) {
+            const a = datos.t;
+            let lo = 0, hi = a.length - 1;
+            if (t <= a[0]) return 0;
+            if (t >= a[hi]) return hi;
+            while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m] <= t) lo = m; else hi = m; }
+            return lo;
+        }
+        function dibujarBase(g) {
+            const { w, h, dpr } = medirCanvas(g.canvas);
+            g.w = w; g.h = h;
+            g.base.width = w * dpr; g.base.height = h * dpr;
+            const ctx = g.base.getContext("2d");
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            const s = g.canal ? POR_ID.get(g.canal) : null;
+            g.ubic.textContent = s ? s.ubic + " · " + FAM[s.fam].unidad : "";
+            g.nada.textContent = datos ? "Elige un sensor" : "Sin ensayo";
+            g.nada.hidden = !!(datos && g.canal);
+            if (!datos || !g.canal) return;
+            const a = datos.ch.get(g.canal), tt = datos.t;
+            const pw = w - MARGEN.l - MARGEN.r, ph = h - MARGEN.t - MARGEN.b;
+            const i0 = buscar(vista.t0), i1 = Math.min(tt.length - 1, buscar(vista.t1) + 1);
+            const cols = Math.max(1, Math.floor(pw));
+            const mn = new Float32Array(cols).fill(Infinity), mx = new Float32Array(cols).fill(-Infinity);
+            const span = vista.t1 - vista.t0 || 1;
+            let yMin = Infinity, yMax = -Infinity;
+            for (let i = i0; i <= i1; i++) {
+                const c = clamp(Math.floor((tt[i] - vista.t0) / span * cols), 0, cols - 1), v = a[i];
+                if (v < mn[c]) mn[c] = v;
+                if (v > mx[c]) mx[c] = v;
+                if (v < yMin) yMin = v;
+                if (v > yMax) yMax = v;
+            }
+            if (!Number.isFinite(yMin)) { yMin = 0; yMax = 1; }
+            if (yMax - yMin < 1e-9) { yMin -= 0.5; yMax += 0.5; }
+            const pad = (yMax - yMin) * 0.08;
+            g.yMin = yMin - pad; g.yMax = yMax + pad;
+            const yPx = (v) => MARGEN.t + (1 - (v - g.yMin) / (g.yMax - g.yMin)) * ph;
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillStyle = "#64748b";
+            ctx.strokeStyle = "#eef2f6";
+            ctx.lineWidth = 1;
+            const py = pasoBonito(g.yMax - g.yMin, 4);
+            ctx.textAlign = "right"; ctx.textBaseline = "middle";
+            for (let v = Math.ceil(g.yMin / py) * py; v <= g.yMax; v += py) {
+                const y = Math.round(yPx(v)) + 0.5;
+                ctx.beginPath(); ctx.moveTo(MARGEN.l, y); ctx.lineTo(w - MARGEN.r, y); ctx.stroke();
+                ctx.fillText(fmt(v, py < 0.01 ? 3 : py < 0.1 ? 2 : py < 1 ? 1 : 0), MARGEN.l - 6, y);
+            }
+            const px = pasoBonito(span, Math.max(2, Math.floor(pw / 90)));
+            ctx.textAlign = "center"; ctx.textBaseline = "top";
+            for (let v = Math.ceil(vista.t0 / px) * px; v <= vista.t1; v += px) {
+                const x = Math.round(MARGEN.l + (v - vista.t0) / span * pw) + 0.5;
+                ctx.beginPath(); ctx.moveTo(x, MARGEN.t); ctx.lineTo(x, h - MARGEN.b); ctx.stroke();
+                ctx.fillText(fmt(v, px < 1 ? 1 : 0) + " s", x, h - MARGEN.b + 5);
+            }
+            if (g.yMin < 0 && g.yMax > 0) {
+                ctx.strokeStyle = "#cbd5e1";
+                const y0 = Math.round(yPx(0)) + 0.5;
+                ctx.beginPath(); ctx.moveTo(MARGEN.l, y0); ctx.lineTo(w - MARGEN.r, y0); ctx.stroke();
+            }
+            if (sismo) {
+                const xa = MARGEN.l + clamp((sismo.t0 - vista.t0) / span, 0, 1) * pw, xb = MARGEN.l + clamp((sismo.t1 - vista.t0) / span, 0, 1) * pw;
+                if (xb - xa > 1) {
+                    ctx.fillStyle = "rgba(239,68,68,.07)";
+                    ctx.fillRect(xa, MARGEN.t, xb - xa, ph);
+                    ctx.fillStyle = "rgba(220,38,38,.8)";
+                    ctx.font = "600 10px Inter, sans-serif";
+                    ctx.textAlign = "left"; ctx.textBaseline = "top";
+                    ctx.fillText("Sismo", xa + 4, MARGEN.t + 2);
+                }
+            }
+            ctx.strokeStyle = COLORES[g.i];
+            ctx.lineWidth = 1.2;
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            let primero = true;
+            for (let c = 0; c < cols; c++) {
+                if (mn[c] === Infinity) continue;
+                const x = MARGEN.l + c + 0.5;
+                if (primero) { ctx.moveTo(x, yPx(mx[c])); primero = false; } else ctx.lineTo(x, yPx(mx[c]));
+                ctx.lineTo(x, yPx(mn[c]));
+            }
+            ctx.stroke();
+        }
+        function dibujarCursor(g) {
+            const { dpr } = medirCanvas(g.canvas);
+            const ctx = g.ctx;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, g.canvas.width, g.canvas.height);
+            if (g.base.width) ctx.drawImage(g.base, 0, 0);
+            if (!datos || !g.canal) { g.valor.textContent = "—"; return; }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const pw = g.w - MARGEN.l - MARGEN.r, ph = g.h - MARGEN.t - MARGEN.b;
+            const v = datos.ch.get(g.canal)[idxAct];
+            const s = POR_ID.get(g.canal);
+            g.valor.textContent = fmt(v, FAM[s.fam].dec) + " " + FAM[s.fam].unidad;
+            if (tAct < vista.t0 || tAct > vista.t1) return;
+            const x = MARGEN.l + (tAct - vista.t0) / (vista.t1 - vista.t0) * pw;
+            const y = MARGEN.t + (1 - (v - g.yMin) / (g.yMax - g.yMin)) * ph;
+            ctx.strokeStyle = "rgba(122,97,0,.9)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x, MARGEN.t); ctx.lineTo(x, g.h - MARGEN.b); ctx.stroke();
+            ctx.fillStyle = "#fff"; ctx.strokeStyle = COLORES[g.i]; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        // se agrupan los redibujos en un solo cuadro de animacion: zoom y arrastre fluidos
+        let redibujoPendiente = false;
+        function redibujarGraficas() {
+            if (redibujoPendiente) return;
+            redibujoPendiente = true;
+            requestAnimationFrame(() => {
+                redibujoPendiente = false;
+                graficas.forEach((g) => { dibujarBase(g); dibujarCursor(g); });
+                textoZoom();
+            });
+        }
+        function vistaCompleta() { return !datos || (vista.t1 - vista.t0) >= (datos.t[datos.t.length - 1] - datos.t[0]) * 0.999; }
+        function textoZoom() {
+            const sp = vista.t1 - vista.t0;
+            $("zoom-txt").textContent = vistaCompleta() ? "Todo" : (sp < 10 ? fmt(sp, 2) : fmt(sp, 0)) + " s";
+        }
+        function limitarVista() {
+            const t0 = datos.t[0], t1 = datos.t[datos.t.length - 1];
+            const span = Math.max(Math.min(0.05, t1 - t0), Math.min(t1 - t0, vista.t1 - vista.t0));
+            const a = clamp(vista.t0, t0, t1 - span);
+            vista = { t0: a, t1: a + span };
+        }
+        // f < 1 acerca, f > 1 aleja; el centro es el instante actual si esta a la vista
+        function zoomGraficas(f) {
+            if (!datos) return;
+            const tm = tAct >= vista.t0 && tAct <= vista.t1 ? tAct : (vista.t0 + vista.t1) / 2;
+            vista = { t0: tm - (tm - vista.t0) * f, t1: tm + (vista.t1 - tm) * f };
+            limitarVista();
+            redibujarGraficas();
+        }
+        $("zoom-mas").addEventListener("click", () => zoomGraficas(0.5));
+        $("zoom-menos").addEventListener("click", () => zoomGraficas(2));
+        $("zoom-todo").addEventListener("click", () => {
+            if (!datos) return;
+            vista = { t0: datos.t[0], t1: datos.t[datos.t.length - 1] };
+            redibujarGraficas();
+        });
+        function configurarZoom(g) {
+            let arrastre = null;
+            const tDeX = (x) => vista.t0 + (x - MARGEN.l) / (g.w - MARGEN.l - MARGEN.r) * (vista.t1 - vista.t0);
+            const limitar = limitarVista;
+            g.canvas.addEventListener("wheel", (e) => {
+                if (!datos) return;
+                e.preventDefault();
+                const r = g.canvas.getBoundingClientRect(), tm = tDeX(e.clientX - r.left);
+                const f = Math.exp(clamp(e.deltaY, -300, 300) * 0.002);  // suave con trackpad y con rueda
+                vista = { t0: tm - (tm - vista.t0) * f, t1: tm + (vista.t1 - tm) * f };
+                limitar();
+                redibujarGraficas();
+            }, { passive: false });
+            g.canvas.addEventListener("pointerdown", (e) => {
+                if (!datos) return;
+                arrastre = { x: e.clientX, t0: vista.t0, t1: vista.t1, movio: false };
+                g.canvas.setPointerCapture(e.pointerId);
+            });
+            g.canvas.addEventListener("pointermove", (e) => {
+                if (!arrastre) return;
+                const dxp = e.clientX - arrastre.x;
+                if (Math.abs(dxp) > 3) arrastre.movio = true;
+                if (!arrastre.movio) return;
+                const dt = -dxp / (g.w - MARGEN.l - MARGEN.r) * (arrastre.t1 - arrastre.t0);
+                vista = { t0: arrastre.t0 + dt, t1: arrastre.t1 + dt };
+                limitar();
+                redibujarGraficas();
+            });
+            g.canvas.addEventListener("pointerup", (e) => {
+                if (!arrastre) return;
+                if (!arrastre.movio) {
+                    const r = g.canvas.getBoundingClientRect();
+                    irA(clamp(tDeX(e.clientX - r.left), datos.t[0], datos.t[datos.t.length - 1]));
+                }
+                arrastre = null;
+            });
+            g.canvas.addEventListener("dblclick", () => {
+                if (!datos) return;
+                vista = { t0: datos.t[0], t1: datos.t[datos.t.length - 1] };
+                redibujarGraficas();
+            });
+        }
+
+        // ---------- perfil de desplazamientos ----------
+        function dibujarPerfil() {
+            const c = $("perfil");
+            const { w, h, dpr } = medirCanvas(c);
+            const ctx = c.getContext("2d");
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            const ml = 96, mr = 16, mt = 14, mb = 30;
+            const yMin = -0.9, yMax = 4.45;
+            const yPx = (y) => mt + (1 - (y - yMin) / (yMax - yMin)) * (h - mt - mb);
+            let lim = 1;
+            if (envolvente) for (const e of envolvente.p1.concat(envolvente.p2)) for (const v of e) if (Number.isFinite(v)) lim = Math.max(lim, Math.abs(v));
+            lim = pasoBonito(lim * 1.1, 1) * Math.ceil(lim * 1.1 / pasoBonito(lim * 1.1, 1));
+            const xPx = (v) => ml + (v + lim) / (2 * lim) * (w - ml - mr);
+            ctx.font = "11px Inter, sans-serif";
+            ctx.textBaseline = "middle";
+            // niveles
+            NIV1.forEach(([, y], k) => {
+                const py = Math.round(yPx(y)) + 0.5;
+                ctx.strokeStyle = "#eef2f6"; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(ml, py); ctx.lineTo(w - mr, py); ctx.stroke();
+                ctx.fillStyle = "#64748b"; ctx.textAlign = "right";
+                ctx.fillText(NOMBRE_NIVEL[k], ml - 8, py);
+            });
+            const paso = pasoBonito(lim, 2);
+            ctx.textAlign = "center"; ctx.textBaseline = "top";
+            for (let v = -Math.floor(lim / paso) * paso; v <= lim + 1e-9; v += paso) {
+                const x = Math.round(xPx(v)) + 0.5;
+                ctx.strokeStyle = Math.abs(v) < 1e-9 ? "#94a3b8" : "#eef2f6";
+                ctx.beginPath(); ctx.moveTo(x, mt); ctx.lineTo(x, h - mb); ctx.stroke();
+                ctx.fillStyle = "#64748b";
+                ctx.fillText(fmt(v, paso < 1 ? 1 : 0), x, h - mb + 6);
+            }
+            ctx.fillText("mm respecto a la cimentación", (ml + w - mr) / 2, h - 13);
+            if (!datos) {
+                ctx.fillStyle = "#94a3b8"; ctx.textBaseline = "middle";
+                ctx.fillText("Sin ensayo", (ml + w - mr) / 2, h / 2);
+                return;
+            }
+            const series = [[est.p1, envolvente && envolvente.p1, NIV1, COLORES[0], "Lado W1"], [est.p2, envolvente && envolvente.p2, NIV2, COLORES[1], "Lado W2"]];
+            for (const [p, env, niv, col] of series) {
+                if (!env) continue;
+                const pts = niv.map((q, k) => [q[1], env[k]]).filter((q) => Number.isFinite(q[1][0]));
+                if (pts.length < 2) continue;
+                ctx.fillStyle = col + "1f";
+                ctx.beginPath();
+                pts.forEach(([y, e], k) => { const x = xPx(e[1]); if (k) ctx.lineTo(x, yPx(y)); else ctx.moveTo(x, yPx(y)); });
+                for (let k = pts.length - 1; k >= 0; k--) ctx.lineTo(xPx(pts[k][1][0]), yPx(pts[k][0]));
+                ctx.closePath(); ctx.fill();
+            }
+            for (const [p, , , col] of series) {
+                if (p.length < 1) continue;
+                ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+                ctx.beginPath();
+                p.forEach(([y, v], k) => { const x = xPx(clamp(v, -lim, lim)); if (k) ctx.lineTo(x, yPx(y)); else ctx.moveTo(x, yPx(y)); });
+                ctx.stroke();
+                ctx.fillStyle = "#fff";
+                for (const [y, v] of p) { ctx.beginPath(); ctx.arc(xPx(clamp(v, -lim, lim)), yPx(y), 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+            }
+            if (est.pa.length > 1) {
+                ctx.fillStyle = COLORES[2];
+                for (const [y, v] of est.pa.slice(1)) {
+                    const medio = (perfil(est.p1, y) + perfil(est.p2, y)) / 2 + v;
+                    ctx.beginPath(); ctx.arc(xPx(clamp(medio, -lim, lim)), yPx(y), 4.5, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "600 11px Inter, sans-serif";
+            [["Lado W1 (TH01–TH06)", COLORES[0]], ["Lado W2 (TH07–TH12)", COLORES[1]], ["Centro de WA (TH13, TH14)", COLORES[2]]].forEach(([t, col], k) => {
+                const y = mt + 6 + k * 16;
+                ctx.fillStyle = col; ctx.fillRect(ml + 8, y - 4, 10, 8);
+                ctx.fillStyle = "#334155"; ctx.fillText(t, ml + 24, y);
+            });
+        }
+
+        // =============================================================
+        // reproduccion
+        // =============================================================
+        // =============================================================
+        // sismo: detecta cuando la mesa empieza y deja de moverse
+        // (RMS movil de 0,3 s sobre AST01) y maneja los efectos
+        // =============================================================
+        let sismo = null, faseSismo = "nada", efectos = true;
+        function detectarSismo() {
+            sismo = null;
+            let canal = datos.ch.has("AST01") ? "AST01" : null;
+            if (!canal) {
+                let mejor = 0;
+                for (const [id, pk] of datos.pico) { if (POR_ID.get(id).fam === "acel" && pk > mejor) { mejor = pk; canal = id; } }
+            }
+            if (!canal) for (const id of ["TH06", "TH12"]) if (datos.ch.has(id)) { canal = id; break; }
+            if (!canal) return;
+            const a = datos.ch.get(canal), r = datos.ref.get(canal), t = datos.t, n = a.length;
+            if (n < 10) return;
+            const dtm = (t[n - 1] - t[0]) / (n - 1) || 0.01;
+            const win = Math.max(1, Math.round(0.3 / dtm));
+            const rms = new Float32Array(n);
+            let acc = 0, rmsMax = 0, iPico = 0, pico = 0;
+            for (let i = 0; i < n; i++) {
+                const v = a[i] - r;
+                acc += v * v;
+                if (i >= win) { const q = a[i - win] - r; acc -= q * q; }
+                rms[i] = Math.sqrt(Math.max(0, acc) / Math.min(i + 1, win));
+                if (rms[i] > rmsMax) rmsMax = rms[i];
+                if (Math.abs(v) > pico) { pico = Math.abs(v); iPico = i; }
+            }
+            const fam = POR_ID.get(canal).fam;
+            if (!(rmsMax > 0) || (fam === "acel" && pico < 0.005)) return;
+            const k = Math.max(win, Math.floor(n * 0.05));
+            let ruido = 0;
+            for (let i = 0; i < k; i++) ruido += rms[i];
+            ruido /= k;
+            const umbral = Math.max(0.12 * rmsMax, 3 * ruido < 0.8 * rmsMax ? 3 * ruido : 0);
+            let i0 = 0, i1 = n - 1;
+            while (i0 < n - 1 && rms[i0] <= umbral) i0++;
+            while (i1 > i0 && rms[i1] <= umbral) i1--;
+            sismo = { canal, unidad: FAM[fam].unidad, dec: FAM[fam].dec, t0: t[Math.max(0, i0 - win)], t1: t[i1], tPico: t[iPico], pico, rms, rmsMax };
+        }
+        function intensidadSismo() {
+            if (!sismo || !datos || tAct < sismo.t0 || tAct > sismo.t1) return 0;
+            return clamp(sismo.rms[idxAct] / sismo.rmsMax, 0, 1);
+        }
+        function pintarBarra() {
+            const b = $("barra");
+            if (!sismo) { b.style.background = ""; return; }
+            const t0 = datos.t[0], span = (datos.t[datos.t.length - 1] - t0) || 1;
+            const a = ((sismo.t0 - t0) / span * 100).toFixed(2), z = ((sismo.t1 - t0) / span * 100).toFixed(2);
+            b.style.background = `linear-gradient(90deg, var(--border-light) ${a}%, rgba(239,68,68,.55) ${a}%, rgba(239,68,68,.55) ${z}%, var(--border-light) ${z}%)`;
+        }
+        function actualizarSismoUI() {
+            const fase = !sismo || !datos ? "nada" : tAct < sismo.t0 ? "antes" : tAct <= sismo.t1 ? "durante" : "despues";
+            const al = $("alerta"), inten = intensidadSismo();
+            if (fase === "durante" && faseSismo === "antes" && efectos && reproduciendo) {
+                visor.classList.remove("flash");
+                void visor.offsetWidth;
+                visor.classList.add("flash");
+            }
+            faseSismo = fase;
+            al.hidden = fase === "nada" || fase === "antes";
+            al.classList.toggle("fin", fase === "despues");
+            if (fase === "durante") {
+                const v = Math.abs(datos.ch.get(sismo.canal)[idxAct] - datos.ref.get(sismo.canal));
+                $("as-titulo").textContent = "Sismo en curso";
+                $("as-sub").textContent = sismo.canal + " " + fmt(v, sismo.dec) + " " + sismo.unidad + " · " + fmt(tAct - sismo.t0, 1) + " s";
+            } else if (fase === "despues") {
+                $("as-titulo").textContent = "Fin del sismo";
+                $("as-sub").textContent = "pico " + fmt(sismo.pico, sismo.dec) + " " + sismo.unidad + " a los " + fmt(sismo.tPico - datos.t[0], 1) + " s · duró " + fmt(sismo.t1 - sismo.t0, 1) + " s";
+            }
+            visor.classList.toggle("temblando", fase === "durante" && efectos);
+            visor.style.setProperty("--int", inten.toFixed(3));
+            $("medidor").hidden = !sismo;
+            $("medidor-nivel").style.height = (inten * 100).toFixed(1) + "%";
+            $("medidor-txt").textContent = fase === "durante" ? Math.round(inten * 100) + "%" : "—";
+            if (efectos) matMesa.emissive.setRGB(0.85 * inten, 0.08 * inten, 0.04 * inten);
+            else matMesa.emissive.setRGB(0, 0, 0);
+            dibujarSismografo(fase);
+        }
+        function dibujarSismografo(fase) {
+            const c = $("sismografo");
+            if (!sismo || !datos) { c.hidden = true; return; }
+            c.hidden = false;
+            const { w, h, dpr } = medirCanvas(c);
+            const ctx = c.getContext("2d");
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            const a = datos.ch.get(sismo.canal), r = datos.ref.get(sismo.canal), tt = datos.t;
+            const ventana = 6, tIni = tAct - ventana;
+            const i0 = buscar(Math.max(tt[0], tIni)), i1 = idxAct;
+            const ym = h / 2 + 6, k = (h / 2 - 12) / (sismo.pico || 1);
+            ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, ym); ctx.lineTo(w, ym); ctx.stroke();
+            const cols = Math.max(1, Math.floor(w));
+            const mn = new Float32Array(cols).fill(Infinity), mx = new Float32Array(cols).fill(-Infinity);
+            for (let i = i0; i <= i1; i++) {
+                const ci = clamp(Math.floor((tt[i] - tIni) / ventana * cols), 0, cols - 1), v = a[i] - r;
+                if (v < mn[ci]) mn[ci] = v;
+                if (v > mx[ci]) mx[ci] = v;
+            }
+            ctx.strokeStyle = fase === "durante" ? "#f87171" : "#4ade80";
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            let primero = true;
+            for (let x = 0; x < cols; x++) {
+                if (mn[x] === Infinity) continue;
+                if (primero) { ctx.moveTo(x, ym - mx[x] * k); primero = false; } else ctx.lineTo(x, ym - mx[x] * k);
+                ctx.lineTo(x, ym - mn[x] * k);
+            }
+            ctx.stroke();
+            ctx.font = "600 10px Inter, sans-serif"; ctx.textBaseline = "top";
+            ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.textAlign = "left";
+            ctx.fillText(sismo.canal + " · últimos 6 s", 8, 6);
+            if (fase === "durante") { ctx.fillStyle = "#f87171"; ctx.textAlign = "right"; ctx.fillText("REGISTRANDO", w - 8, 6); }
+        }
+        // ondas que salen de la mesa por el piso mientras dura el sismo
+        const ondas = [];
+        const geoOnda = new THREE.RingGeometry(0.97, 1, 72);
+        geoOnda.rotateX(-Math.PI / 2);
+        let acumOnda = 0;
+        function efectosSismo(dt) {
+            const inten = intensidadSismo();
+            if (efectos && reproduciendo && inten > 0.06) {
+                acumOnda += dt;
+                if (acumOnda > lerp(0.9, 0.22, inten)) {
+                    acumOnda = 0;
+                    const m = new THREE.Mesh(geoOnda, new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, depthWrite: false }));
+                    m.position.set(0, Y_PISO + 0.012, 0);
+                    m.userData = { edad: 0, fuerza: 0.35 + 0.65 * inten };
+                    escena.add(m);
+                    ondas.push(m);
+                }
+            }
+            for (let k = ondas.length - 1; k >= 0; k--) {
+                const m = ondas[k];
+                m.userData.edad += dt;
+                const e = m.userData.edad / 2.4;
+                if (e >= 1) { escena.remove(m); m.material.dispose(); ondas.splice(k, 1); continue; }
+                m.scale.setScalar(2.8 + e * 13);
+                m.material.opacity = (1 - e) * 0.6 * m.userData.fuerza;
+            }
+            return efectos && reproduciendo ? inten : 0;
+        }
+        $("btn-sismo").addEventListener("click", () => {
+            if (!sismo) return;
+            const t0 = datos.t[0], tFin = datos.t[datos.t.length - 1];
+            const span = Math.min(tFin - t0, Math.max(10, sismo.t1 - sismo.t0 + 6));
+            const a = clamp(sismo.t0 - 3, t0, tFin - span);
+            vista = { t0: a, t1: a + span };
+            redibujarGraficas();
+            irA(Math.max(t0, sismo.t0 - 2));
+            reproduciendo = true;
+            actualizarBotonPlay();
+        });
+        $("efectos").addEventListener("change", (e) => { efectos = e.target.checked; actualizar(true); });
+
+        function irA(t) {
+            tAct = t;
+            actualizar(true);
+        }
+        function actualizar(forzar) {
+            if (!datos) { calcularEstado(0); aplicarDeformada(); colorearSensores(); dibujarPerfil(); actualizarSismoUI(); return; }
+            const i = buscar(tAct);
+            if (i === idxAct && !forzar) return;
+            idxAct = i;
+            calcularEstado(i);
+            aplicarDeformada();
+            colorearSensores();
+            actualizarLista(forzar);
+            graficas.forEach(dibujarCursor);
+            dibujarPerfil();
+            const t0 = datos.t[0], t1 = datos.t[datos.t.length - 1];
+            $("tiempo").textContent = fmt(tAct - t0, 2) + " / " + fmt(t1 - t0, 2) + " s";
+            $("barra").value = Math.round((tAct - t0) / ((t1 - t0) || 1) * 1000);
+            $("r-tiempo").textContent = fmt(tAct - t0, 2) + " s";
+            $("r-tiempo-sub").textContent = "de " + fmt(t1 - t0, 1) + " s · " + datos.t.length.toLocaleString("es-CO") + " lecturas";
+            if (seleccionado && !$("tip").hidden && tipSensor === seleccionado) mostrarTip(seleccionado);
+            actualizarSismoUI();
+            if (calorOn) actualizarCalor();
+        }
+        function actualizarBotonPlay() {
+            $("txt-play").textContent = reproduciendo ? "Pausar" : "Reproducir";
+            $("ico-play").innerHTML = reproduciendo ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M6 4l14 8-14 8V4z"/>';
+        }
+        $("btn-play").addEventListener("click", () => {
+            if (!datos) return;
+            if (tAct >= datos.t[datos.t.length - 1]) tAct = datos.t[0];
+            reproduciendo = !reproduciendo;
+            actualizarBotonPlay();
+        });
+        $("btn-reset").addEventListener("click", () => {
+            if (!datos) return;
+            reproduciendo = false;
+            actualizarBotonPlay();
+            irA(datos.t[0]);
+        });
+        $("barra").addEventListener("input", (e) => {
+            if (!datos) return;
+            const t0 = datos.t[0], t1 = datos.t[datos.t.length - 1];
+            irA(t0 + (t1 - t0) * e.target.value / 1000);
+        });
+        $("sel-vel").addEventListener("change", (e) => { velocidad = +e.target.value; });
+        $("amp").addEventListener("input", (e) => {
+            amp = +e.target.value;
+            $("amp-txt").textContent = "×" + amp;
+            $("chip-amp").textContent = "Deformada ×" + amp + (amp > 20 ? " · mesa ×20" : "");
+            actualizar(true);
+        });
+        $("invertir").addEventListener("change", (e) => {
+            signoHilos = e.target.checked ? -1 : 1;
+            if (datos) { calcularEnvolventes(); $("r-corona").textContent = envolvente.corona !== null ? fmt(envolvente.corona, 1) + " mm" : "—"; }
+            actualizar(true);
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.code !== "Space" || /input|select|textarea|button/i.test(e.target.tagName)) return;
+            e.preventDefault();
+            $("btn-play").click();
+        });
+
+        // ---------- fuentes ----------
+        let fuenteActual = "";
+        $("sel-fuente").addEventListener("change", (e) => {
+            const v = e.target.value;
+            if (v === "archivo") { e.target.value = fuenteActual; $("archivo").click(); return; }
+            if (!v) return;
+            if (vivoTimer) ponerVivo(false);
+            fuenteActual = v;
+            if (v === "demo") generarDemo();
+            else if (v.indexOf("api:") === 0) cargarEnsayoApi(v.slice(4));
+        });
+        $("btn-vivo").addEventListener("click", () => ponerVivo(!vivoTimer));
+        $("btn-guardar").addEventListener("click", () => { if (grabando) detenerGuardado(); else empezarGuardado(); });
+        $("archivo").addEventListener("change", (e) => { abrirArchivo(e.target.files[0]); e.target.value = ""; });
+        $("vacio-archivo").addEventListener("click", () => $("archivo").click());
+        $("vacio-demo").addEventListener("click", () => { $("sel-fuente").value = "demo"; fuenteActual = "demo"; generarDemo(); });
+        let arrastres = 0;
+        window.addEventListener("dragenter", (e) => { e.preventDefault(); arrastres++; $("soltar").classList.add("on"); });
+        window.addEventListener("dragleave", () => { arrastres = Math.max(0, arrastres - 1); if (!arrastres) $("soltar").classList.remove("on"); });
+        window.addEventListener("dragover", (e) => e.preventDefault());
+        window.addEventListener("drop", (e) => {
+            e.preventDefault();
+            arrastres = 0;
+            $("soltar").classList.remove("on");
+            const f = e.dataTransfer && e.dataTransfer.files[0];
+            if (f) abrirArchivo(f);
+        });
+
+        // =============================================================
+        // interaccion con el 3D
+        // =============================================================
+        const raycaster = new THREE.Raycaster();
+        const puntero = new THREE.Vector2();
+        let tipSensor = null, abajo = null;
+        function sensorBajo(e) {
+            const r = renderer.domElement.getBoundingClientRect();
+            puntero.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+            raycaster.setFromCamera(puntero, camara);
+            const vis = objetivosClic.filter((o) => capas[o.userData.sensor.fam].visible);
+            const hit = raycaster.intersectObjects(vis, false)[0];
+            return hit ? hit.object.userData.sensor : null;
+        }
+        function mostrarTip(s, e) {
+            const tip = $("tip");
+            tipSensor = s;
+            let val = "";
+            if (datos) val = datos.ch.has(s.id) ? `<div class="v">${fmt(datos.ch.get(s.id)[idxAct], FAM[s.fam].dec)} ${FAM[s.fam].unidad}</div>` : "<div>Sin dato en este ensayo</div>";
+            tip.innerHTML = `<b>${s.id}</b> · ${FAM[s.fam].nombre.replace(/es$/, "").replace(/s$/, "")}<div>${esc(s.ubic)}</div>${s.carrera ? `<div>Carrera ${s.carrera} mm</div>` : ""}${val}`;
+            tip.hidden = false;
+            if (e) {
+                const r = visor.getBoundingClientRect();
+                let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+                if (x + 240 > r.width) x -= 260;
+                if (y + 110 > r.height) y -= 120;
+                tip.style.left = x + "px"; tip.style.top = y + "px";
+            }
+        }
+        renderer.domElement.addEventListener("pointermove", (e) => {
+            const s = sensorBajo(e);
+            renderer.domElement.style.cursor = s ? "pointer" : "grab";
+            if (s) mostrarTip(s, e);
+            else { $("tip").hidden = true; tipSensor = null; }
+        });
+        renderer.domElement.addEventListener("pointerleave", () => { $("tip").hidden = true; tipSensor = null; });
+        renderer.domElement.addEventListener("pointerdown", (e) => { abajo = { x: e.clientX, y: e.clientY }; });
+        renderer.domElement.addEventListener("pointerup", (e) => {
+            if (!abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 5) { abajo = null; return; }
+            abajo = null;
+            const s = sensorBajo(e);
+            if (s) seleccionar(s, false);
+        });
+        function seleccionar(s, desdeLista) {
+            if (seleccionado && seleccionado.div) seleccionado.div.classList.remove("sel");
+            seleccionado = s;
+            s.div.classList.add("sel");
+            SENSORES.forEach((q) => { if (q.fila) q.fila.classList.toggle("sel", q === s); });
+            if (!desdeLista && s.fila && s.fila.isConnected) s.fila.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            if (desdeLista) volarA(s);
+            if (datos && datos.ch.has(s.id)) {
+                const g = graficas[slotActivo];
+                g.canal = s.id;
+                g.sel.value = s.id;
+                dibujarBase(g); dibujarCursor(g);
+                activarSlot((slotActivo + 1) % 4);
+            }
+        }
+        // ---------- vistas de camara ----------
+        let vuelo = null;
+        function volar(pos, obj) {
+            vuelo = { p0: camara.position.clone(), o0: controles.target.clone(), p1: pos, o1: obj, t: 0 };
+        }
+        function volarA(s) {
+            const n = s.muro === "WA" ? new THREE.Vector3(-1, 0, 0) : s.muro === "WB" || s.fam === "hilo" && s.p.x > 1 ? new THREE.Vector3(1, 0, 0)
+                : s.p.z > 0 ? new THREE.Vector3(0, 0.15, 1) : new THREE.Vector3(0, 0.15, -1);
+            const obj = s.p.clone();
+            volar(obj.clone().add(n.normalize().multiplyScalar(5.5)).add(new THREE.Vector3(0, 0.8, 0)), obj);
+        }
+        const VISTAS = {
+            iso: [new THREE.Vector3(10.5, 6.8, 11.5), new THREE.Vector3(0, 1.1, 0)],
+            W1: [new THREE.Vector3(0, 3.2, 19.5), new THREE.Vector3(0, 1.3, 0)],
+            W2: [new THREE.Vector3(0, 3.2, -19.5), new THREE.Vector3(0, 1.3, 0)],
+            WA: [new THREE.Vector3(-19.5, 3.2, 0), new THREE.Vector3(0, 1.3, 0)],
+            WB: [new THREE.Vector3(19.5, 3.2, 0), new THREE.Vector3(0, 1.3, 0)],
+            planta: [new THREE.Vector3(0, 17, 0.01), new THREE.Vector3(0, 0, 0)],
+        };
+        $("vistas").addEventListener("click", (e) => {
+            const b = e.target.closest("button");
+            if (!b) return;
+            document.querySelectorAll("#vistas button").forEach((x) => x.classList.toggle("on", x === b));
+            const v = VISTAS[b.dataset.vista];
+            volar(v[0].clone(), v[1].clone());
+            mostrarFoto(b.dataset.vista);
+        });
+        $("capas").addEventListener("click", (e) => {
+            const b = e.target.closest("button");
+            if (!b) return;
+            const c = b.dataset.capa;
+            if (c === "pantalla") {
+                if (document.fullscreenElement) document.exitFullscreen();
+                else if (visor.requestFullscreen) visor.requestFullscreen();
+                return;
+            }
+            b.classList.toggle("on");
+            const on = b.classList.contains("on");
+            if (capas[c]) capas[c].visible = on;
+            else if (c === "etiquetas") visor.classList.toggle("sin-etiquetas", !on);
+            else if (c === "muros") for (const id in matMuro) matMuro[id].color.setHex(on ? TINTE[id] : 0xffffff);
+            else if (c === "transparente") ponerTransparencia(on);
+            else if (c === "calor") { calorOn = on; $("leyenda-calor").hidden = !on; actualizarCalor(); }
+            else if (c === "techo") cubierta.forEach((m) => { m.visible = on; });
+            // las etiquetas CSS no siguen la visibilidad del grupo: se ocultan a mano
+            SENSORES.forEach((s) => { s.etq.visible = capas[s.fam].visible; });
+        });
+        // ---------- foto real del muro que se esta viendo ----------
+        const FOTO_TXT = { W1: "W1 · puerta", W2: "W2 · posterior", WA: "WA · ventana", WB: "WB · lateral" };
+        function mostrarFoto(muro) {
+            const f = $("foto-real");
+            if (!FOTO_TXT[muro]) { f.hidden = true; return; }
+            $("foto-real-img").src = "tapia_fotos/" + muro + ".jpg";
+            $("foto-real-img").alt = "Foto real del muro " + muro;
+            $("foto-real-txt").textContent = "Foto real · " + FOTO_TXT[muro];
+            f.hidden = false;
+        }
+        $("foto-real-cerrar").addEventListener("click", () => { $("foto-real").hidden = true; });
+        document.querySelectorAll(".foto").forEach((b) => b.addEventListener("click", () => {
+            const v = document.querySelector('#vistas button[data-vista="' + b.dataset.muro + '"]');
+            if (v) v.click();
+            visor.scrollIntoView({ behavior: "smooth", block: "center" });
+        }));
+        $("pestanas").addEventListener("click", (e) => {
+            const b = e.target.closest("button");
+            if (!b) return;
+            filtro = b.dataset.f;
+            document.querySelectorAll("#pestanas button").forEach((x) => x.classList.toggle("on", x === b));
+            armarLista();
+        });
+
+        // =============================================================
+        // tamano y bucle
+        // =============================================================
+        function redimensionar() {
+            const w = visor.clientWidth, h = visor.clientHeight;
+            renderer.setSize(w, h, false);
+            renderer.domElement.style.width = "100%";
+            renderer.domElement.style.height = "100%";
+            capaEtq.setSize(w, h);
+            camara.aspect = w / h;
+            camara.updateProjectionMatrix();
+        }
+        new ResizeObserver(redimensionar).observe(visor);
+        let pendienteGraf = null;
+        new ResizeObserver(() => {
+            clearTimeout(pendienteGraf);
+            pendienteGraf = setTimeout(() => { redibujarGraficas(); dibujarPerfil(); }, 80);
+        }).observe($("graficas"));
+        redimensionar();
+
+        let ultimo = performance.now();
+        function bucle(ahora) {
+            requestAnimationFrame(bucle);
+            const dt = Math.min(0.1, (ahora - ultimo) / 1000);
+            ultimo = ahora;
+            if (reproduciendo && datos) {
+                const tFin = datos.t[datos.t.length - 1];
+                tAct += dt * velocidad;
+                if (tAct >= tFin) { tAct = tFin; reproduciendo = false; actualizarBotonPlay(); }
+                if (tAct > vista.t1 || tAct < vista.t0) {
+                    const span = vista.t1 - vista.t0;
+                    vista = { t0: Math.min(tAct, tFin - span), t1: Math.min(tAct, tFin - span) + span };
+                    redibujarGraficas();
+                }
+                actualizar(false);
+            }
+            if (vuelo) {
+                vuelo.t = Math.min(1, vuelo.t + dt * 1.6);
+                const k = 1 - Math.pow(1 - vuelo.t, 3);
+                camara.position.lerpVectors(vuelo.p0, vuelo.p1, k);
+                controles.target.lerpVectors(vuelo.o0, vuelo.o1, k);
+                if (vuelo.t >= 1) vuelo = null;
+            }
+            controles.update();
+            const sacudida = efectosSismo(dt);
+            let temblor = null;
+            if (sacudida > 0.02) {
+                temblor = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.5, Math.random() - 0.5).multiplyScalar(0.16 * sacudida);
+                camara.position.add(temblor);
+            }
+            if (seleccionado) {
+                anillo.visible = capas[seleccionado.fam].visible;
+                anillo.position.copy(seleccionado.obj.position);
+                anillo.quaternion.copy(camara.quaternion);
+            }
+            renderer.render(escena, camara);
+            capaEtq.render(escena, camara);
+            if (temblor) camara.position.sub(temblor);
+        }
+        armarLista();
+        redibujarGraficas();
+        actualizar(true);
+        requestAnimationFrame(bucle);
+        listarEnsayos();
+    </script>
+    <script src="marca/pie.js?v=3" defer></script>
+</body>
+</html>

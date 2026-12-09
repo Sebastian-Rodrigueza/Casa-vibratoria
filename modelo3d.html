@@ -12,6 +12,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Modelo 3D Interactivo | SinergIA</title>
+    <link rel="icon" type="image/png" href="marca/uniandes-escudo.png">
 
     <style>
         :root {
@@ -2022,6 +2023,15 @@
                                 <path d="M8 3v18M16 3v18" stroke-dasharray="3 3" />
                             </svg>
                             <span>Muros</span>
+                        </button>
+
+                        <button class="tool-btn" id="btn-calor" type="button" title="Pinta las fachadas con la aceleración medida (RMS), interpolada entre los acelerómetros">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <circle cx="9" cy="10" r="3" />
+                                <circle cx="16" cy="15" r="2" />
+                            </svg>
+                            <span>Mapa de calor</span>
                         </button>
 
                         <button class="tool-btn" id="btn-home" type="button" title="Restablecer zoom">
@@ -4336,6 +4346,7 @@
 
         function renderSimulationFrame() {
             if (!simulationPoints.length || !simulationChannel) return;
+            actualizarCalor();
 
             const points = simulationPoints;
             const currentIndex = Math.min(simulationIndex, points.length - 1);
@@ -5092,6 +5103,8 @@
                 }
 
                 historico = filasOrdenadas;
+                prepararCalorDatos();
+                actualizarCalor();
 
                 setApiStatus("ok", "API conectada", `${historico.length} lecturas disponibles${notaVentana}`);
 
@@ -5113,6 +5126,235 @@
             } finally {
                 btnRefreshData.disabled = false;
             }
+        }
+
+        // =============================================================
+        // Mapa de calor sobre las 4 fachadas: aceleracion RMS (0,3 s) de
+        // cada acelerometro (canales AA/AS/AW de la base) interpolada en
+        // 3D sobre los muros. Si hay un sensor reproduciendose sigue ese
+        // instante; si no, muestra el maximo de cada acelerometro en el
+        // tramo del sismo. El canal de cada acelerometro del modelo sale
+        // del mismo emparejamiento que usa la lista (autoChannelFor).
+        // =============================================================
+        const btnCalor = document.getElementById("btn-calor");
+        let calorOn = false, calorGrupo = null, calorCaras = [], calorDatos = null;
+        const CAL_COLS = 84, CAL_FILAS = 56;
+        const calorLeyenda = document.createElement("div");
+        calorLeyenda.style.cssText = "position:absolute;left:14px;bottom:14px;z-index:6;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.94);border:1px solid #e2e8f0;box-shadow:0 6px 18px rgba(15,23,42,.14);font:12px/1.4 Inter,system-ui,sans-serif;color:#334155;width:250px;display:none;pointer-events:none";
+        const RAMPA_CALOR = [[0, [37, 70, 190]], [0.3, [34, 197, 94]], [0.6, [250, 204, 21]], [0.82, [249, 115, 22]], [1, [220, 38, 38]]];
+        function colorCalor(v) {
+            for (let k = 1; k < RAMPA_CALOR.length; k++) {
+                if (v <= RAMPA_CALOR[k][0]) {
+                    const a = RAMPA_CALOR[k - 1], b = RAMPA_CALOR[k], t = (v - a[0]) / (b[0] - a[0]);
+                    return [a[1][0] + (b[1][0] - a[1][0]) * t, a[1][1] + (b[1][1] - a[1][1]) * t, a[1][2] + (b[1][2] - a[1][2]) * t];
+                }
+            }
+            return RAMPA_CALOR[RAMPA_CALOR.length - 1][1];
+        }
+        const numCalor = (v, d) => Number(v).toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+        function asignarCanalesAcel() {
+            const libres = new Set(apiChannels.filter(c => /^(AA|AS|AW)\d/i.test(c.trim())));
+            const pares = [];
+            // 1) lo que el usuario ya eligio a mano en la lista; 2) por familia:
+            // AHnn (horizontales, 6) -> ASnn y AVnn (verticales, 11) -> AWnn
+            const acel = sensorEntries.filter(e => e.type === "Acelerómetro");
+            const elegir = (pref) => Array.from(libres).find(x => x.trim().toUpperCase().startsWith(pref));
+            acel.forEach(e => {
+                const g = sensorChannelMap[e.rawName];
+                if (g && libres.has(g)) { libres.delete(g); pares.push([e, g]); e._calorHecho = true; }
+            });
+            acel.forEach(e => {
+                if (e._calorHecho) { delete e._calorHecho; return; }
+                const m = /^A([HV])(\d+)/.exec(e.label || "");
+                if (!m) return;
+                const c = elegir((m[1] === "H" ? "AS" : "AW") + m[2].padStart(2, "0"));
+                if (c) { libres.delete(c); pares.push([e, c]); }
+            });
+            return pares;
+        }
+
+        function prepararCalorDatos() {
+            calorDatos = null;
+            calorCaras.forEach(c => { c.pesos = null; });
+            if (!historico.length || !model || !sensorEntries.length) return;
+            const pares = asignarCanalesAcel();
+            if (!pares.length) return;
+            const n = historico.length;
+            const t = new Float64Array(n);
+            const x0 = safeNumber(historico[0].x_value) || 0;
+            for (let i = 0; i < n; i++) {
+                const x = safeNumber(historico[i].x_value);
+                t[i] = x === null ? (i ? t[i - 1] : 0) : x - x0;
+            }
+            const dt = n > 1 ? Math.max(1e-3, (t[n - 1] - t[0]) / (n - 1)) : 0.1;
+            const win = Math.max(1, Math.round(0.3 / dt));
+            let max = 0;
+            model.updateMatrixWorld(true);
+            const sensores = pares.map(([entry, canal]) => {
+                const v = new Float32Array(n);
+                for (let i = 0; i < n; i++) {
+                    const fila = historico[i];
+                    const y = safeNumber(fila && fila.datos ? fila.datos[canal] : null);
+                    v[i] = y === null ? (i ? v[i - 1] : 0) : y;
+                }
+                const kb = Math.min(25, n);
+                let ref = 0;
+                for (let i = 0; i < kb; i++) ref += v[i];
+                ref /= kb;
+                const rms = new Float32Array(n);
+                let acc = 0, pico = 0;
+                for (let i = 0; i < n; i++) {
+                    const d = v[i] - ref;
+                    acc += d * d;
+                    if (i >= win) { const q = v[i - win] - ref; acc -= q * q; }
+                    rms[i] = Math.sqrt(Math.max(0, acc) / Math.min(i + 1, win));
+                    if (rms[i] > pico) pico = rms[i];
+                }
+                if (pico > max) max = pico;
+                // posicion en el mundo con la casa en su sitio (misma referencia que las caras)
+                const posMundo = new THREE.Box3().setFromObject(entry.object).getCenter(new THREE.Vector3());
+                posMundo.sub(model.position).add(modelBasePosition);
+                return { entry, canal, rms, pico, posMundo };
+            });
+            calorDatos = { t, sensores, max };
+        }
+
+        function construirCalor() {
+            if (calorGrupo || !model) return;
+            model.updateMatrixWorld(true);
+            const muros = model.getObjectByName("G-Muros") || model;
+            const caja = new THREE.Box3().setFromObject(muros);
+            const off = Math.max(modelSize.length(), 1) * 0.003;
+            const y0 = caja.min.y, y1 = caja.max.y;
+            const caras = [
+                [[caja.min.x, caja.max.z + off], [caja.max.x, caja.max.z + off]],
+                [[caja.max.x, caja.min.z - off], [caja.min.x, caja.min.z - off]],
+                [[caja.min.x - off, caja.min.z], [caja.min.x - off, caja.max.z]],
+                [[caja.max.x + off, caja.max.z], [caja.max.x + off, caja.min.z]],
+            ];
+            calorGrupo = new THREE.Group();
+            calorGrupo.name = "MapaCalor";
+            caras.forEach(([a, b]) => {
+                const g = new THREE.BufferGeometry();
+                g.setAttribute("position", new THREE.Float32BufferAttribute([a[0], y0, a[1], b[0], y0, b[1], a[0], y1, a[1], b[0], y1, b[1]], 3));
+                g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
+                g.setIndex([0, 1, 2, 1, 3, 2]);
+                const lienzo = document.createElement("canvas");
+                lienzo.width = CAL_COLS;
+                lienzo.height = CAL_FILAS;
+                const ctx = lienzo.getContext("2d");
+                const tex = new THREE.CanvasTexture(lienzo);
+                tex.colorSpace = THREE.SRGBColorSpace;
+                const malla = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+                    map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+                    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+                }));
+                malla.renderOrder = 3;
+                calorGrupo.add(malla);
+                // puntos del mundo que representa cada pixel de la textura
+                const puntos = new Float32Array(CAL_COLS * CAL_FILAS * 3);
+                for (let j = 0; j < CAL_FILAS; j++) {
+                    const y = y1 - (j + 0.5) / CAL_FILAS * (y1 - y0);
+                    for (let i = 0; i < CAL_COLS; i++) {
+                        const f = (i + 0.5) / CAL_COLS, k = (j * CAL_COLS + i) * 3;
+                        puntos[k] = a[0] + (b[0] - a[0]) * f;
+                        puntos[k + 1] = y;
+                        puntos[k + 2] = a[1] + (b[1] - a[1]) * f;
+                    }
+                }
+                calorCaras.push({ ctx, img: ctx.createImageData(CAL_COLS, CAL_FILAS), tex, puntos, pesos: null });
+            });
+            // las posiciones de los sensores se toman en el mismo marco que el grupo
+            scene.add(calorGrupo);
+            calorGrupo.updateMatrixWorld(true);
+            model.attach(calorGrupo);
+            const pd = renderer.domElement.parentElement;
+            if (pd && getComputedStyle(pd).position === "static") pd.style.position = "relative";
+            if (pd) pd.appendChild(calorLeyenda);
+        }
+
+        function calcularPesos(cara) {
+            // pesos de interpolacion (distancia inversa en 3D) de cada pixel a cada acelerometro
+            const sens = calorDatos.sensores, ns = sens.length, np = CAL_COLS * CAL_FILAS;
+            const pesos = new Float32Array(np * ns);
+            // los puntos de la cara estan en coordenadas del mundo con el modelo quieto
+            for (let p = 0; p < np; p++) {
+                let suma = 0;
+                for (let s = 0; s < ns; s++) {
+                    const q = sens[s].posMundo;
+                    const dx = cara.puntos[p * 3] - q.x, dy = cara.puntos[p * 3 + 1] - q.y, dz = cara.puntos[p * 3 + 2] - q.z;
+                    const w = 1 / Math.pow(dx * dx + dy * dy + dz * dz + 0.05, 1.5);
+                    pesos[p * ns + s] = w;
+                    suma += w;
+                }
+                for (let s = 0; s < ns; s++) pesos[p * ns + s] /= suma;
+            }
+            cara.pesos = pesos;
+        }
+
+        function buscarIdxCalor(t) {
+            const a = calorDatos.t;
+            let lo = 0, hi = a.length - 1;
+            if (t <= a[0]) return 0;
+            if (t >= a[hi]) return hi;
+            while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m] <= t) lo = m; else hi = m; }
+            return lo;
+        }
+
+        function actualizarCalor() {
+            if (!calorOn) return;
+            construirCalor();
+            if (!calorGrupo) return;
+            const hay = !!(calorDatos && calorDatos.max > 0);
+            calorGrupo.visible = hay;
+            calorLeyenda.style.display = "block";
+            if (!hay) {
+                calorLeyenda.innerHTML = "<b style='color:#0f172a'>Mapa de calor</b><br>" +
+                    (historico.length ? "Este ensayo no trae acelerómetros (AA, AS, AW) emparejados con el modelo." : "Primero carga un ensayo con datos.");
+                return;
+            }
+            let idx = -1;
+            if (simulationPoints.length && simulationChannel) {
+                const pto = simulationPoints[Math.min(simulationIndex, simulationPoints.length - 1)];
+                idx = buscarIdxCalor(pto.x);
+            }
+            const sens = calorDatos.sensores, ns = sens.length;
+            const vals = sens.map(s => Math.sqrt(Math.min(1, (idx >= 0 ? s.rms[idx] : s.pico) / calorDatos.max)));
+            calorCaras.forEach(cara => {
+                if (!cara.pesos) calcularPesos(cara);
+                const px = cara.img.data, np = CAL_COLS * CAL_FILAS;
+                for (let p = 0; p < np; p++) {
+                    let v = 0;
+                    for (let s = 0; s < ns; s++) v += cara.pesos[p * ns + s] * vals[s];
+                    const c = colorCalor(v), k = p * 4;
+                    px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2];
+                    px[k + 3] = Math.round(255 * (0.42 + 0.48 * v));
+                }
+                cara.ctx.putImageData(cara.img, 0, 0);
+                cara.tex.needsUpdate = true;
+            });
+            const modo = idx >= 0
+                ? "Instante " + numCalor(calorDatos.t[idx], 2) + " s · siguiendo " + String(simulationChannel).replace(" (Mean)", "")
+                : "Máximo de cada acelerómetro en el sismo. Reproduce un sensor para verlo en el tiempo.";
+            calorLeyenda.innerHTML =
+                "<b style='color:#0f172a'>Mapa de calor</b> · aceleración RMS" +
+                "<div style='height:7px;border-radius:99px;margin:6px 0 3px;background:linear-gradient(90deg,#2546be,#22c55e 30%,#facc15 60%,#f97316 82%,#dc2626)'></div>" +
+                "<div style='display:flex;justify-content:space-between;color:#64748b;font-size:11px'><span>0</span><span>" + numCalor(calorDatos.max, 3) + " (unidad del canal)</span></div>" +
+                "<div style='margin-top:5px;font-size:11.5px'>" + modo + "</div>" +
+                "<div style='margin-top:3px;font-size:11px;color:#64748b'>" + ns + " acelerómetros con datos</div>";
+        }
+
+        function toggleCalor() {
+            calorOn = !calorOn;
+            btnCalor.classList.toggle("active", calorOn);
+            if (!calorOn) {
+                if (calorGrupo) calorGrupo.visible = false;
+                calorLeyenda.style.display = "none";
+                return;
+            }
+            if (!calorDatos) prepararCalorDatos();
+            actualizarCalor();
         }
 
         const loader = new GLTFLoader();
@@ -5139,6 +5381,7 @@
                 scene.add(model);
                 fitCameraToModel(true);
                 buildSensorEntries();
+                prepararCalorDatos();
 
                 loading.style.display = "none";
             },
@@ -5173,6 +5416,7 @@
         btnPiso1.addEventListener("click", () => aplicarFiltroPiso(1));
         btnPiso2.addEventListener("click", () => aplicarFiltroPiso(2));
         btnToggleMuros.addEventListener("click", toggleMurosTransparentes);
+        btnCalor.addEventListener("click", toggleCalor);
 
         btnHome.addEventListener("click", resetView);
 
