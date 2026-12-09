@@ -2446,7 +2446,8 @@
         // (RMS movil de 0,3 s sobre AST01) y maneja los efectos
         // =============================================================
         let sismo = null, faseSismo = "nada", efectos = true;
-        const AVISAR_SISMO = false;
+        const AVISAR_SISMO = false;  // letreros de sismo y franja en la barra: apagados
+        const ANIMAR_SISMO = true;   // temblor, destello rojo, medidor y mesa roja mientras se mueve la mesa
         function detectarSismo() {
             sismo = null;
             // la deteccion solo sirve para mostrar el mini sismografo cuando hay cambios bruscos;
@@ -2485,7 +2486,7 @@
             sismo = { canal, unidad: FAM[fam].unidad, dec: FAM[fam].dec, t0: t[Math.max(0, i0 - win)], t1: t[i1], tPico: t[iPico], pico, rms, rmsMax };
         }
         function intensidadSismo() {
-            if (!AVISAR_SISMO) return 0;
+            if (!ANIMAR_SISMO) return 0;
             if (!sismo || !datos || tAct < sismo.t0 || tAct > sismo.t1) return 0;
             return clamp(sismo.rms[idxAct] / sismo.rmsMax, 0, 1);
         }
@@ -2499,7 +2500,7 @@
         function actualizarSismoUI() {
             const fase = !sismo || !datos ? "nada" : tAct < sismo.t0 ? "antes" : tAct <= sismo.t1 ? "durante" : "despues";
             const al = $("alerta"), inten = intensidadSismo();
-            if (AVISAR_SISMO && fase === "durante" && faseSismo === "antes" && efectos && reproduciendo) {
+            if (ANIMAR_SISMO && fase === "durante" && faseSismo === "antes" && efectos && reproduciendo) {
                 visor.classList.remove("flash");
                 void visor.offsetWidth;
                 visor.classList.add("flash");
@@ -2515,9 +2516,9 @@
                 $("as-titulo").textContent = "Fin del sismo";
                 $("as-sub").textContent = "pico " + fmt(sismo.pico, sismo.dec) + " " + sismo.unidad + " a los " + fmt(sismo.tPico - datos.t[0], 1) + " s · duró " + fmt(sismo.t1 - sismo.t0, 1) + " s";
             }
-            visor.classList.toggle("temblando", AVISAR_SISMO && fase === "durante" && efectos);
+            visor.classList.toggle("temblando", ANIMAR_SISMO && fase === "durante" && efectos);
             visor.style.setProperty("--int", inten.toFixed(3));
-            $("medidor").hidden = !sismo || !AVISAR_SISMO;
+            $("medidor").hidden = !sismo || !ANIMAR_SISMO;
             $("medidor-nivel").style.height = (inten * 100).toFixed(1) + "%";
             $("medidor-txt").textContent = fase === "durante" ? Math.round(inten * 100) + "%" : "—";
             if (efectos) matMesa.emissive.setRGB(0.85 * inten, 0.08 * inten, 0.04 * inten);
