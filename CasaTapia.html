@@ -156,10 +156,11 @@
         .chip-amp { position: absolute; right: 12px; bottom: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(15,23,42,.82); color: #fff; font: 600 11.5px/1.3 var(--font-mono); }
         .chip-demo { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; background: var(--accent-main); color: var(--text-dark);
             font-size: 12px; font-weight: 700; box-shadow: 0 6px 18px rgba(122,97,0,.3); white-space: nowrap; }
-        .vacio { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px;
-            background: rgba(255,255,255,.95); border: 1px solid var(--border-light); border-radius: 14px; box-shadow: 0 12px 30px rgba(15,23,42,.12); flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); }
-        .vacio p { font-size: 13px; color: var(--text-main); }
-        .vacio p b { color: var(--text-dark); }
+        /* aviso pequeno en la esquina, sin tapar la casa */
+        .vacio { position: absolute; right: 12px; top: 58px; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 11px;
+            background: rgba(255,255,255,.92); border: 1px solid var(--border-light); border-radius: 10px; box-shadow: 0 6px 16px rgba(15,23,42,.1); max-width: calc(100% - 24px); }
+        .vacio p { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+        .vacio .btn { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
         .tip { position: absolute; z-index: 5; pointer-events: none; min-width: 180px; max-width: 260px; padding: 10px 12px; border-radius: 12px; background: rgba(15,23,42,.94); color: #e2e8f0;
             font-size: 12px; line-height: 1.45; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
         .tip b { color: #fff; font-family: var(--font-mono); font-size: 13px; }
@@ -431,9 +432,9 @@
                 <div class="ayuda-visor" id="ayuda-visor">Arrastra para girar · rueda para acercar · clic en un sensor para graficarlo</div>
                 <div class="chip-amp" id="chip-amp">Deformada ×40</div>
                 <div class="vacio" id="vacio">
-                    <p><b>Sin ensayo cargado.</b> Abre el .lvm del ensayo o mira cómo se vería.</p>
+                    <p>Elige un ensayo o</p>
                     <button class="btn" id="vacio-archivo">Abrir .lvm</button>
-                    <button class="btn btn-primario" id="vacio-demo">Ver demostración</button>
+                    <button class="btn btn-primario" id="vacio-demo">Demo</button>
                 </div>
                 <div class="tip" id="tip" hidden></div>
                 <figure class="foto-real" id="foto-real" hidden><img id="foto-real-img" alt=""><figcaption><span id="foto-real-txt">Foto real</span><button id="foto-real-cerrar" type="button" aria-label="Cerrar la foto">×</button></figcaption></figure>
