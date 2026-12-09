@@ -1370,7 +1370,7 @@
 
         // ---------- en vivo: lo que transmite el puente del laboratorio (backend/puente_lab.py) ----------
         // funciona igual en local y en Vercel: la pagina solo lee /api/labview/vivo
-        const VIVO_MAX = 3000;  // lecturas que se guardan en memoria para las graficas
+        const VIVO_MAX = 200000;  // lecturas en memoria: alcanza para ver todo el ensayo en vivo
         let vivoTimer = null, vivoOcupado = false, vivoNombre = null, vivoBuf = null, vistaPrevia = null, vivoUltimoId = 0;
         let avisoHasta = 0;  // el aviso de guardado se deja visible unos segundos
         let grabando = null;  // { archivo, x0, inicio } mientras el boton Guardar esta activo
@@ -1378,9 +1378,17 @@
             if (vivoOcupado) return;
             vivoOcupado = true;
             try {
-                const r = await fetch(API + "/api/labview/vivo?desde_id=" + vivoUltimoId, { cache: "no-store" });
-                if (!r.ok) throw new Error("HTTP " + r.status);
-                const d = await r.json();
+                // la primera vez trae todo lo que hay del ensayo (desde la lectura 1), por paginas de 600
+                let d = null;
+                for (let pag = 0; pag < 60; pag++) {
+                    const r = await fetch(API + "/api/labview/vivo?desde_id=" + Math.max(1, vivoUltimoId), { cache: "no-store" });
+                    if (!r.ok) throw new Error("HTTP " + r.status);
+                    const dp = await r.json();
+                    if (!d) d = dp; else d.filas = d.filas.concat(dp.filas || []);
+                    const fl = dp.filas || [];
+                    if (fl.length < 600 || !dp.transmitiendo) break;
+                    vivoUltimoId = fl[fl.length - 1].id;
+                }
                 if (!d.transmitiendo) {
                     if (Date.now() > avisoHasta) estado("error", "En vivo: el laboratorio no está transmitiendo" + (d.hace_s ? " (último dato hace " + Math.round(d.hace_s) + " s)" : ""));
                     return;
