@@ -356,7 +356,7 @@
                 <select id="sel-fuente">
                     <option value="">— Elige un ensayo —</option>
                     <option value="demo">Demostración (señal sintética)</option>
-                    <option value="archivo">Abrir archivo .lvm / .csv…</option>
+                    <option value="archivo">Abrir del PC (.lvm o .csv de respaldos)…</option>
                     <optgroup label="Ensayos guardados en el laboratorio" id="grupo-api">
                         <option value="" disabled>Cargando…</option>
                     </optgroup>
@@ -447,7 +447,7 @@
                 <div class="chip-amp" id="chip-amp">Deformada ×40</div>
                 <div class="vacio" id="vacio">
                     <p>Elige un ensayo o</p>
-                    <button class="btn" id="vacio-archivo">Abrir .lvm</button>
+                    <button class="btn" id="vacio-archivo">Abrir del PC</button>
                     <button class="btn btn-primario" id="vacio-demo">Demo</button>
                 </div>
                 <div class="tip" id="tip" hidden></div>
@@ -1246,6 +1246,7 @@
 
         // ---------- lector de .lvm / .csv ----------
         function parsearTexto(txt) {
+            if (txt.charCodeAt(0) === 0xfeff) txt = txt.slice(1);  // marca BOM de los CSV para Excel
             const lineas = txt.split(/\r?\n/);
             let dec = ".", cabeza = -1, sep = "\t";
             let finCabecera = false;
