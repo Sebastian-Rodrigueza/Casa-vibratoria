@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOI paso a paso · 4 zonas</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" type="image/png" href="img/uniandes-shield.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&display=swap">
+<style>
+  .app { grid-template-columns: 460px 1fr; }
+  .panel { gap: 14px; }
+  #map { width: 100%; height: 100%; }
+  .mapa { position: relative; }
+  .formula { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; font-family: 'Geist Mono', monospace; font-size: 15px;
+             background: var(--sub); border-radius: 12px; padding: 9px 12px; }
+  .formula small { font-family: Geist, sans-serif; font-size: 11px; color: var(--fg2); font-weight: 600; width: 100%; margin-bottom: 2px; }
+  .formula span { padding: 2px 5px; border-radius: 6px; color: var(--fg3); }
+  .formula span.on { background: #f7e8b8; outline: 1px solid #1f1f1c; color: var(--fg); font-weight: 700; }
+  .sec { display: flex; gap: 6px; }
+  .sec button { flex: 1; border: 1px solid var(--strong); background: #fff; border-radius: 999px; padding: 6px 8px; font-size: 12.5px; cursor: pointer; color: var(--fg2); }
+  .sec button.on { background: #0c2530; color: #fff; border-color: #0c2530; font-weight: 600; }
+  h1 { font-size: 22px; line-height: 1.2; margin: 2px 0 0; }
+  .cuerpo { font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 12px; }
+  .cuerpo p { margin: 0; }
+  .cuenta { background: #fff; border: 1px solid var(--soft); border-radius: 12px; padding: 10px 12px; font-family: 'Geist Mono', monospace;
+            font-size: 13.5px; line-height: 1.7; }
+  .cuenta .r { display: flex; justify-content: space-between; gap: 10px; }
+  .cuenta .r b { font-weight: 700; }
+  .cuenta .q { color: var(--fg2); font-family: Geist, sans-serif; font-size: 12px; }
+  .res { background: #f7e8b8; border-radius: 12px; padding: 10px 14px; display: flex; align-items: baseline; justify-content: space-between; }
+  .res span { font-size: 13px; font-weight: 600; } .res b { font-size: 28px; font-weight: 800; }
+  .tres { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 4px; align-items: center; text-align: center; }
+  .tres div { background: var(--sub); border-radius: 10px; padding: 8px 4px; cursor: pointer; }
+  .tres div:hover { outline: 1px solid var(--strong); }
+  .tres div small { display: block; font-size: 11px; color: var(--fg2); } .tres div b { font-size: 20px; }
+  .tres > span { color: var(--fg3); font-size: 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips i { font-style: normal; font-family: 'Geist Mono', monospace; font-size: 12px; border: 1px solid; border-radius: 6px; padding: 1px 6px; }
+  .barra { display: flex; height: 30px; border-radius: 8px; overflow: hidden; font-family: 'Geist Mono', monospace; font-size: 11px; }
+  .barra div { display: flex; align-items: center; justify-content: center; color: #fff; overflow: hidden; white-space: nowrap; }
+  .barra div.cam { background: #c9c8c0; color: #1f1f1c; } .barra div.esp { background: #f7e8b8; color: #1f1f1c; }
+  .barra-ley { display: flex; gap: 12px; font-size: 11.5px; color: var(--fg2); }
+  .barra-ley i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--fg2); font-weight: 600; border-bottom: 1px solid #1f1f1c; padding: 4px 5px; }
+  table.t td { border-bottom: 1px solid var(--soft); padding: 4px 5px; vertical-align: top; }
+  table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.t tr.tot td { background: #f7e8b8; font-weight: 700; }
+  .nav-pasos { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--soft); }
+  .nav-pasos button { border: 1px solid var(--strong); background: #fff; border-radius: 999px; padding: 7px 14px; cursor: pointer; font-size: 13px; }
+  .nav-pasos button.prim { background: #0c2530; color: #fff; border-color: #0c2530; }
+  .nav-pasos button:disabled { opacity: .35; cursor: default; }
+  .nav-pasos .cnt { margin: 0 auto; font-size: 12px; color: var(--fg2); }
+  .puntos { display: flex; flex-wrap: wrap; gap: 4px; }
+  .puntos a { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--strong); font-size: 10.5px; display: flex; align-items: center;
+              justify-content: center; cursor: pointer; color: var(--fg2); text-decoration: none; }
+  .puntos a.on { background: #0c2530; color: #fff; border-color: #0c2530; }
+  .puntos a.d { border-color: #0B5C7A; } .puntos a.i { border-color: #E0482E; }
+  .ley-mapa { position: absolute; z-index: 5; right: 14px; bottom: 14px; background: rgba(255,255,255,.96); border: 1px solid var(--soft);
+              border-radius: 12px; padding: 9px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 5px; max-width: 260px; }
+  .ley-mapa div { display: flex; align-items: center; gap: 8px; }
+  .ley-mapa i { width: 24px; height: 4px; flex: none; border-radius: 2px; }
+  .etq { background: #fff; border: 1px solid #1f1f1c; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .etq.z { background: #1f1f1c; color: #fff; font-family: 'Geist Mono', monospace; }
+  .etq.m { border-color: #2b8a3e; color: #2b8a3e; }
+  svg.curva text { font-size: 10px; fill: #6e6e73; font-family: Geist, sans-serif; }
+  .nota { font-size: 12px; color: var(--fg2); }
+</style>
+</head>
+<body class="con-mapa">
+<header class="top">
+  <a class="firma" href="index.html" aria-label="Universidad de los Andes · Lab SinergIA · Datos real time SITP"><img src="../../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes"><img class="logo-sinergia" src="../../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA"><span class="linea"></span><span class="unidad"><b>Datos real time</b><small>SITP · GTFS Realtime</small></span></a>
+  <nav class="nav"><a href="index.html">Inicio</a><a href="osm.html">Red vial OSM</a><a href="rutas.html">Rutas GTFS</a><a href="ideca.html">OSM vs IDECA</a><a href="buses.html">Buses de prueba</a><a href="flota.html">Flota cruzada</a><a href="visor.html">Visor de buses</a><a class="on" href="toi_ejemplo.html">TOI paso a paso</a></nav>
+  <span class="der">GTFS 2026-09-29 · miércoles 5:00 a 8:00</span>
+  <a class="volver-vivo" href="../../../Geodata%20Colombia/Bogota/EnVivo.html" title="Volver a Buses en vivo">&larr; Buses en vivo</a>
+</header>
+<div class="app">
+  <aside class="panel">
+    <div class="sec" id="sec">
+      <button data-s="0">1 · TOI directo</button><button data-s="1">2 · Con transbordo</button><button data-s="2">3 · Resultado</button>
+    </div>
+    <div class="formula" id="formula"></div>
+    <div>
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="titulo"></h1>
+    </div>
+    <div class="cuerpo" id="cuerpo"></div>
+    <div class="puntos" id="puntos"></div>
+    <div class="nav-pasos">
+      <button id="ant">← Anterior</button><span class="cnt" id="cnt"></span><button class="prim" id="sig">Siguiente →</button>
+    </div>
+  </aside>
+  <main class="mapa"><div id="map"></div><div class="ley-mapa" id="ley"></div></main>
+</div>
+<footer class="legal-min">Universidad de los Andes | Vigilada Mineducación · Reconocimiento como Universidad: Decreto 1297 del 30 de mayo de 1964. Reconocimiento personería jurídica: Resolución 28 del 23 de febrero de 1949 Minjusticia.</footer>
+<script>
+const n = (x, k = 2) => Number(x).toLocaleString('es-CO', {minimumFractionDigits: k, maximumFractionDigits: k});
+const $ = id => document.getElementById(id);
+const CAMINAR = '#343a40';   // caminar: gris oscuro, distinto de los buses y de las zonas
+let D, P = 0, PASOS = [], marcas = [];
+
+const map = new maplibregl.Map({container: 'map', center: [-74.11, 4.6], zoom: 12, attributionControl: false,
+  style: {version: 8, sources: {}, layers: [{id: 'fondo', type: 'background', paint: {'background-color': '#fafaf7'}}]}});
+map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
+map.addControl(new maplibregl.AttributionControl({customAttribution: '© OpenStreetMap (ODbL) · GTFS TransMilenio'}));
+
+const fc = feats => ({type: 'FeatureCollection', features: feats});
+const linea = (coords, props = {}) => ({type: 'Feature', properties: props, geometry: {type: 'LineString', coordinates: coords}});
+const punto = (c, props = {}) => ({type: 'Feature', properties: props, geometry: {type: 'Point', coordinates: c}});
+
+// ------------------------------------------------------------------ capas
+function capas() {
+  map.addSource('calles', {type: 'geojson', data: location.search.includes('sincalles') ? fc([]) : 'datos/toi_ejemplo_calles.geojson'});
+  map.addLayer({id: 'calles', type: 'line', source: 'calles', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': ['match', ['get', 'c'], ['principal', 'transmilenio'], '#d2d1ca', 'secundaria', '#dad9d2', '#e3e2dc'],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 12, ['match', ['get', 'c'], ['principal', 'transmilenio'], 1.1, 'secundaria', 0.7, 'terciaria', 0.5, 0.25],
+                     16, ['match', ['get', 'c'], ['principal', 'transmilenio'], 6, 'secundaria', 4, 'terciaria', 3, 2]]}});
+  for (const id of ['zonas', 'rutas', 'bus', 'recta', 'calle', 'puntos', 'paradas']) map.addSource(id, {type: 'geojson', data: fc([])});
+  // zonas: rellenos suaves (amarillo = origen, lila = destino, gris = otras) y borde punteado; las rutas van encima con borde blanco
+  map.addLayer({id: 'zonas-f', type: 'fill', source: 'zonas', paint: {'fill-color': ['match', ['get', 'rol'], 'o', '#ffe066', 'd', '#d0bfff', '#e9e8e2'],
+    'fill-opacity': ['match', ['get', 'rol'], 'x', 0.15, 0.3]}});
+  map.addLayer({id: 'zonas-l', type: 'line', source: 'zonas', paint: {'line-color': ['match', ['get', 'rol'], 'o', '#b08900', 'd', '#6741d9', '#8e8d85'],
+    'line-width': ['match', ['get', 'rol'], 'x', 1, 2], 'line-dasharray': [3, 2]}});
+  map.addLayer({id: 'rutas-borde', type: 'line', source: 'rutas', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#fff', 'line-width': 5.5, 'line-opacity': ['get', 'op']}});
+  map.addLayer({id: 'rutas', type: 'line', source: 'rutas', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': ['get', 'op']}});
+  map.addLayer({id: 'bus-borde', type: 'line', source: 'bus', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#111', 'line-width': 11}});
+  map.addLayer({id: 'bus', type: 'line', source: 'bus', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': ['get', 'color'], 'line-width': 7}});
+  map.addLayer({id: 'bus-sentido', type: 'line', source: 'bus', layout: {'line-cap': 'butt'},
+    paint: {'line-color': '#fff', 'line-width': 2, 'line-dasharray': [0.5, 3]}});
+  map.addLayer({id: 'recta', type: 'line', source: 'recta', paint: {'line-color': '#1f1f1c', 'line-width': 2.5, 'line-dasharray': [1.5, 1.5]}});
+  map.addLayer({id: 'calle-borde', type: 'line', source: 'calle', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#fff', 'line-width': 9}});
+  map.addLayer({id: 'calle', type: 'line', source: 'calle', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': CAMINAR, 'line-width': 5}});
+  map.addLayer({id: 'puntos', type: 'circle', source: 'puntos', paint: {'circle-radius': 5.5,
+    'circle-color': ['case', ['==', ['get', 'ok'], 1], ['get', 'color'], '#ffffff'], 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 1.5}});
+  map.addLayer({id: 'paradas', type: 'circle', source: 'paradas', paint: {'circle-radius': ['get', 'r'], 'circle-color': '#fff',
+    'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 2.5}});
+}
+
+function zonas(o, d) {
+  map.getSource('zonas').setData(fc(D.zonas.map(z => ({type: 'Feature', geometry: z.geo,
+    properties: {zona: z.zona, rol: z.zona === o ? 'o' : (z.zona === d ? 'd' : 'x')}}))));
+}
+function rutas(resaltar = [], op = 0.25) {
+  map.getSource('rutas').setData(fc(D.viajes.map(v => linea(v.linea, {color: v.color, op: resaltar.includes(v.ruta) ? 0.9 : op}))));
+}
+function limpiar() {
+  for (const id of ['bus', 'recta', 'calle', 'puntos', 'paradas']) map.getSource(id).setData(fc([]));
+  marcas.forEach(m => m.remove()); marcas = [];
+}
+function etiqueta(c, html, cls = '', anc = 'left') {
+  const el = document.createElement('div'); el.className = 'etq ' + cls; el.innerHTML = html;
+  marcas.push(new maplibregl.Marker({element: el, anchor: anc, offset: anc === 'left' ? [12, 0] : [0, 0]}).setLngLat(c).addTo(map));
+}
+function etqZonas() { D.zonas.forEach(z => etiqueta(z.cen, z.zona, 'z', 'center')); }
+function caminata(cams) {
+  const rr = [], cc = [];
+  cams.forEach(c => { rr.push(linea(c.recta1), linea(c.recta2)); cc.push(linea(c.calle)); });
+  map.getSource('recta').setData(fc(rr)); map.getSource('calle').setData(fc(cc));
+}
+function paradas(lista) { map.getSource('paradas').setData(fc(lista.map(p => punto([p.lon, p.lat], {color: p.color || '#1f1f1c', r: p.r || 7})))); }
+function puntos(zona, ruta, color) {
+  const z = D.zonas.find(x => x.zona === zona);
+  map.getSource('puntos').setData(fc(z.pts.map((c, k) => punto(c, {ok: z.cub[ruta][k] ? 1 : 0, color}))));
+}
+function encuadre(coords, pad = 70) {
+  const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c));
+  map.fitBounds(b, {padding: pad, duration: 700, maxZoom: 17});
+}
+const coordsZona = z => D.zonas.find(x => x.zona === z).geo.coordinates[0];
+function leyenda(items) {
+  $('ley').innerHTML = items.map(([c, t, tipo]) => `<div><i style="${tipo === 'p' ? `width:10px;height:10px;border-radius:50%;border:2px solid ${c};background:#fff`
+    : tipo === 'r' ? `background:repeating-linear-gradient(90deg,#1f1f1c 0 4px,transparent 4px 7px)` : tipo === 'f' ? `height:12px;background:${c};border:1px solid #1f1f1c`
+    : `background:${c}`}"></i>${t}</div>`).join('');
+  $('ley').style.display = items.length ? '' : 'none';
+}
+const LEY_CAM = [[CAMINAR, 'Caminar por la calle'], ['', 'Caminar en línea recta (puntas)', 'r']];
+
+// ------------------------------------------------------------------ piezas del panel
+function formula(tipo, act) {
+  const t = tipo === 'I' ? ['TOI ind', '=', 'A₁', '×', 'mín(f · c)', '×', 'D(', 'T', ')'] : ['TOI', '=', 'A', '×', 'f · c', '×', 'D(', 'T', ')'];
+  return '<small>Aquí calculamos:</small>' + t.map((x, i) => `<span class="${act.includes(i) ? 'on' : ''}">${x}</span>`).join('');
+}
+const cuenta = filas => `<div class="cuenta">${filas.map(f => typeof f === 'string' ? `<div class="q">${f}</div>`
+  : `<div class="r"><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div>`;
+const res = (t, v) => `<div class="res"><span>${t}</span><b>${v}</b></div>`;
+const chips = (hs, col) => `<div class="chips">${hs.map(h => `<i style="border-color:${col}">${h}</i>`).join('')}</div>`;
+function barra(partes) {
+  const T = partes.reduce((a, p) => a + p[0], 0);
+  return `<div class="barra">${partes.map(([v, cls, col]) => `<div class="${cls}" style="flex:${v};${col ? 'background:' + col : ''}" title="${n(v)} min">${v / T > .06 ? n(v) : ''}</div>`).join('')}</div>
+    <div class="barra-ley"><span><i style="background:#c9c8c0"></i>caminar</span><span><i style="background:#f7e8b8"></i>esperar</span><span><i style="background:#0c2530"></i>en el bus (color del bus)</span></div>`;
+}
+function pasosD(T, Dv) {
+  const a0 = D.alpha0, a1 = D.alpha1, aT = a1 * T, ex = Math.exp(aT);
+  return cuenta(['D(T) = 1 ÷ (1 + α₀ · e^(α₁ · T)), con α₀ = 0,022954 y α₁ = 0,043826 (fijos, Master doc)',
+    ['1. α₁ × T', `0,043826 × ${n(T)} = ${n(aT, 4)}`], ['2. e elevado a eso', `e^${n(aT, 4)} = ${n(ex, 4)}`],
+    ['3. 1 + α₀ × eso', `1 + 0,022954 × ${n(ex, 4)} = ${n(1 + a0 * ex, 4)}`], ['4. 1 ÷ eso', `${n(Dv, 4)}`]]);
+}
+function curva(T) {
+  const W = 400, H = 150, x = t => 30 + t / 120 * (W - 40), y = v => 10 + (1 - v) * (H - 35);
+  let p = ''; for (let t = 0; t <= 120; t += 2) p += (t ? 'L' : 'M') + x(t).toFixed(1) + ',' + y(1 / (1 + D.alpha0 * Math.exp(D.alpha1 * t))).toFixed(1);
+  const v = 1 / (1 + D.alpha0 * Math.exp(D.alpha1 * T));
+  const ejes = [0, 30, 60, 90, 120].map(t => `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${t} min</text><line x1="${x(t)}" x2="${x(t)}" y1="${y(1)}" y2="${y(0)}" stroke="#eee"/>`).join('');
+  return `<svg class="curva" viewBox="0 0 ${W} ${H}" width="100%">${ejes}<text x="2" y="${y(1) + 3}">1</text><text x="2" y="${y(0) + 3}">0</text>
+    <path d="${p}" fill="none" stroke="#0c2530" stroke-width="2"/><line x1="${x(T)}" x2="${x(T)}" y1="${y(v)}" y2="${y(0)}" stroke="#E0482E" stroke-dasharray="3 3"/>
+    <circle cx="${x(T)}" cy="${y(v)}" r="5" fill="#E0482E"/><text x="${x(T) + 8}" y="${y(v) - 6}" style="fill:#1f1f1c;font-weight:700">T = ${n(T)} → D = ${n(v, 4)}</text></svg>`;
+}
+const metros = (ps, total) => `${n(ps[0], 1)} m (recta) + ${n(ps[1], 1)} m (por la calle) + ${n(ps[2], 1)} m (recta) = ${n(total, 1)} m`;
+
+// ------------------------------------------------------------------ los pasos
+function armar() {
+  const d = D.directo, y = D.indirecto, col = r => D.viajes.find(v => v.ruta === r).color;
+  const C13 = col('13-13'), CDL = col('DL205'), CK = col('K329');
+  const sube = {...d.sube, color: C13}, baja = {...d.baja, color: C13};
+  const caminoInd = () => { zonas(637, 386); rutas([], 0); caminata([y.cam_acc, y.cam_trans, y.cam_egr]);
+    map.getSource('bus').setData(fc([linea(y.bus1, {color: CDL}), linea(y.bus2, {color: CK})]));
+    paradas([{...y.sube1, color: CDL}, {...y.baja1, color: CDL}, {...y.sube2, color: CK}, {...y.baja2, color: CK}]);
+    etqZonas(); etiqueta([y.sube1.lon, y.sube1.lat], 'Sube DL205: ' + y.sube1.nombre);
+    etiqueta([y.baja1.lon, y.baja1.lat], 'Cambio: ' + y.baja1.nombre); etiqueta([y.baja2.lon, y.baja2.lat], 'Baja K329: ' + y.baja2.nombre);
+    leyenda([[CDL, 'DL205'], [CK, 'K329'], ...LEY_CAM, ['#ffe066', 'Zona de origen (637)', 'f'], ['#d0bfff', 'Zona de destino (386)', 'f']]); };
+  const todoInd = () => { const c = [...coordsZona(637), ...coordsZona(386), ...y.bus1, ...y.bus2]; encuadre(c, 60); };
+
+  PASOS = [
+  // ============================== DIRECTO
+  {s: 0, f: ['D', []], ey: 'Inicio', t: 'Dos ejemplos con 4 zonas y 4 buses',
+   b: () => `<p>En el mapa están las 4 zonas (637, 611, 981 y 386) y los 4 buses que pasan por ellas: <b style="color:${C13}">13-13</b>,
+     <b style="color:${CDL}">DL205</b>, <b style="color:${col('7-1')}">7-1</b> y <b style="color:${CK}">K329</b>.</p>
+     <p><b>1. TOI directo:</b> de la zona 637 a la 611 en el 13-13 (un solo bus).</p>
+     <p><b>2. TOI con transbordo:</b> de la zona 637 a la 386 (Marsella): no hay bus directo, hay que cambiar del DL205 al K329.</p>
+     <p class="nota">El TOI cuenta cuántos puestos de bus sirven de verdad para ir de una zona a otra: ¿tengo parada cerca? (A),
+     ¿cuántos puestos pasan? (f · c) y ¿cuánto me demoro? (D según el tiempo T). Usa las flechas del teclado o los botones.</p>`,
+   m: () => { zonas(); rutas(['13-13', 'DL205', '7-1', 'K329']); etqZonas();
+     leyenda(D.viajes.map(v => [v.color, v.ruta])); encuadre(D.zonas.flatMap(z => z.geo.coordinates[0]), 50); }},
+  {s: 0, f: ['D', [2, 4, 6, 7, 8]], ey: 'TOI directo · resumen', t: `De 637 a 611 en el 13-13: TOI = ${n(d.toi, 1)}`,
+   b: () => `<div class="tres"><div data-ir="2"><small>A · ¿parada cerca?</small><b>${n(d.A)}</b></div><span>×</span>
+     <div data-ir="3"><small>f · c · ¿puestos?</small><b>${n(d.fc, 0)}</b></div><span>×</span><div data-ir="9"><small>D(T) · ¿demora?</small><b>${n(d.D, 4)}</b></div></div>
+     ${res('TOI directo del 13-13', n(d.toi, 1))}
+     <p>Se multiplican tres números. Los pasos que siguen sacan cada uno: primero <b>A</b>, después <b>f · c</b>, después los 4 tiempos que forman
+     <b>T</b> y con T el peso <b>D</b>. Haz clic en un número para ir a su paso.</p>`,
+   m: () => { zonas(637, 611); rutas(['13-13']); caminata([d.cam_acc, d.cam_egr]); map.getSource('bus').setData(fc([linea(d.bus, {color: C13})]));
+     paradas([sube, baja]); etqZonas(); leyenda([[C13, '13-13'], ...LEY_CAM, ['#ffe066', 'Zona de origen (637)', 'f'], ['#d0bfff', 'Zona de destino (611)', 'f']]);
+     encuadre([...coordsZona(637), ...coordsZona(611)]); }},
+  {s: 0, f: ['D', [2]], ey: 'TOI directo · A', t: `A = ${d.cubiertos} ÷ ${d.puntos} = ${n(d.A)}: toda la zona 637 llega al 13-13`,
+   b: () => `<p>A responde <b>¿tengo parada cerca?</b>: qué parte de la zona de origen llega caminando a una parada del bus.</p>
+     ${cuenta(['A = puntos de la zona que llegan a ≤ 500 m de una parada del bus ÷ puntos de la zona',
+       ['1. Puntos en la zona 637 (uno cada 100 m)', d.puntos], ['2. Llegan caminando por la calle ≤ 500 m', d.cubiertos],
+       ['3. A = ' + d.cubiertos + ' ÷ ' + d.puntos, n(d.A)]])}
+     <p>En el mapa: cada punto relleno <b>sí llega</b> a alguna parada del 13-13; uno vacío no llegaría. A va de 0 (nadie llega) a 1 (todos llegan).
+     Aquí todos llegan porque la zona es pequeña y el 13-13 la cruza con varias paradas.</p>`,
+   m: () => { zonas(637); rutas(['13-13']); puntos(637, '13-13', C13);
+     const v = D.viajes.find(v => v.ruta === '13-13'); paradas(v.paradas.map(c => ({lon: c[0], lat: c[1], color: C13, r: 5})));
+     etqZonas(); leyenda([[C13, 'Punto que llega a una parada (relleno)', 'p'], [C13, 'Parada del 13-13', 'p']]); encuadre(coordsZona(637), 90); }},
+  {s: 0, f: ['D', [4]], ey: 'TOI directo · f · c', t: `f · c = ${d.f} × ${n(d.c, 0)} = ${n(d.fc, 0)} puestos`,
+   b: () => `<p>f · c responde <b>¿cuántos puestos pasan?</b> en las 3 horas de la franja.</p>
+     <p><b>f</b> = cuántas veces sale el 13-13 entre 5:00 y 8:00 (hora de su primera parada en el GTFS). Son ${d.f}:</p>${chips(d.salidas, C13)}
+     ${cuenta([['f = salidas contadas', d.f], [`c = puestos por bus (${d.sis.toLowerCase()}, agency_id ${d.agencia})`, n(d.c, 0)],
+       [`f · c = ${d.f} × ${n(d.c, 0)}`, n(d.fc, 0)]])}
+     <p class="nota">Puestos por tipo de bus: alimentador 90, zonal 80 (valor fijo aproximado). Cuenta la salida si sale a las 5:00 o después y antes de las 8:00.</p>`,
+   m: () => { zonas(637, 611); rutas(['13-13'], .15); map.getSource('bus').setData(fc([linea(D.viajes.find(v => v.ruta === '13-13').linea, {color: C13})]));
+     etqZonas(); leyenda([[C13, 'Recorrido completo del 13-13']]); encuadre(D.viajes.find(v => v.ruta === '13-13').linea, 50); }},
+  {s: 0, f: ['D', [7]], ey: 'TOI directo · T, tiempo 1 de 4', t: `Caminar a la parada: ${n(d.tacc)} min`,
+   b: () => `<p>Se camina del centro de la zona 637 a la parada <b>${d.sube.nombre}</b>.</p>
+     ${cuenta(['t_acc = metros caminando ÷ velocidad (3,16 km/h = 52,67 m/min, fijo)', ['Metros', metros(d.acc_piezas, d.acc_m)],
+       [`t_acc = ${n(d.acc_m, 1)} ÷ 52,67`, n(d.tacc) + ' min']])}
+     <p>En el mapa: lo verde es el camino más corto <b>por las calles y andenes</b> de OpenStreetMap. Las dos puntas punteadas son rectas cortas:
+     el centro de la zona y la parada no están encima de una calle, así que se unen al punto de calle más cercano.</p>`,
+   m: () => { zonas(637); rutas(['13-13'], .15); caminata([d.cam_acc]); paradas([sube]); etiqueta([sube.lon, sube.lat], sube.nombre); etqZonas();
+     leyenda([...LEY_CAM, [C13, 'Parada del 13-13', 'p']]); encuadre([...d.cam_acc.calle, ...d.cam_acc.recta1, ...d.cam_acc.recta2], 120); }},
+  {s: 0, f: ['D', [7]], ey: 'TOI directo · T, tiempo 2 de 4', t: `Esperar el bus: ${n(d.e)} min`,
+   b: () => `<p>Si el bus pasa cada cierto tiempo y la persona llega a la parada a cualquier hora, en promedio espera <b>la mitad</b> de ese tiempo.</p>
+     ${cuenta(['e = (180 ÷ f) ÷ 2, con tope de 10 min', ['Minutos de la franja (5:00 a 8:00)', '180'], ['Salidas del 13-13 (f)', d.f],
+       [`Cada cuánto pasa: 180 ÷ ${d.f}`, n(180 / d.f) + ' min'], [`Espera: ${n(180 / d.f)} ÷ 2`, n(d.e) + ' min'], ['¿Pasa el tope de 10?', 'no']])}`,
+   m: () => { zonas(637); rutas(['13-13'], .15); paradas([sube]); etiqueta([sube.lon, sube.lat], 'Aquí se espera: ' + sube.nombre); etqZonas();
+     leyenda([[C13, 'Parada del 13-13', 'p']]); encuadre([[sube.lon, sube.lat], ...coordsZona(637)], 120); }},
+  {s: 0, f: ['D', [7]], ey: 'TOI directo · T, tiempo 3 de 4', t: `En el bus: ${n(d.tbus)} min`,
+   b: () => `<p>Se sube en <b>${d.sube.nombre}</b> (parada ${d.pos_i} del 13-13) y se baja en <b>${d.baja.nombre}</b> (parada ${d.pos_j}).
+     Los minutos entre paradas salen del horario del GTFS.</p>
+     <table class="t"><tr><th>De la parada</th><th>a la parada</th><th class="n">Min</th></tr>
+     ${d.tramos.map(t => `<tr><td>${t[0]}</td><td>${t[1]}</td><td class="n">${n(t[2])}</td></tr>`).join('')}
+     <tr class="tot"><td></td><td>t_bus = suma</td><td class="n">${n(d.tbus)}</td></tr></table>
+     <p class="nota">Cada tramo = hora de llegada a la parada siguiente − hora de salida de esta (stop_times.txt), promedio de las ${d.f} salidas.</p>`,
+   m: () => { zonas(637, 611); rutas(['13-13'], .15); map.getSource('bus').setData(fc([linea(d.bus, {color: C13})]));
+     paradas(D.viajes.find(v => v.ruta === '13-13').paradas.slice(d.pos_i - 1, d.pos_j).map(c => ({lon: c[0], lat: c[1], color: C13}))); etiqueta([sube.lon, sube.lat], 'Sube: ' + sube.nombre);
+     etiqueta([baja.lon, baja.lat], 'Baja: ' + baja.nombre); etqZonas(); leyenda([[C13, 'Tramo en el 13-13']]); encuadre(d.bus, 140); }},
+  {s: 0, f: ['D', [7]], ey: 'TOI directo · T, tiempo 4 de 4', t: `Caminar al destino: ${n(d.tegr)} min`,
+   b: () => `<p>Se baja en <b>${d.baja.nombre}</b> y se camina al centro de la zona 611.</p>
+     ${cuenta(['t_egr = metros caminando ÷ 52,67', ['Metros', metros([d.egr_piezas[2], d.egr_piezas[1], d.egr_piezas[0]], d.egr_m)],
+       [`t_egr = ${n(d.egr_m, 1)} ÷ 52,67`, n(d.tegr) + ' min']])}`,
+   m: () => { zonas(null, 611); rutas(['13-13'], .15); caminata([d.cam_egr]); paradas([baja]); etiqueta([baja.lon, baja.lat], baja.nombre); etqZonas();
+     leyenda([...LEY_CAM, [C13, 'Parada del 13-13', 'p']]); encuadre([...d.cam_egr.calle, ...d.cam_egr.recta1, ...d.cam_egr.recta2], 120); }},
+  {s: 0, f: ['D', [7]], ey: 'TOI directo · T', t: `T = ${n(d.T)} min: se suman los 4 tiempos`,
+   b: () => `${barra([[d.tacc, 'cam'], [d.e, 'esp'], [d.tbus, '', C13], [d.tegr, 'cam']])}
+     <table class="t"><tr><th>Tiempo</th><th>Fórmula</th><th class="n">Min</th></tr>
+     <tr><td>1. Caminar a la parada</td><td>${n(d.acc_m, 1)} m ÷ 52,67</td><td class="n">${n(d.tacc)}</td></tr>
+     <tr><td>2. Esperar</td><td>(180 ÷ ${d.f}) ÷ 2</td><td class="n">${n(d.e)}</td></tr>
+     <tr><td>3. En el bus</td><td>${d.tramos.map(t => n(t[2])).join(' + ')}</td><td class="n">${n(d.tbus)}</td></tr>
+     <tr><td>4. Caminar al destino</td><td>${n(d.egr_m, 1)} m ÷ 52,67</td><td class="n">${n(d.tegr)}</td></tr>
+     <tr class="tot"><td>T</td><td>1 + 2 + 3 + 4</td><td class="n">${n(d.T)}</td></tr></table>`,
+   m: () => PASOS[1].m()},
+  {s: 0, f: ['D', [6, 7, 8]], ey: 'TOI directo · D(T)', t: `D = ${n(d.D, 4)}: un viaje de 16 minutos casi no pierde valor`,
+   b: () => `<p>D convierte los minutos en un peso entre 0 y 1: cerca de 1 si el viaje es corto, baja si es largo.</p>${pasosD(d.T, d.D)}${curva(d.T)}`,
+   m: () => PASOS[1].m()},
+  {s: 0, f: ['D', [2, 4, 6, 7, 8]], ey: 'TOI directo · resultado', t: `TOI directo de 637 a 611 = ${n(d.toi_par, 1)}`,
+   b: () => `${cuenta([['A × f·c × D(T) del 13-13', ''], [`${n(d.A)} × ${n(d.fc, 0)} × ${n(d.D, 4)}`, n(d.toi, 1)]])}
+     <p>De 637 a 611 también van el DL205 y el 7-1. Cada uno se calcula igual y <b>se suman</b>:</p>
+     <table class="t"><tr><th>Bus</th><th class="n">A</th><th class="n">f · c</th><th class="n">T</th><th class="n">D</th><th class="n">A·f·c·D</th></tr>
+     ${d.par.map(r => `<tr><td><b style="color:${col(r.ruta)}">${r.ruta}</b></td><td class="n">${n(r.A)}</td><td class="n">${n(r.fc, 0)}</td><td class="n">${n(r.T)}</td>
+       <td class="n">${n(r.D, 4)}</td><td class="n">${n(r.toi, 1)}</td></tr>`).join('')}
+     <tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${n(d.toi_par, 1)}</td></tr></table>
+     <p class="nota">El 7-1 tiene A = 0,90 porque 3 de los 29 puntos de la zona no llegan a sus paradas.</p>`,
+   m: () => { zonas(637, 611); rutas(['13-13', 'DL205', '7-1'], .1); etqZonas();
+     leyenda(['13-13', 'DL205', '7-1'].map(r => [col(r), r])); encuadre([...coordsZona(637), ...coordsZona(611)]); }},
+  // ============================== TRANSBORDO
+  {s: 1, f: ['I', [2, 4, 6, 7, 8]], ey: 'Con transbordo · resumen', t: `De 637 a 386 con dos buses: TOI = ${n(y.toi, 1)}`,
+   b: () => `<div class="tres"><div data-ir="13"><small>A₁ · primer bus</small><b>${n(y.A)}</b></div><span>×</span>
+     <div data-ir="14"><small>mín(f · c)</small><b>${n(y.fc_min, 0)}</b></div><span>×</span><div data-ir="16"><small>D(T)</small><b>${n(y.D, 4)}</b></div></div>
+     ${res('TOI con transbordo', n(y.toi, 1))}
+     <p><b>Qué cambia frente al directo:</b></p>
+     <p>• <b>A₁</b> es la del <b>primer</b> bus: desde la zona solo se camina al primero.<br>
+     • Los puestos son los del bus con <b>menos</b> puestos (cuello de botella).<br>
+     • El tiempo T tiene <b>7 partes</b>: caminar, esperar, bus 1, cambiar, esperar, bus 2, caminar.<br>
+     • Solo cuenta si es más rápido que un bus directo (aquí no hay directo).</p>`,
+   m: () => { caminoInd(); todoInd(); }},
+  {s: 1, f: ['I', [2, 4, 7]], ey: 'Con transbordo · el camino', t: 'Primero se busca el camino: DL205, cambio y K329',
+   b: () => `<table class="t"><tr><th>Tramo</th><th>Dónde</th><th class="n">Cuánto</th></tr>
+     <tr><td>Caminar</td><td>637 → ${y.sube1.nombre}</td><td class="n">${n(y.acc_m, 1)} m</td></tr>
+     <tr><td><b style="color:${CDL}">DL205</b></td><td>${y.sube1.nombre} → ${y.baja1.nombre} (paradas ${y.pos[0]} a ${y.pos[1]})</td><td class="n">${y.n_tramos1} tramos</td></tr>
+     <tr><td>Cambiar</td><td>${y.baja1.nombre}: a la parada del K329</td><td class="n">${n(y.trans_m, 1)} m</td></tr>
+     <tr><td><b style="color:${CK}">K329</b></td><td>${y.sube2.nombre} → ${y.baja2.nombre} (paradas ${y.pos[2]} a ${y.pos[3]})</td><td class="n">${y.n_tramos2} tramos</td></tr>
+     <tr><td>Caminar</td><td>${y.baja2.nombre} → 386</td><td class="n">${n(y.egr_m, 1)} m</td></tr></table>
+     <p><b>Cómo lo encuentra el código:</b></p>
+     ${cuenta([['1. ¿Hay directo?', 'no'], 'Ningún bus pasa primero por 637 y después por 386.',
+       ['2. Se prueban parejas de buses', ''], 'Bajarse del primero, caminar ≤ 500 m y subirse al segundo.',
+       ['3. A cada pareja se le suman sus 7 tiempos', ''], ['4. Gana la más rápida: DL205 → K329', n(y.T) + ' min']])}`,
+   m: () => { caminoInd(); todoInd(); }},
+  {s: 1, f: ['I', [2]], ey: 'Con transbordo · A₁', t: `A₁ = ${y.cubiertos} ÷ ${y.puntos} = ${n(y.A)}: se mide con el primer bus`,
+   b: () => `<p>Igual que en el directo, pero solo con el <b>primer bus del camino, el DL205</b>.</p>
+     ${cuenta([['1. Puntos en la zona 637', y.puntos], ['2. Llegan caminando ≤ 500 m a una parada del DL205', y.cubiertos], [`3. A₁ = ${y.cubiertos} ÷ ${y.puntos}`, n(y.A)]])}
+     <p><b>¿Y el K329?</b> No entra en A: al K329 no se llega caminando desde la zona, se llega bajándose del DL205.</p>`,
+   m: () => { zonas(637); rutas(['DL205'], .1); puntos(637, 'DL205', CDL);
+     paradas(D.viajes.find(v => v.ruta === 'DL205').paradas.map(c => ({lon: c[0], lat: c[1], color: CDL, r: 5}))); etqZonas();
+     leyenda([[CDL, 'Punto que llega al DL205 (relleno)', 'p'], [CDL, 'Parada del DL205', 'p']]); encuadre(coordsZona(637), 90); }},
+  {s: 1, f: ['I', [4]], ey: 'Con transbordo · mín(f · c)', t: `mín(f · c) = ${n(y.fc_min, 0)}: manda el bus con menos puestos`,
+   b: () => `<p><b style="color:${CDL}">DL205</b>: ${y.f1} salidas entre 5:00 y 8:00</p>${chips(y.salidas1, CDL)}
+     <p><b style="color:${CK}">K329</b>: ${y.f2} salidas</p>${chips(y.salidas2, CK)}
+     ${cuenta([['DL205: f · c = ' + y.f1 + ' × ' + n(y.c1, 0), n(y.fc1, 0)], ['K329: f · c = ' + y.f2 + ' × ' + n(y.c2, 0), n(y.fc2, 0)],
+       [`mín(${n(y.fc1, 0)} ; ${n(y.fc2, 0)})`, n(y.fc_min, 0)]])}
+     <p><b>Por qué el mínimo:</b> el viaje completo usa los dos buses. Pueden hacerlo, como mucho, tantas personas como quepan en el bus con menos puestos.</p>
+     <p class="nota">Los dos son zonales (agency_id 3): 80 puestos por bus.</p>`,
+   m: () => { zonas(637, 386); rutas([], .1); const l1 = D.viajes.find(v => v.ruta === 'DL205').linea, l2 = D.viajes.find(v => v.ruta === 'K329').linea;
+     map.getSource('bus').setData(fc([linea(l1, {color: CDL}), linea(l2, {color: CK})])); etqZonas();
+     leyenda([[CDL, 'DL205 completo'], [CK, 'K329 completo']]); encuadre([...l1, ...l2], 40); }},
+  {s: 1, f: ['I', [7]], ey: 'Con transbordo · T', t: `T = ${n(y.T)} min: siete tiempos`,
+   b: () => `${barra([[y.tacc, 'cam'], [y.e1, 'esp'], [y.tbus1, '', CDL], [y.ttrans, 'cam'], [y.e2, 'esp'], [y.tbus2, '', CK], [y.tegr, 'cam']])}
+     <table class="t"><tr><th>Tiempo</th><th>Fórmula y números</th><th class="n">Min</th></tr>
+     <tr><td>1. Caminar a la parada</td><td>${n(y.acc_m, 1)} m ÷ 52,67</td><td class="n">${n(y.tacc)}</td></tr>
+     <tr><td>2. Esperar el DL205</td><td>(180 ÷ ${y.f1}) ÷ 2</td><td class="n">${n(y.e1)}</td></tr>
+     <tr><td>3. En el DL205</td><td>suma de ${y.n_tramos1} tramos del GTFS</td><td class="n">${n(y.tbus1)}</td></tr>
+     <tr><td>4. Cambiar de bus</td><td>${n(y.trans_m, 1)} m ÷ 52,67</td><td class="n">${n(y.ttrans)}</td></tr>
+     <tr><td>5. Esperar el K329</td><td>(180 ÷ ${y.f2}) ÷ 2</td><td class="n">${n(y.e2)}</td></tr>
+     <tr><td>6. En el K329</td><td>suma de ${y.n_tramos2} tramos del GTFS</td><td class="n">${n(y.tbus2)}</td></tr>
+     <tr><td>7. Caminar al destino</td><td>${n(y.egr_m, 1)} m ÷ 52,67</td><td class="n">${n(y.tegr)}</td></tr>
+     <tr class="tot"><td>T</td><td>1 + 2 + … + 7</td><td class="n">${n(y.T)}</td></tr></table>
+     <p class="nota">Mismas fórmulas del directo, más el cambio de bus y una segunda espera. Lo largo es el K329: casi 48 minutos hasta Marsella.</p>`,
+   m: () => { caminoInd(); todoInd(); }},
+  {s: 1, f: ['I', [2, 4, 6, 7, 8]], ey: 'Con transbordo · D y resultado', t: `TOI con transbordo de 637 a 386 = ${n(y.toi, 1)}`,
+   b: () => `${pasosD(y.T, y.D)}${curva(y.T)}
+     ${cuenta([['A₁ × mín(f · c) × D', ''], [`${n(y.A)} × ${n(y.fc_min, 0)} × ${n(y.D, 4)}`, n(y.toi, 1)]])}
+     <p class="nota">Con 85 minutos el peso baja a 0,51 y pasan menos puestos: por eso da mucho menos que el directo (${n(d.toi_par, 1)}).</p>`,
+   m: () => { caminoInd(); todoInd(); }},
+  // ============================== RESULTADO
+  {s: 2, f: ['D', [2, 4, 6, 7, 8]], ey: 'Resultado', t: 'La matriz: TOI de cada par = directo + transbordo',
+   b: () => { const M = D.matriz, Z = M.zonas;
+     const tabla = (nom, f) => `<p><b>${nom}</b></p><table class="t"><tr><th>De \\ a</th>${Z.map(z => `<th class="n">${z}</th>`).join('')}</tr>
+       ${Z.map((i, a) => `<tr><td><b>${i}</b></td>${Z.map((j, b) => `<td class="n" ${(a === 0 && (b === 1 && nom !== 'Con transbordo' || b === 3 && nom !== 'Directo')) ? 'style="background:#f7e8b8;font-weight:700"' : ''}>${i === j ? '' : n(f(a, b), 1)}</td>`).join('')}</tr>`).join('')}</table>`;
+     return tabla('Directo', (a, b) => M.dir[a][b]) + tabla('Con transbordo', (a, b) => M.ind[a][b]) + tabla('Total', (a, b) => M.dir[a][b] + M.ind[a][b]) +
+       `<p class="nota">Fila = origen, columna = destino. En amarillo, los dos ejemplos. Los demás pares se calculan igual. Desde 386 no sale nada: el K329 termina allá.</p>`; },
+   m: () => { zonas(); rutas(['13-13', 'DL205', '7-1', 'K329'], .9); etqZonas(); leyenda(D.viajes.map(v => [v.color, v.ruta]));
+     encuadre(D.zonas.flatMap(z => z.geo.coordinates[0]), 50); }},
+  ];
+}
+
+function ir(k) {
+  P = Math.max(0, Math.min(PASOS.length - 1, k)); const p = PASOS[P];
+  $('formula').innerHTML = formula(p.f[0], p.f[1]); $('eyebrow').textContent = p.ey; $('titulo').textContent = p.t; $('cuerpo').innerHTML = p.b();
+  document.querySelectorAll('#sec button').forEach(b => b.classList.toggle('on', +b.dataset.s === p.s));
+  $('puntos').innerHTML = PASOS.map((q, i) => `<a class="${i === P ? 'on' : ''} ${q.s === 0 ? 'd' : q.s === 1 ? 'i' : ''}" data-i="${i}" title="${q.t}">${i + 1}</a>`).join('');
+  $('cnt').textContent = `Paso ${P + 1} de ${PASOS.length}`; $('ant').disabled = P === 0; $('sig').disabled = P === PASOS.length - 1;
+  document.querySelectorAll('[data-ir]').forEach(el => el.onclick = () => ir(+el.dataset.ir));
+  limpiar(); p.m(); history.replaceState(null, '', '#' + (P + 1));
+}
+$('ant').onclick = () => ir(P - 1); $('sig').onclick = () => ir(P + 1);
+$('puntos').onclick = e => { if (e.target.dataset.i) ir(+e.target.dataset.i); };
+$('sec').onclick = e => { const s = e.target.dataset.s; if (s !== undefined) ir(PASOS.findIndex(p => p.s === +s)); };
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') ir(P + 1); if (e.key === 'ArrowLeft') ir(P - 1); });
+
+Promise.all([fetch('datos/toi_ejemplo.json?v=2').then(r => r.json()), new Promise(r => map.on('load', r))]).then(([d]) => {
+  D = d; capas(); armar(); ir((parseInt(location.hash.slice(1)) || 1) - 1);
+});
+</script>
+</body>
+</html>
