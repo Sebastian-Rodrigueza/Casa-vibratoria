@@ -161,6 +161,7 @@ const COL = {
 };
 const ORDEN_EURO = ['CERO EMISIONES', 'EURO V - ELÉCTRICO', 'EURO VI', 'EURO V-CON FILTRO', 'EURO V', 'EURO IV', '(<) A EURO IV'];
 // dimensiones: clave, titulo, como sacar el/los valores, tipo de grafico
+// u (opcional): lo que cuenta el grafico, ej. '# de rutas'; si no esta, cuenta vehiculos
 const DIMS = [
   { k: 'componente', t: 'Componente', f: r => [r.componente], tipo: 'barras' },
   { k: 'tipo', t: 'Tipo de bus', f: r => [r.tipo], tipo: 'barras' },
@@ -189,7 +190,7 @@ fetch('datos/flota_cruzada.json').then(r => r.json()).then(d => {
   FILAS = d.filas.map(a => Object.fromEntries(d.campos.map((c, i) => [c, a[i]])));
   FILAS.forEach(r => { r._q = (r.placa + ' ' + r.codigo + ' ' + r.etiqueta + ' ' + r.rutas.join(' ')).toUpperCase(); });
   $('titulo').textContent = `Flota cruzada · ${fecha(d.dia)}`;
-  $('fuente').textContent = `GTFS-RT ${d.dia} · Datos Abiertos (${fmt(d.flota)} buses)`;
+  $('fuente').textContent = `GTFS-RT ${d.dia} · Datos Abiertos (${fmt(d.flota)} vehículos)`;
   armar(); pintar();
 });
 function fecha(s) { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }); }
@@ -255,7 +256,7 @@ function pintar() {
   const kms = vis.map(r => r.km).sort((a, b) => a - b), kmTot = kms.reduce((a, b) => a + b, 0);
   const kmMed = kms.length ? (kms[(kms.length - 1) >> 1] + kms[kms.length >> 1]) / 2 : 0;
   $('kpis').innerHTML = `
-    <div class="k"><b>${fmt(vis.length)}</b><span>buses cruzados${vis.length !== FILAS.length ? ` (de ${fmt(FILAS.length)})` : ''}</span></div>
+    <div class="k"><b>${fmt(vis.length)}</b><span>vehículos cruzados${vis.length !== FILAS.length ? ` (de ${fmt(FILAS.length)})` : ''}</span></div>
     <div class="k"><b>${fmt(META.rt_con_placa)}</b><span>reportaron con placa en GTFS-RT · ${fmt(META.rt_con_placa - META.cruzan)} no están en Datos Abiertos</span></div>
     <div class="k"><b>${pct.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %</b><span>cero emisiones (${fmt(cero)})</span><div class="mini"><i style="width:${pct}%"></i></div></div>
     <div class="k"><b>${edades.length ? (edades.reduce((a, b) => a + b, 0) / edades.length).toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'}</b><span>años de edad promedio</span></div>
@@ -267,7 +268,7 @@ function pintar() {
   $('activos').innerHTML = act.join('');
   $('activos').querySelectorAll('button').forEach(b => b.onclick = () => alternar(b.dataset.k, b.dataset.v));
   $('limpiar').hidden = !act.length && !$('q').value;
-  $('cuenta').innerHTML = `<b>${fmt(vis.length)}</b> buses`;
+  $('cuenta').innerHTML = `<b>${fmt(vis.length)}</b> vehículos`;
   // graficos (cada uno cuenta con los filtros de los demas)
   for (const dm of DIMS) if (dm.tipo !== 'ninguno') grafico(dm);
   // desplegables de la tabla al dia con los filtros (si hay varios elegidos en un grafico: "n elegidos")
@@ -294,19 +295,19 @@ function grafico(dm) {
   if (dm.orden) items.sort((a, b) => dm.orden.indexOf(a[0]) - dm.orden.indexOf(b[0]));
   else if (dm.tipo === 'columnas' || dm.alfa) items.sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true }));
   else items.sort((a, b) => b[1] - a[1]);
-  const total = items.length;
-  $(`s-${dm.k}`).textContent = `${total} ${total === 1 ? 'valor' : 'valores'}`;
+  // que cuenta el numero de cada barra: por defecto vehiculos; si un grafico cuenta otra cosa, se pone 'u' en DIMS
+  $(`s-${dm.k}`).textContent = dm.u || '# de vehículos';
   const caja = $(`c-${dm.k}`);
   caja.className = sel.size ? 'hay-sel' : '';
   const max = Math.max(1, ...items.map(i => i[1]));
   const color = v => (COL[dm.k] && COL[dm.k][v]) || (dm.rt ? '#1c7ed6' : '#000');
   if (dm.tipo === 'columnas') {
-    caja.innerHTML = `<div class="cols">${items.map(([v, c]) => `<button class="col${sel.has(v) ? ' sel' : ''}" data-v="${esc(v)}" title="${esc(etiqueta(dm.k, v))}: ${fmt(c)} buses">
+    caja.innerHTML = `<div class="cols">${items.map(([v, c]) => `<button class="col${sel.has(v) ? ' sel' : ''}" data-v="${esc(v)}" title="${esc(etiqueta(dm.k, v))}: ${fmt(c)} ${dm.u ? dm.u.replace(/^# de /, '') : 'vehículos'}">
         <em>${items.length > 18 && c / max < 0.97 && c / max > 0.6 ? '' : fmt(c)}</em><i style="height:${c / max * 100}%;background:${color(v)}"></i><span>${dm.k === 'modelo' ? esc(v).replace(/^20/, "'") : esc(etiqueta(dm.k, v))}</span></button>`).join('')}</div>`;
   } else {
     const lim = dm.top && !abiertos.has(dm.k) ? dm.top : Infinity;
     const mostrar = items.filter((it, i) => i < lim || sel.has(it[0]));
-    caja.innerHTML = `<div class="bars">${mostrar.map(([v, c]) => `<button class="bar${sel.has(v) ? ' sel' : ''}" data-v="${esc(v)}" title="${esc(v)}: ${fmt(c)} buses">
+    caja.innerHTML = `<div class="bars">${mostrar.map(([v, c]) => `<button class="bar${sel.has(v) ? ' sel' : ''}" data-v="${esc(v)}" title="${esc(v)}: ${fmt(c)} ${dm.u ? dm.u.replace(/^# de /, '') : 'vehículos'}">
         <span class="et">${esc(etiqueta(dm.k, v))}</span><span class="pista"><i style="width:${c / max * 100}%;background:${color(v)}"></i></span><span class="n">${fmt(c)}</span></button>`).join('')}</div>
       ${dm.top && items.length > dm.top ? `<button class="mas">${abiertos.has(dm.k) ? 'ver menos ▴' : `ver las ${items.length} ▾`}</button>` : ''}`;
     const m = caja.querySelector('.mas');
@@ -347,7 +348,7 @@ function tabla(vis) {
   $('tbody').innerHTML = trozo.map((r, i) => `<tr data-i="${FILAS.indexOf(r)}">${TCOLS.map(x => `<td class="${x.rt ? 'rt' : ''}">${x.h ? x.h(r) : esc(r[x.k] ?? '—')}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${TCOLS.length}" class="note" style="padding:20px">Ningún bus cumple los filtros.</td></tr>`;
   $('tbody').querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => ficha(FILAS[+tr.dataset.i]));
-  $('pinfo').textContent = `Página ${pagina + 1} de ${np} · ${fmt(ord.length)} buses`;
+  $('pinfo').textContent = `Página ${pagina + 1} de ${np} · ${fmt(ord.length)} vehículos`;
   $('ant').disabled = pagina === 0; $('sig').disabled = pagina >= np - 1;
   $('tnota').textContent = 'Gris = Datos Abiertos · Azul = GTFS-RT (RT = tiempo real: lo que grabamos ese día)';
 }

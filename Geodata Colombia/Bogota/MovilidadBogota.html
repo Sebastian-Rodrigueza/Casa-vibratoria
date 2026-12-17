@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="Visores de movilidad de Bogotá: SITP en tiempo real, demanda, rutas y red vial">
+    <title>Movilidad Bogotá | Universidad de los Andes</title>
+    <link rel="icon" type="image/png" href="../../SITP/Realtime/web/img/uniandes-shield.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Sans+3:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/Index.css">
+    <style>
+        /* Grupos de opciones con tarjetas simples de enlace */
+        .grupo {
+            max-width: 1200px;
+            margin: 0 auto 38px;
+            padding: 0 24px;
+        }
+        .grupo h2 {
+            font-size: 0.82rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #6b7280;
+            margin: 0 0 14px;
+            font-weight: 700;
+        }
+        .opciones {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .opcion {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 20px 20px 18px;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            background: #ffffff;
+            color: #111827;
+            text-decoration: none;
+            transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+        }
+        .opcion:hover,
+        .opcion:focus-visible {
+            border-color: #f2c200;
+            box-shadow: 0 10px 28px rgba(17, 24, 39, 0.10);
+            transform: translateY(-2px);
+            outline: none;
+        }
+        .opcion svg {
+            width: 26px;
+            height: 26px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .opcion b {
+            font-size: 1.05rem;
+        }
+        .opcion span {
+            color: #4b5563;
+            font-size: 0.93rem;
+            line-height: 1.45;
+        }
+        .opcion .ir {
+            margin-top: auto;
+            padding-top: 6px;
+            font-weight: 600;
+            color: #111827;
+            font-size: 0.88rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <span class="logo-box">
+                    <img src="../../marca/uniandes-logo-cabecera.svg?v=2" alt="Universidad de los Andes">
+                    <img class="logo-sinergia" src="../../marca/sinergia-logo-negro.png?v=2" alt="Lab SinergIA" style="height:24px;width:auto;max-width:none;max-height:none;flex:none;margin-left:12px;display:block">
+                </span>
+                <span class="brand-copy">
+                    <small>Universidad de los Andes · Lab SinergIA</small>
+                    <strong>Movilidad Bogotá</strong>
+                </span>
+            </div>
+            <nav class="navigation">
+                <a href="../../Index.html">Inicio</a>
+                <a href="Index.html">Geodata de Bogotá</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-heading">
+            <small>Movilidad</small>
+            <h1>Movilidad Bogotá</h1>
+            <p>Elige qué quieres ver: buses del SITP en tiempo real, demanda, rutas y la red vial de la ciudad.</p>
+        </section>
+
+        <section class="grupo">
+            <h2>SITP en tiempo real</h2>
+            <div class="opciones">
+                <a class="opcion" href="EnVivo.html">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="13" rx="2"></rect><path d="M5 11h14M8 21l1.5-4M16 21l-1.5-4"></path></svg>
+                    <b>Buses en vivo</b>
+                    <span>Posición de los buses del SITP sobre el mapa, actualizada en tiempo real.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+                <a class="opcion" href="../../SITP/Realtime/web/index.html">
+                    <svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V9M11 16V5M16 16v-4M20 16V8"></path></svg>
+                    <b>Datos real time, paso a paso</b>
+                    <span>Red vial OSM, rutas GTFS, comparación con IDECA, buses de prueba y flota cruzada.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+                <a class="opcion" href="../../SITP/Realtime/web/visor.html">
+                    <svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"></path><path d="M9 3v15M15 6v15"></path></svg>
+                    <b>Visor de buses</b>
+                    <span>Visor con los buses y sus rutas para revisarlos uno por uno.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+                <a class="opcion" href="../../SITP/Realtime/web/toi_ejemplo.html">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"></rect><rect x="13" y="3" width="8" height="8" rx="1"></rect><rect x="3" y="13" width="8" height="8" rx="1"></rect><rect x="13" y="13" width="8" height="8" rx="1"></rect></svg>
+                    <b>TOI paso a paso</b>
+                    <span>Ejemplo explicado con 4 zonas.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="grupo">
+            <h2>Demanda y rutas</h2>
+            <div class="opciones">
+                <a class="opcion" href="DemandaSITP.html">
+                    <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>
+                    <b>Pulso del SITP</b>
+                    <span>Demanda del SITP a lo largo del día.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+                <a class="opcion" href="Demanda.html">
+                    <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+                    <b>Demanda TransMilenio</b>
+                    <span>Análisis de demanda en las estaciones de TransMilenio.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+                <a class="opcion" href="Buses.html">
+                    <svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="6" r="2"></circle><path d="M8 18h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5"></path></svg>
+                    <b>Rutas y buses del SITP</b>
+                    <span>Rutas, paraderos y buses del SITP.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="grupo">
+            <h2>Ciudad</h2>
+            <div class="opciones">
+                <a class="opcion" href="Movilidad.html">
+                    <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"></path><path d="M3 7l9 5 9-5M12 12v10"></path></svg>
+                    <b>Metro, TransMilenio, SITP y Cable 3D</b>
+                    <span>Metro en 3D con viaducto, troncales, paraderos y TransMiCable.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+                <a class="opcion" href="RedVial.html">
+                    <svg viewBox="0 0 24 24"><path d="M8 3 4 21M16 3l4 18M12 4v3M12 11v3M12 18v3"></path></svg>
+                    <b>Red vial de Bogotá</b>
+                    <span>Malla vial de la ciudad sobre el mapa.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+                <a class="opcion" href="Obras.html">
+                    <svg viewBox="0 0 24 24"><path d="M3 21h18M6 21V10l6-6 6 6v11"></path><path d="M10 21v-6h4v6"></path></svg>
+                    <b>Obras del IDU</b>
+                    <span>Proyectos del IDU con etapa, contrato y avance.</span>
+                    <span class="ir">Abrir &rarr;</span>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <script src="../../marca/pie.js?v=3" defer></script>
+</body>
+</html>
